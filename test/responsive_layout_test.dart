@@ -12,7 +12,7 @@ void main() {
     tester.view.physicalSize = const Size(320, 210);
 
     await tester.pumpWidget(MaterialApp(home: SettingsScreen()));
-    await tester.scrollUntilVisible(find.text('Set Passcode'), 60);
+    await tester.scrollUntilVisible(find.text('App Lock'), 60);
     expect(tester.takeException(), isNull);
 
     tester.view.physicalSize = const Size(1440, 900);

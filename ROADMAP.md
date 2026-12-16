@@ -82,6 +82,8 @@ The initial release supports monthly bills, shows one unpaid installment per sch
 
 ## 6. App lock
 
+[Feature specification](docs/features/app-lock.md)
+
 - Complete passcode creation, confirmation, change, and removal. Lock the app at launch and after the configured time away.
 - Add optional biometric unlock on supported devices, with the passcode as a fallback.
 - Define the forgotten-passcode recovery flow before enabling the feature. Test failed attempts and interrupted setup.

@@ -17,9 +17,8 @@ import 'view/screen/introduction_screen.dart';
 import 'view/screen/main_screen.dart';
 import 'view/screen/monthly_spending_report_screen.dart';
 import 'view/screen/recurring_bills_screen.dart';
-import 'view/screen/set_passcode_screen.dart';
+import 'view/screen/app_lock_settings_screen.dart';
 import 'view/screen/settings_screen.dart';
-import 'view/screen/sign_in_screen.dart';
 import 'view/screen/transactions_screen.dart';
 import 'view/screen/view_budget_screen.dart';
 import 'view/screen/view_transaction_screen.dart';
@@ -45,7 +44,6 @@ class Routes {
   static const String SCREEN_VIEW_TRANSACTION = '/view_transaction_screen';
   static const String SCREEN_CHANGE_CURRENCY = '/change_currency_screen';
   static const String SCREEN_SET_PASSCODE = '/set_passcode_screen';
-  static const String SCREEN_SIGN_IN = '/sign_in_screen';
 
   //navigator key ------------------------------------------------------------
   /// set navigators key.
@@ -161,10 +159,7 @@ class Routes {
         screen = ChangeCurrencyScreen();
         break;
       case SCREEN_SET_PASSCODE:
-        screen = SetPasscodeScreen();
-        break;
-      case SCREEN_SIGN_IN:
-        screen = SignInScreen();
+        screen = AppLockSettingsScreen();
         break;
     }
 

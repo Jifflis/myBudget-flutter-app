@@ -3,6 +3,9 @@ import 'package:get/get.dart';
 import 'package:mybudget/routes.dart';
 import 'package:oktoast/oktoast.dart';
 
+import 'app_lock/app_lock.dart';
+import 'app_lock/app_lock_gate.dart';
+
 void main() {
   runApp(MyApp());
 }
@@ -13,6 +16,9 @@ class MyApp extends StatelessWidget {
     return OKToast(
       child: GetMaterialApp(
         title: 'My Budget',
+        builder: (BuildContext context, Widget? child) => AppLock.supported
+            ? AppLockGate(lock: appLock, child: child!)
+            : child!,
         theme: ThemeData(
           colorScheme: ColorScheme.fromSeed(
             seedColor: const Color(0xFF6552AC),
