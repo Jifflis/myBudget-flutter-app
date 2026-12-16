@@ -24,6 +24,21 @@ class TransactionsScreen extends TemplateScreen {
 
   @override
   List<Widget> getAppBarActions(BuildContext context) => <Widget>[
+        IconButton(
+          tooltip: 'Reports',
+          icon: const Icon(Icons.bar_chart),
+          onPressed: () async {
+            await Navigator.of(context).pushNamed(
+              Routes.SCREEN_MONTHLY_SPENDING_REPORT,
+            );
+            if (Get.isRegistered<TransactionsController>()) {
+              await Get.find<TransactionsController>().getTransactionList();
+            }
+            if (Get.isRegistered<HomeController>()) {
+              await Get.find<HomeController>().updateCurrentMonthlyBudgetList();
+            }
+          },
+        ),
         buildAddAction(
           context,
           label: 'Add transaction',

@@ -24,6 +24,7 @@ dependencies:
   flutter:
     sdk: flutter
 
+  file_picker: 10.3.10
   flutter_local_notifications: 19.5.0
   shared_preferences: ^2.5.3
   timezone: ^0.10.1

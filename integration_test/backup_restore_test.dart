@@ -1,0 +1,176 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:integration_test/integration_test.dart';
+import 'package:mybudget/backup/backup_repository.dart';
+import 'package:mybudget/constant/db_keys.dart';
+import 'package:mybudget/resources/local_db.dart';
+import 'package:mybudget/resources/recurring_installment_migration.dart';
+import 'package:sqflite/sqflite.dart';
+
+const String _timestamp = '2026-12-01 10:00:00';
+
+Future<void> _profile(Database database, String id, String password) async {
+  await database.insert(DBKey.USER, <String, Object>{
+    'user_id': id,
+    'name': 'Budget user',
+    'email': '',
+    'password': password,
+    'created_at': _timestamp,
+    'updated_at': _timestamp,
+  });
+}
+
+void main() {
+  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets('restores portable records, preserves credentials and recovers',
+      (WidgetTester tester) async {
+    final Directory directory =
+        await Directory.systemTemp.createTemp('backups');
+    final LocalDB local = LocalDB();
+    await local.initialize(databasePath: '${directory.path}/source.db');
+    final Database source = local.db;
+    addTearDown(() async {
+      await source.close();
+      await directory.delete(recursive: true);
+    });
+    await _profile(source, 'source-user', 'source-password');
+    await source.insert(DBKey.CURRENCY, <String, Object>{
+      'currency_id': 'currency',
+      'name': 'USD',
+      'symbol': r'$',
+    });
+    await source.insert(DBKey.SETTINGS, <String, Object>{
+      'settings_id': 'settings',
+      'user_id': 'source-user',
+      'first_install': 0,
+      'currency_id': 'currency',
+      'refresh_date': _timestamp,
+      'created_at': _timestamp,
+      'updated_at': _timestamp,
+    });
+    await source.insert(DBKey.MONTHLY_SUMMARY, <String, Object>{
+      'monthly_summary_id': '12-2026',
+      'user_id': 'source-user',
+      'month': 12,
+      'year': 2026,
+      'created_at': _timestamp,
+      'updated_at': _timestamp,
+    });
+    await source.insert(DBKey.ACCOUNT, <String, Object>{
+      'account_id': 'rent',
+      'budget_series_id': 'rent-series',
+      'monthly_summary_id': '12-2026',
+      'title': 'Housing',
+      'budget': 200,
+      'balance': 50,
+      'expense': 150,
+      'user_id': 'source-user',
+      'created_at': _timestamp,
+      'updated_at': _timestamp,
+      'budget_alert_percent': 80,
+    });
+    await source.insert(DBKey.TRANSACTION, <String, Object>{
+      'transaction_id': 'payment',
+      'user_id': 'source-user',
+      'account_id': 'rent',
+      'amount': 150,
+      'transaction_type': 'expense',
+      'transaction_date': _timestamp,
+      'created_at': _timestamp,
+      'updated_at': _timestamp,
+    });
+    await source.insert('recurring_bills', <String, Object>{
+      'bill_id': 'schedule',
+      'budget_series_id': 'rent-series',
+      'name': 'Rent',
+      'amount': 150,
+      'first_due': '2026-12-01',
+      'paused': 0,
+    });
+    await source.insert(billInstallmentsTable, <String, Object>{
+      'recurring_bill_id': 'schedule',
+      'due_date': '2026-12-01',
+      'amount': 150,
+    });
+    await source.insert(installmentPaymentsTable, <String, Object>{
+      'recurring_bill_id': 'schedule',
+      'due_date': '2026-12-01',
+      'transaction_id': 'payment',
+      'account_id': 'rent',
+    });
+    final BudgetBackup original =
+        await BackupRepository(database: source).export();
+    final File file = File('${directory.path}/export.json');
+    await file.writeAsBytes(original.encode());
+    expect(await file.readAsString(), isNot(contains('source-password')));
+
+    await local.initialize(databasePath: '${directory.path}/target.db');
+    final Database target = local.db;
+    addTearDown(target.close);
+    await _profile(target, 'target-user', 'device-password');
+    await target.insert('notification_preferences', <String, Object>{
+      'key': 'bill_reminders_enabled',
+      'value': 'true',
+    });
+    final BackupRepository repository =
+        BackupRepository(database: target, recoveryDirectory: directory);
+
+    final BudgetBackup preview = await repository.read(file);
+    expect((
+      preview.budgets,
+      preview.transactions,
+      preview.bills,
+      preview.installments
+    ), (
+      1,
+      1,
+      1,
+      1
+    ));
+    expect(await target.query(DBKey.ACCOUNT), isEmpty);
+
+    final File corrupt = File('${directory.path}/bad.json');
+    final Map<String, dynamic> document =
+        jsonDecode(await file.readAsString()) as Map<String, dynamic>;
+    await corrupt.writeAsString(
+        jsonEncode(<String, dynamic>{...document, 'version': 2}));
+    await expectLater(repository.read(corrupt), throwsFormatException);
+    final Map<String, dynamic> tables =
+        document['tables'] as Map<String, dynamic>;
+    final List<dynamic> schedules = tables['recurring_bills'] as List<dynamic>;
+    schedules.clear();
+    await corrupt.writeAsString(jsonEncode(document));
+    await expectLater(repository.read(corrupt), throwsFormatException);
+    expect((await target.query(DBKey.USER)).single['user_id'], 'target-user');
+
+    final File blocked = File('${directory.path}/blocked');
+    await blocked.writeAsString('');
+    final BackupRepository cannotRecover = BackupRepository(
+      database: target,
+      recoveryDirectory: Directory(blocked.path),
+    );
+    await expectLater(
+        cannotRecover.restore(preview), throwsA(isA<FileSystemException>()));
+    expect((await target.query(DBKey.USER)).single['user_id'], 'target-user');
+
+    await repository.restore(preview);
+    expect(
+        (await target.query(DBKey.USER)).single['password'], 'device-password');
+    expect((await target.query('notification_preferences')).single['value'],
+        'true');
+    final Map<String, dynamic> exportedAgain =
+        jsonDecode(utf8.decode((await repository.export()).encode()))
+            as Map<String, dynamic>;
+    expect(
+        exportedAgain['tables'],
+        (jsonDecode(await file.readAsString())
+            as Map<String, dynamic>)['tables']);
+
+    await repository.restore(await repository.readRecovery());
+    expect((await target.query(DBKey.USER)).single['user_id'], 'target-user');
+    expect(await target.query(DBKey.TRANSACTION), isEmpty);
+  });
+}

@@ -62,6 +62,8 @@ The initial release supports monthly bills, shows one unpaid installment per sch
 
 ## 4. Monthly spending report
 
+[Feature specification](docs/features/monthly-spending-report.md)
+
 - Add a Reports screen with a month selector, total income and expenses, and spending by budget account.
 - Compare spending with the previous month and show amounts alongside any chart.
 - Let users open a budget account's transactions from the report.
@@ -69,6 +71,8 @@ The initial release supports monthly bills, shows one unpaid installment per sch
 **Acceptance check** — Reconcile report totals with Transactions for the same month. Edit or delete an entry and verify that the report reflects the change.
 
 ## 5. Backup and restore
+
+[Feature specification](docs/features/backup-restore.md)
 
 - Export a versioned backup containing budgets, transactions, settings, and recurring bills.
 - Validate backups and preview their contents before restoring. The first release replaces local data after confirmation and creates a recovery copy before replacement.
