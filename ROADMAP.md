@@ -1,6 +1,17 @@
 # My Budget feature roadmap
 
-Implement the features in order, one at a time. Each feature is complete when its acceptance checks pass and existing budgets and transactions continue to work.
+Implement features one at a time using the release plan below. Each feature is complete when its acceptance checks pass and existing budgets and transactions continue to work.
+
+## Release plan
+
+| Release | Scope |
+| --- | --- |
+| **1.x** | Keep improving the offline app. Ship [categories and tags](#9-transaction-categories-and-tags), [flexible recurring bills](#11-flexible-recurring-bills), and [CSV export](#13-csv-transaction-export) as each is ready. |
+| **2.0** | Make [optional accounts and online sync](#8-optional-accounts-and-online-sync) the headline feature. Build the backend in a separate repository and verify account recovery, account isolation, and conflict handling before enabling production sync. Budgeting remains available offline without registration. |
+
+[Balance forecasts](#10-balance-forecast) and [savings goals](#12-savings-goals-and-sinking-funds) can ship independently when ready. Neither is a requirement for 2.0.
+
+**2.0 release check** — Edit a budget offline on one device and reconnect. Verify the change appears exactly once on the second device and existing data on both devices is preserved.
 
 ## 1. Recurring bills
 
@@ -27,7 +38,7 @@ The initial release supports monthly bills, shows one unpaid installment per sch
 
 [Bill reminders feature specification](docs/features/bill-reminders.md) covers opt-in local notices 7 days and 3 days before a bill is due, on the due date, and daily when overdue.
 
-**Phase 2** — Add weekly, quarterly, and yearly schedules and the ability to skip an installment.
+**Phase 2** — Add weekly, quarterly, and yearly schedules and the ability to skip an installment. See [Flexible recurring bills](#11-flexible-recurring-bills) for scope and acceptance checks.
 
 **Phase 3** — Add partial payments and automatic payment recording.
 
@@ -133,3 +144,38 @@ The initial release supports monthly bills, shows one unpaid installment per sch
 - Register and enable sync. Confirm existing local records upload once and appear after signing in on a second device.
 - Create, edit, and delete records without connectivity. Reconnect and verify that pending changes sync without duplicates. Verify that conflicting edits from two devices are surfaced for review.
 - Turn off sync and verify that subsequent changes stay local. Verify account isolation and confirm that requesting cloud data deletion follows the stated behavior.
+
+## 9. Transaction categories and tags
+
+- Let users assign an optional category and multiple tags when adding or editing a transaction. Existing entries can stay uncategorized.
+- Filter Transactions and Reports by category or tag across budget accounts. Show categorized spending and an Uncategorized total within the selected date range or budget cycle.
+
+**Acceptance check** — Categorize dining expenses in two different budget accounts. Verify that the selected cycle’s category total includes both entries, and that editing a category updates the report.
+
+## 10. Balance forecast
+
+- Show the recorded balance alongside a projected balance after upcoming bills and user-entered expected income.
+- Let users see which expected inflows and outflows contribute to the forecast. Clearly label projected amounts and exclude paid or skipped installments from future deductions.
+
+**Acceptance check** — Add an expected payday and an unpaid bill. Verify the projected balance, then record the bill payment and confirm it is counted only once.
+
+## 11. Flexible recurring bills
+
+- Extend [recurring bill installments](#follow-up--independent-installments-and-more-schedules) with weekly, quarterly, and yearly schedules. Keep the chosen weekday or preferred calendar day across shorter months.
+- Let users skip an individual unpaid installment while preserving its history and the rest of the schedule.
+
+**Acceptance check** — Skip one weekly installment and verify the next one still appears. Check that a quarterly bill anchored on the 31st clamps in a shorter month and returns to the 31st when available.
+
+## 12. Savings goals and sinking funds
+
+- Let users set a target amount and optional target date for a savings goal or planned expense.
+- Track contributions and withdrawals across budget cycles so progress carries forward. Keep goal transfers distinct from recorded income and expenses.
+
+**Acceptance check** — Contribute toward an annual bill in two budget cycles, then withdraw part of the balance. Verify that progress carries forward and the transfers do not inflate income or expenses.
+
+## 13. CSV transaction export
+
+- Export transactions from a selected date range, with an optional budget account filter.
+- Include the recorded date, account, type, amount, currency, and remarks. Include categories and tags when available.
+
+**Acceptance check** — Open a filtered export in a spreadsheet. Verify the row count and totals against the app for the same dates, including an entry with commas or line breaks in its remarks.

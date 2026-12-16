@@ -131,7 +131,9 @@ class Routes {
         break;
 
       case SCREEN_VIEW_BUDGET:
-        final Account account = settings.arguments as Account;
+        final Object? arguments = settings.arguments;
+        final Account account =
+            arguments is (Account, bool) ? arguments.$1 : arguments as Account;
         final ViewBudgetController controller = Get.put(
           ViewBudgetController(
             AccountRepository(),
@@ -139,7 +141,10 @@ class Routes {
           ),
         );
         controller.initAccount(account);
-        screen = ViewBudgetScreen(controller);
+        final bool editFromList = arguments is (Account, bool) && arguments.$2;
+        controller.isEnabled = editFromList;
+        screen =
+            ViewBudgetScreen(controller, returnToListOnCancel: editFromList);
         break;
 
       case SCREEN_ADD_TRANSACTION:

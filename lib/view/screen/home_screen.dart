@@ -15,6 +15,7 @@ import '../../util/number_util.dart';
 import '../../view/screen/template_screen.dart';
 import '../widget/budget_alert_indicator.dart';
 import '../widget/summary_totals.dart';
+import 'budget_transactions_screen.dart';
 
 class HomeScreen extends StatelessWidget {
   @override
@@ -321,6 +322,8 @@ class HomePageTemplate extends TemplateScreen {
           child: BudgetItem(
             budget: monthlyBudgetModel.accountList[index],
             currency: currency,
+            showActions: monthlyBudgetModel.monthlySummaryId ==
+                budgetCycles.at(DateTime.now()).id,
           ),
         );
       },
@@ -334,10 +337,32 @@ class HomePageTemplate extends TemplateScreen {
 ///
 ///
 class BudgetItem extends StatelessWidget {
-  const BudgetItem({super.key, required this.budget, required this.currency});
+  const BudgetItem({
+    super.key,
+    required this.budget,
+    required this.currency,
+    this.showActions = false,
+  });
 
   final Account budget;
   final String currency;
+  final bool showActions;
+
+  Future<void> _openAction(BuildContext context, _BudgetAction action) async {
+    final NavigatorState navigator = Navigator.of(context);
+    if (action == _BudgetAction.update) {
+      await navigator
+          .pushNamed(Routes.SCREEN_VIEW_BUDGET, arguments: (budget, true));
+    } else {
+      await navigator.push<void>(MaterialPageRoute<void>(
+        builder: (_) =>
+            BudgetTransactionsScreen(budget: budget, currency: currency),
+      ));
+    }
+    if (context.mounted && Get.isRegistered<HomeController>()) {
+      await Get.find<HomeController>().updateCurrentMonthlyBudgetList();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -391,18 +416,32 @@ class BudgetItem extends StatelessWidget {
                     ],
                   ),
                 ),
-                IconButton(
-                  tooltip: 'View budget',
-                  icon: const Icon(Icons.chevron_right),
-                  onPressed: () => Routes.pushNamed(
-                    Routes.SCREEN_VIEW_BUDGET,
-                    navigator: Routes.homeNavigator,
-                    arguments: budget,
-                  )?.then((_) {
-                    final HomeController controller = Get.find();
-                    controller.updateCurrentMonthlyBudgetList();
-                  }),
-                ),
+                if (showActions)
+                  PopupMenuButton<_BudgetAction>(
+                    tooltip: 'Budget account actions',
+                    icon: const Icon(Icons.more_vert),
+                    onSelected: (_BudgetAction action) =>
+                        _openAction(context, action),
+                    itemBuilder: (_) => const <PopupMenuEntry<_BudgetAction>>[
+                      PopupMenuItem<_BudgetAction>(
+                        value: _BudgetAction.update,
+                        child: Text('Update'),
+                      ),
+                      PopupMenuItem<_BudgetAction>(
+                        value: _BudgetAction.transactions,
+                        child: Text('View transactions'),
+                      ),
+                    ],
+                  )
+                else
+                  IconButton(
+                    tooltip: 'View budget',
+                    icon: const Icon(Icons.chevron_right),
+                    onPressed: () => Navigator.of(context).pushNamed(
+                      Routes.SCREEN_VIEW_BUDGET,
+                      arguments: budget,
+                    ),
+                  ),
               ],
             ),
           ),
@@ -412,3 +451,5 @@ class BudgetItem extends StatelessWidget {
     );
   }
 }
+
+enum _BudgetAction { update, transactions }

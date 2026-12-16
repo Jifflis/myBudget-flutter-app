@@ -151,7 +151,10 @@ void main() {
     expect(find.text('Auto-deduction'), findsOneWidget);
     editBudget.isEnabled = true;
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(Switch));
+    final Finder autoDeduction =
+        find.widgetWithText(SwitchListTile, 'Auto-deduction');
+    await tester.ensureVisible(autoDeduction);
+    await tester.tap(autoDeduction);
     await tester.pumpAndSettle();
     expect(await editBudget.updateAccount(), isTrue);
     final Account migrated = (await accounts.getAccount(legacy.accountId))!;

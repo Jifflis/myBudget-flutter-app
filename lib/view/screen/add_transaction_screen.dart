@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import 'package:intl/intl.dart';
 import 'package:oktoast/oktoast.dart';
 
 import '../../constant/general.dart';
@@ -8,17 +8,13 @@ import '../../controller/add_transaction_controller.dart';
 import '../../enum/status.dart';
 import '../../enum/transaction_type.dart';
 import '../../model/account.dart';
+import '../../model/budget_cycle.dart';
 import '../../model/transaction.dart';
 import '../../repository/acount_repository.dart';
 import '../../repository/transaction_repository.dart';
 import '../../routes.dart';
 import '../dialog/add_transaction_success_dialog.dart';
-import '../widget/add_transaction_dropdown.dart';
-import '../widget/budget_button.dart';
-import '../widget/budget_date_selector_button.dart';
-import '../widget/budget_field_label.dart';
-import '../widget/budget_text_field.dart';
-import '../widget/radio_label.dart';
+import '../widget/transaction_entry_fields.dart';
 import 'template_screen.dart';
 
 class AddTransactionScreen extends TemplateScreen {
@@ -69,16 +65,27 @@ class AddTransactionScreen extends TemplateScreen {
           return ListView(
             padding: const EdgeInsets.all(24),
             children: <Widget>[
-              const Text(
-                  'Add a budget account before recording a transaction.'),
+              const Icon(Icons.account_balance_wallet_outlined, size: 36),
               const SizedBox(height: 16),
-              BudgetButton(() async {
-                await Navigator.of(context).pushNamed(Routes.SCREEN_ADD_BUDGET);
-                if (context.mounted) {
-                  await controller
-                      .getParams(preferredBudget ?? duplicate?.account);
-                }
-              }, 'Add budget account'),
+              const Text(
+                'Add a budget account before recording a transaction.',
+                textAlign: TextAlign.center,
+              ),
+              const SizedBox(height: 20),
+              Center(
+                child: FilledButton.icon(
+                  icon: const Icon(Icons.add),
+                  label: const Text('Add budget account'),
+                  onPressed: () async {
+                    await Navigator.of(context)
+                        .pushNamed(Routes.SCREEN_ADD_BUDGET);
+                    if (context.mounted) {
+                      await controller
+                          .getParams(preferredBudget ?? duplicate?.account);
+                    }
+                  },
+                ),
+              ),
             ],
           );
         }
@@ -87,159 +94,189 @@ class AddTransactionScreen extends TemplateScreen {
     );
   }
 
-  /// Build Content
-  ///
-  Padding _buildContent(
-      AddTransactionController controller, BuildContext context) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
-      child: SingleChildScrollView(
-        child: Form(
+  Widget _buildContent(
+    AddTransactionController controller,
+    BuildContext context,
+  ) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme colors = theme.colorScheme;
+    return LayoutBuilder(
+      builder: (BuildContext context, BoxConstraints constraints) {
+        final bool pinSave = constraints.maxHeight >= 300;
+        final double inset = constraints.maxWidth >= 480 ? 24 : 16;
+        final Widget save = _buildSaveButton(controller, context);
+        return Form(
           key: controller.formKey,
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              const SizedBox(height: 32),
-              _buildDatefield(controller),
-              const SizedBox(height: 24),
-              const BudgetFieldLabel(label: 'Transaction Type', fontSize: 18),
-              _buildSwitcherMenu(controller),
-              const SizedBox(height: 12),
-              const BudgetFieldLabel(label: 'Budget Account'),
-              const SizedBox(height: 12),
-              _buildDropdown(controller),
-              const SizedBox(height: 12),
-              const BudgetFieldLabel(label: 'Amount'),
-              const SizedBox(height: 12),
-              _buildAmountField(controller),
-              const SizedBox(height: 24),
-              const BudgetFieldLabel(label: 'Add Remarks'),
-              const SizedBox(height: 12),
-              _buildRemarksField(controller),
-              const SizedBox(height: 24),
-              const SizedBox(height: 24),
-              _buildButton(controller, context),
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: EdgeInsets.fromLTRB(inset, 20, inset, 24),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: <Widget>[
+                      TransactionTypeSelector(
+                        type: controller.transactionType,
+                        onChanged: controller.saving
+                            ? null
+                            : (TransactionType type) =>
+                                controller.transactionType = type,
+                      ),
+                      const SizedBox(height: 16),
+                      TransactionAmountField(
+                        type: controller.transactionType,
+                        currency:
+                            controller.settingsProvider.settings.currency?.name,
+                        controller: controller.amountController,
+                        enabled: !controller.saving,
+                        validator: controller.textFieldValidator,
+                      ),
+                      const SizedBox(height: 24),
+                      _buildDetails(controller, context),
+                      const SizedBox(height: 16),
+                      TextFormField(
+                        controller: controller.remarksController,
+                        enabled: !controller.saving,
+                        textInputAction: TextInputAction.done,
+                        decoration: const InputDecoration(
+                          labelText: 'Remarks (optional)',
+                          prefixIcon: Icon(Icons.notes_outlined),
+                        ),
+                      ),
+                      if (!pinSave) ...<Widget>[
+                        const SizedBox(height: 24),
+                        save,
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+              if (pinSave) ...<Widget>[
+                Divider(height: 1, color: colors.outlineVariant),
+                Padding(
+                  padding: EdgeInsets.fromLTRB(inset, 12, inset, 12),
+                  child: save,
+                ),
+              ],
             ],
           ),
-        ),
-      ),
-    );
-  }
-
-  /// Build remarks field
-  ///
-  BudgetTextField _buildRemarksField(AddTransactionController controller) {
-    return BudgetTextField(
-        controller: controller.remarksController,
-        hintText: 'e.g. Electric bill payment');
-  }
-
-  /// Build transaction type section
-  ///
-  Widget _buildSwitcherMenu(AddTransactionController controller) => Wrap(
-        spacing: 12,
-        children: <Widget>[
-          for (final TransactionType type in TransactionType.values)
-            RadioLabel<TransactionType>(
-              label: type == TransactionType.expense ? 'Expense' : 'Income',
-              alignTop: 2,
-              value: type,
-              groupValue: controller.transactionType,
-              onChange: (TransactionType value) =>
-                  controller.transactionType = value,
-            ),
-        ],
-      );
-
-  /// Build Button
-  ///
-  BudgetButton _buildButton(
-      AddTransactionController controller, BuildContext context) {
-    if (controller.saving || controller.selectedAccount == null) {
-      return const BudgetButton(null, 'Save');
-    }
-    return BudgetButton(() async {
-      if (!(controller.formKey.currentState?.validate() ?? false)) {
-        return;
-      }
-      if (controller.remarksController.text == SYSTEM_GEN) {
-        showToast('Invalid remarks!');
-        return;
-      }
-      final bool saved;
-      try {
-        saved = await controller.save();
-      } catch (error) {
-        if (context.mounted) {
-          showToast(error is MissingCycleBudget
-              ? error.toString()
-              : 'Could not save the transaction. Try again.');
-        }
-        return;
-      }
-      if (!saved || !context.mounted) {
-        return;
-      }
-      showAddTransactionSuccessDialog(
-        context: context,
-        close: () {
-          Navigator.of(context, rootNavigator: true).pop();
-          Navigator.pop(context);
-        },
-        addAnother: () => Navigator.of(context, rootNavigator: true).pop(),
-        title: controller.selectedAccount!.title,
-        amount: controller.amountController.text,
-        remarks: controller.remarksController.text,
-      );
-      controller.resetFields();
-    }, 'Save');
-  }
-
-  /// Build amount field
-  ///
-  BudgetTextField _buildAmountField(AddTransactionController controller) {
-    return BudgetTextField(
-      controller: controller.amountController,
-      keyboardType: const TextInputType.numberWithOptions(decimal: true),
-      textInputFormatterList: <FilteringTextInputFormatter>[
-        FilteringTextInputFormatter.allow(RegExp(r'^\d+\.?\d{0,2}')),
-      ],
-      hintText: 'e.g. 500',
-      validator: controller.textFieldValidator,
-    );
-  }
-
-  /// Build dropdown
-  ///
-  AddTransactionDropdown<Account> _buildDropdown(
-      AddTransactionController controller) {
-    return AddTransactionDropdown<Account>(
-      list: controller.accountList,
-      selected: controller.selectedAccount,
-      onChange: (Account value) {
-        controller.selectedAccount = value;
+        );
       },
     );
   }
 
-  /// Build date field
-  ///
-  Row _buildDatefield(AddTransactionController controller) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.end,
-      children: <Widget>[
-        BudgetDateSelectorButton(
-          enabled: true,
-          firstDate: DateTime(DateTime.now().year, DateTime.now().month, 1),
-          text:
-              '${controller.selectedDate.month.toString().padLeft(2, "0")}/${controller.selectedDate.day.toString().padLeft(2, "0")}/${controller.selectedDate.year}',
-          selectedDate: controller.selectedDate,
-          dateCallBack: (DateTime dateTime) {
-            controller.selectedDate = dateTime;
-          },
-          fontSize: 18,
+  Widget _buildSaveButton(
+    AddTransactionController controller,
+    BuildContext context,
+  ) =>
+      SizedBox(
+        width: double.infinity,
+        child: FilledButton(
+          onPressed: controller.saving || controller.selectedAccount == null
+              ? null
+              : () => _save(controller, context),
+          child: Text(controller.saving ? 'Saving…' : 'Save'),
         ),
-      ],
+      );
+
+  Future<void> _save(
+    AddTransactionController controller,
+    BuildContext context,
+  ) async {
+    if (!(controller.formKey.currentState?.validate() ?? false)) {
+      return;
+    }
+    if (controller.remarksController.text == SYSTEM_GEN) {
+      showToast('Invalid remarks!');
+      return;
+    }
+    FocusScope.of(context).unfocus();
+    final bool saved;
+    try {
+      saved = await controller.save();
+    } catch (error) {
+      if (context.mounted) {
+        showToast(error is MissingCycleBudget
+            ? error.toString()
+            : 'Could not save the transaction. Try again.');
+      }
+      return;
+    }
+    if (!saved || !context.mounted) {
+      return;
+    }
+    showAddTransactionSuccessDialog(
+      context: context,
+      close: () {
+        Navigator.of(context, rootNavigator: true).pop();
+        Navigator.pop(context);
+      },
+      addAnother: () => Navigator.of(context, rootNavigator: true).pop(),
+      title: controller.selectedAccount!.title,
+      amount: controller.amountController.text,
+      remarks: controller.remarksController.text,
     );
+    controller.resetFields();
+  }
+
+  Widget _buildDetails(
+      AddTransactionController controller, BuildContext context) {
+    final Widget budget = DropdownButtonFormField<Account>(
+      key: ValueKey<String?>(controller.selectedAccount?.accountId),
+      initialValue: controller.selectedAccount,
+      isExpanded: true,
+      decoration: const InputDecoration(
+        labelText: 'Budget account',
+        prefixIcon: Icon(Icons.account_balance_wallet_outlined),
+      ),
+      hint: const Text('Choose a budget account',
+          overflow: TextOverflow.ellipsis),
+      items: <DropdownMenuItem<Account>>[
+        for (final Account account in controller.accountList)
+          DropdownMenuItem<Account>(
+            value: account,
+            child: Text(account.title, overflow: TextOverflow.ellipsis),
+          ),
+      ],
+      onChanged: controller.saving
+          ? null
+          : (Account? account) => controller.selectedAccount = account,
+    );
+    final Widget date = Tooltip(
+      message: 'Choose transaction date',
+      child: OutlinedButton.icon(
+        style: OutlinedButton.styleFrom(
+          alignment: Alignment.centerLeft,
+          minimumSize: const Size.fromHeight(56),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          shape:
+              RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        ),
+        icon: const Icon(Icons.calendar_today_outlined, size: 20),
+        label: Text(DateFormat.yMMMd().format(controller.selectedDate)),
+        onPressed:
+            controller.saving ? null : () => _pickDate(context, controller),
+      ),
+    );
+    return TransactionAccountDateLayout(account: budget, date: date);
+  }
+
+  Future<void> _pickDate(
+      BuildContext context, AddTransactionController controller) async {
+    final DateTime today = DateUtils.dateOnly(DateTime.now());
+    final DateTime calendarStart = DateTime(today.year, today.month);
+    final DateTime cycleStart = budgetCycles.at(today).start;
+    final DateTime start =
+        cycleStart.isBefore(calendarStart) ? cycleStart : calendarStart;
+    final DateTime? selected = await showDatePicker(
+      context: context,
+      helpText: 'Transaction date',
+      initialDate: controller.selectedDate,
+      firstDate: start,
+      lastDate: today,
+    );
+    if (context.mounted && selected != null) {
+      controller.selectedDate = selected;
+    }
   }
 }
