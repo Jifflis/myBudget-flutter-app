@@ -62,6 +62,8 @@ The initial release supports monthly bills, shows one unpaid installment per sch
 
 ## 4. Monthly spending report
 
+[Feature specification](docs/features/monthly-spending-report.md)
+
 - Add a Reports screen with a month selector, total income and expenses, and spending by budget account.
 - Compare spending with the previous month and show amounts alongside any chart.
 - Let users open a budget account's transactions from the report.

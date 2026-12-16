@@ -15,6 +15,7 @@ import 'view/screen/home_screen.dart';
 import 'view/screen/initial_screen.dart';
 import 'view/screen/introduction_screen.dart';
 import 'view/screen/main_screen.dart';
+import 'view/screen/monthly_spending_report_screen.dart';
 import 'view/screen/recurring_bills_screen.dart';
 import 'view/screen/set_passcode_screen.dart';
 import 'view/screen/settings_screen.dart';
@@ -36,6 +37,8 @@ class Routes {
   static const String SCREEN_SETTINGS = '/settings_screen';
   static const String SCREEN_RECURRING_BILLS = '/recurring_bills';
   static const String SCREEN_TRANSACTIONS = '/transaction_screen';
+  static const String SCREEN_MONTHLY_SPENDING_REPORT =
+      '/monthly_spending_report';
   static const String SCREEN_ADD_BUDGET = '/add_budget_screen';
   static const String SCREEN_VIEW_BUDGET = '/view_budget_screen';
   static const String SCREEN_ADD_TRANSACTION = '/add_transaction_screen';
@@ -106,6 +109,13 @@ class Routes {
 
       case SCREEN_TRANSACTIONS:
         screen = TransactionsScreen();
+        break;
+
+      case SCREEN_MONTHLY_SPENDING_REPORT:
+        final SettingsProvider settingsProvider = Get.find();
+        screen = MonthlySpendingReportScreen(
+          currency: settingsProvider.settings.currency?.name ?? 'P',
+        );
         break;
 
       case SCREEN_SETTINGS:
