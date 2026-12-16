@@ -11,14 +11,11 @@ class BudgetFieldLabel extends StatelessWidget {
   final double fontSize;
 
   @override
-  Widget build(BuildContext context) {
-    return Text(
-      label,
-      style: TextStyle(
-        fontSize: fontSize,
-        color: Colors.black87,
-        fontWeight: FontWeight.w400,
-      ),
-    );
-  }
+  Widget build(BuildContext context) => Text(
+        label,
+        style: Theme.of(context).textTheme.titleSmall?.copyWith(
+              fontSize: fontSize,
+              fontWeight: FontWeight.w600,
+            ),
+      );
 }

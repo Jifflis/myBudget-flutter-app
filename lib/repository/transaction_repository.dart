@@ -15,9 +15,9 @@ class TransactionRepository {
   final LocalProvider _localProvider = LocalProvider();
 
   Future<List<Transaction>> getTransactions(
-  {String where = '',List<dynamic> whereArgs = const <dynamic>[]}) async {
+      {String? where, List<dynamic> whereArgs = const <dynamic>[]}) async {
     return await _localProvider.list<Transaction>(
-        where: where,
+        where: where?.trim().isEmpty ?? true ? null : where,
         whereArgs: whereArgs,
         orderBy: '${DBKey.UPDATED_AT} desc');
   }
@@ -63,7 +63,7 @@ class TransactionRepository {
   Future<void> deleteSystemGeneratedTransaction(String accountID) async {
     await _localProvider.delete<Transaction>(
       where: '${DBKey.ACCOUNT_ID}=? and ${DBKey.REMARKS}=? ',
-      whereArgs: <dynamic>[accountID,SYSTEM_GEN],
+      whereArgs: <dynamic>[accountID, SYSTEM_GEN],
     );
   }
 }

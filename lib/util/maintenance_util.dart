@@ -20,9 +20,13 @@ import '../view/dialog/budget_dialog.dart';
 class MaintenanceUtil {
   MaintenanceUtil();
 
-  static  late DateTime lastTimeCheck;
+  static DateTime? lastTimeCheck;
 
   static Future<Maintenance?> getMaintenance() async {
+    if (!Platform.isAndroid && !Platform.isIOS) {
+      return null;
+    }
+
     try {
       lastTimeCheck = DateTime.now();
 
@@ -118,10 +122,14 @@ class MaintenanceUtil {
   }
 
   static bool isAbleToRequest(DateTime time) {
-    if (lastTimeCheck == null) {
+    if (!Platform.isAndroid && !Platform.isIOS) {
+      return false;
+    }
+    final DateTime? lastCheck = lastTimeCheck;
+    if (lastCheck == null) {
       return true;
     }
-    if (getTimeDifferenceInSeconds(lastTimeCheck, time) <= 3) {
+    if (getTimeDifferenceInSeconds(lastCheck, time) <= 3) {
       return false;
     }
     return true;

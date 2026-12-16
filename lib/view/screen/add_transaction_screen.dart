@@ -22,7 +22,8 @@ import 'template_screen.dart';
 class AddTransactionScreen extends TemplateScreen {
   @override
   Widget getLeading(BuildContext context) => IconButton(
-        icon: const Icon(Icons.arrow_back_ios_rounded),
+        tooltip: 'Back',
+        icon: const Icon(Icons.arrow_back_rounded),
         onPressed: () => Navigator.pop(context),
       );
 
@@ -31,8 +32,8 @@ class AddTransactionScreen extends TemplateScreen {
 
   @override
   Widget buildBody(BuildContext context) {
-    final Account account =
-        ModalRoute.of(context)?.settings.arguments as Account;
+    final Account? account =
+        ModalRoute.of(context)?.settings.arguments as Account?;
 
     final AddTransactionController controller = Get.put(
       AddTransactionController(
@@ -45,9 +46,19 @@ class AddTransactionScreen extends TemplateScreen {
     return GetBuilder<AddTransactionController>(
         init: controller,
         builder: (_) {
-          return controller.status == Status.LOADING
-              ? Container()
-              : _buildContent(controller, context);
+          if (controller.status == Status.LOADING) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          if (controller.selectedAccount == null) {
+            return const Center(
+              child: Padding(
+                padding: EdgeInsets.all(24),
+                child: Text(
+                    'Add a budget account before recording a transaction.'),
+              ),
+            );
+          }
+          return _buildContent(controller, context);
         });
   }
 
@@ -56,7 +67,7 @@ class AddTransactionScreen extends TemplateScreen {
   Padding _buildContent(
       AddTransactionController controller, BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(40, 0.0, 40, 10),
+      padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
       child: SingleChildScrollView(
         child: Form(
           key: controller.formKey,
@@ -68,20 +79,20 @@ class AddTransactionScreen extends TemplateScreen {
               const SizedBox(height: 24),
               const BudgetFieldLabel(label: 'Transaction Type', fontSize: 18),
               _buildSwitcherMenu(),
-              const SizedBox(height: 15),
+              const SizedBox(height: 12),
               const BudgetFieldLabel(label: 'Budget Account'),
-              const SizedBox(height: 15),
+              const SizedBox(height: 12),
               _buildDropdown(controller),
-              const SizedBox(height: 15),
+              const SizedBox(height: 12),
               const BudgetFieldLabel(label: 'Amount'),
-              const SizedBox(height: 15),
+              const SizedBox(height: 12),
               _buildAmountField(controller),
-              const SizedBox(height: 30),
+              const SizedBox(height: 24),
               const BudgetFieldLabel(label: 'Add Remarks'),
-              const SizedBox(height: 15),
+              const SizedBox(height: 12),
               _buildRemarksField(controller),
-              const SizedBox(height: 30),
-              const SizedBox(height: 30),
+              const SizedBox(height: 24),
+              const SizedBox(height: 24),
               _buildButton(controller, context),
             ],
           ),
@@ -151,7 +162,7 @@ class AddTransactionScreen extends TemplateScreen {
               Navigator.pop(context);
             },
             addAnother: () => Navigator.of(context, rootNavigator: true).pop(),
-            title: controller.selectedAccount.title,
+            title: controller.selectedAccount!.title,
             amount: controller.amountController.text,
             remarks: controller.remarksController.text);
         controller.resetFields();
@@ -179,7 +190,7 @@ class AddTransactionScreen extends TemplateScreen {
       AddTransactionController controller) {
     return AddTransactionDropdown<Account>(
       list: controller.accountList,
-      selected: controller.selectedAccount,
+      selected: controller.selectedAccount!,
       onChange: (Account value) {
         controller.selectedAccount = value;
       },
@@ -193,7 +204,8 @@ class AddTransactionScreen extends TemplateScreen {
       mainAxisAlignment: MainAxisAlignment.end,
       children: <Widget>[
         BudgetDateSelectorButton(
-          firstDate: DateTime(DateTime.now().year,DateTime.now().month,1),
+          enabled: true,
+          firstDate: DateTime(DateTime.now().year, DateTime.now().month, 1),
           text:
               '${controller.selectedDate.month.toString().padLeft(2, "0")}/${controller.selectedDate.day.toString().padLeft(2, "0")}/${controller.selectedDate.year}',
           selectedDate: controller.selectedDate,

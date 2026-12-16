@@ -10,6 +10,7 @@ import 'migrations_script.dart';
 const int VERSION_1 = 1;
 const int VERSION_2 = 2;
 const int VERSION_3 = 3;
+const int VERSION_4 = 4;
 
 /// List of migrations script
 ///
@@ -18,9 +19,10 @@ const int VERSION_3 = 3;
 /// Add new items if the database schema is updated.
 /// This will be read during the [upgrade] logic.
 ///
-final Map<int, dynamic> _migrationScript = <int, List<String>>{
+final Map<int, List<String>> _migrationScript = <int, List<String>>{
   VERSION_2: migrationScript2,
   VERSION_3: migrationScript3,
+  VERSION_4: migrationScript4,
 };
 
 /// A logic for updating the database schema.
@@ -34,21 +36,15 @@ final Map<int, dynamic> _migrationScript = <int, List<String>>{
 Future<void> upgrade(Database db, int oldVersion, int newVersion) async {
   for (int i = oldVersion + 1; i <= newVersion; i++) {
     if (_migrationScript.containsKey(i)) {
-      _executeMigrations(db, _migrationScript[i]);
+      await _executeMigrations(db, _migrationScript[i]!);
     }
   }
 }
 
 /// Loop in the migration param and execute the script
 ///
-void _executeMigrations(Database db, List<String> migrations) {
+Future<void> _executeMigrations(Database db, List<String> migrations) async {
   for (final String script in migrations) {
-    _executeMigration(db, script);
+    await db.execute(script);
   }
-}
-
-/// Actual execution of the database script
-///
-void _executeMigration(Database db, String script) {
-  db.execute(script);
 }

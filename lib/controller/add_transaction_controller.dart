@@ -25,7 +25,7 @@ class AddTransactionController extends BaseController {
   final GlobalKey<FormState> formKey = GlobalKey<FormState>();
   DateTime _selectedDate = DateTime.now();
   List<Account> _accountList = <Account>[];
-  late Account _selectedAccount;
+  Account? _selectedAccount;
   TransactionType _transactionType = TransactionType.expense;
 
   /// A getter for [_transactionViewType]
@@ -55,18 +55,16 @@ class AddTransactionController extends BaseController {
   /// get params
   ///
   ///
-  Future<void> getParams(Account account) async {
+  Future<void> getParams(Account? account) async {
     status = Status.LOADING;
     _accountList = await accountRepository.getAccounts();
 
-    if (account != null) {
-      for (final Account element in _accountList) {
-        if (element.accountId == account.accountId) {
-          selectedAccount = element;
-        }
+    _selectedAccount = _accountList.firstOrNull;
+    for (final Account candidate in _accountList) {
+      if (candidate.accountId == account?.accountId) {
+        _selectedAccount = candidate;
+        break;
       }
-    } else {
-      selectedAccount = _accountList.first;
     }
 
     status = Status.COMPLETED;
@@ -76,28 +74,32 @@ class AddTransactionController extends BaseController {
   ///
   ///
   Future<bool> save() async {
-    // save transaction
+    final Account? account = selectedAccount;
+    final double? amount = double.tryParse(amountController.text);
+    if (account == null || amount == null || !amount.isFinite || amount <= 0) {
+      return false;
+    }
+
     final Transaction transaction = Transaction(
       transactionID: randomID(),
       userID: userProvider.user.userId,
-      accountID: selectedAccount.accountId,
+      accountID: account.accountId,
       remarks: remarksController.text,
-      amount: double.parse(amountController.text),
+      amount: amount,
       date: selectedDate,
       transactionType: _transactionType.valueString,
     );
-    transactionRepository.upsert(transaction);
+    await transactionRepository.upsert(transaction);
 
     // update account
     if (_transactionType == TransactionType.expense) {
-      selectedAccount.expense += double.parse(amountController.text);
-      selectedAccount.balance =
-          selectedAccount.budget - selectedAccount.expense;
+      account.expense += amount;
+      account.balance = account.budget - account.expense;
     }
     if (_transactionType == TransactionType.income) {
-      selectedAccount.income += double.parse(amountController.text);
+      account.income += amount;
     }
-    await accountRepository.upsert(selectedAccount);
+    await accountRepository.upsert(account);
 
     return true;
   }
@@ -120,12 +122,12 @@ class AddTransactionController extends BaseController {
   /// get data [_selectedAccount]
   ///
   ///
-  Account get selectedAccount => _selectedAccount;
+  Account? get selectedAccount => _selectedAccount;
 
   /// set data [_selectedAccount]
   ///
   ///
-  set selectedAccount(Account account) {
+  set selectedAccount(Account? account) {
     _selectedAccount = account;
     update();
   }

@@ -22,3 +22,6 @@ app.*.symbols
 
 # Obfuscation related
 app.*.map.json
+
+# Generated iOS build support
+/ios/Flutter/ephemeral/

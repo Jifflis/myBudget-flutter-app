@@ -90,8 +90,13 @@ class ViewTransactionController extends BaseController {
   ///
   ///
   Future<bool> updateTransaction() async {
-    final double difference =
-        double.parse(amountController.text) - _transaction.amount;
+    final Account? account = _transaction.account;
+    final double? amount = double.tryParse(amountController.text);
+    if (account == null || amount == null || !amount.isFinite || amount <= 0) {
+      return false;
+    }
+
+    final double difference = amount - _transaction.amount;
 
     final Transaction originalTransaction = Transaction(
       transactionID: '',
@@ -102,20 +107,12 @@ class ViewTransactionController extends BaseController {
       transactionType: _transaction.transactionType,
     );
 
-    _transaction.amount = double.parse(amountController.text);
+    _transaction.amount = amount;
     _transaction.remarks = remarksController.text;
     _transaction.updatedAT = DateTime.now();
     _transaction.date = selectedDate;
     _transaction.transactionType = _transactionType.valueString;
-    transactionRepository.upsert(transaction);
-
-    final Account? account = _transaction.account;
-    //if there is no changes in transaction type
-    //and transaction type is equal to expense.
-
-    if(account == null) {
-      return false;
-    }
+    await transactionRepository.upsert(transaction);
 
     if (originalTransaction.transactionType ==
             TransactionType.expense.valueString &&
@@ -146,7 +143,7 @@ class ViewTransactionController extends BaseController {
       account.expense += _transaction.amount;
     }
     account.balance = account.budget - account.expense;
-    accountRepository.upsert(account);
+    await accountRepository.upsert(account);
 
     return true;
   }
@@ -157,11 +154,15 @@ class ViewTransactionController extends BaseController {
   Future<void> deleteTransaction() async {
     final Account? account = _transaction.account;
 
-    if(account == null) return;
-
-    account.expense -= _transaction.amount;
-    account.balance = account.budget - account.expense;
-    accountRepository.upsert(account);
+    if (account != null) {
+      if (_transaction.transactionType == TransactionType.income.valueString) {
+        account.income -= _transaction.amount;
+      } else {
+        account.expense -= _transaction.amount;
+        account.balance = account.budget - account.expense;
+      }
+      await accountRepository.upsert(account);
+    }
     await transactionRepository.delete(_transaction.transactionID);
   }
 

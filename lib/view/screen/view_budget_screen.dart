@@ -8,6 +8,7 @@ import 'package:mybudget/view/dialog/confirmation_dialog.dart';
 import 'package:mybudget/view/dialog/success_dialog.dart';
 
 import '../../controller/view_budget_controller.dart';
+import '../../repository/recurring_bill_repository.dart';
 import '../../routes.dart';
 import '../widget/budget_button.dart';
 import '../widget/budget_field_label.dart';
@@ -24,7 +25,8 @@ class ViewBudgetScreen extends TemplateScreen {
 
   @override
   Widget getLeading(BuildContext context) => IconButton(
-      icon: const Icon(Icons.arrow_back_ios_rounded),
+      tooltip: 'Back',
+      icon: const Icon(Icons.arrow_back_rounded),
       onPressed: () {
         final ViewBudgetController controller = Get.find();
         controller.resetPage();
@@ -45,7 +47,7 @@ class ViewBudgetScreen extends TemplateScreen {
   ///
   Widget _buildContent(ViewBudgetController controller, BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(40, 0.0, 40, 10),
+      padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
       child: SingleChildScrollView(
         child: GetBuilder<ViewBudgetController>(
           init: controller,
@@ -67,17 +69,29 @@ class ViewBudgetScreen extends TemplateScreen {
         children: <Widget>[
           const SizedBox(height: 28),
           _buildMenuButton(controller, context),
-          const SizedBox(height: 30),
+          const SizedBox(height: 24),
           const BudgetFieldLabel(label: 'Account name'),
-          const SizedBox(height: 15),
+          const SizedBox(height: 12),
           _buildAccountField(controller),
-          const SizedBox(height: 30),
+          const SizedBox(height: 24),
           const BudgetFieldLabel(label: 'Budget amount'),
-          const SizedBox(height: 15),
+          const SizedBox(height: 12),
           _buildAmountField(controller),
-          const SizedBox(height: 30),
-          _buildAutoDeductionField(controller),
-          const SizedBox(height: 30),
+          const SizedBox(height: 24),
+          if (controller.account.autoDeduct) ...<Widget>[
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Auto-deduction'),
+              subtitle: const Text(
+                'Turn off future automatic expenses. Recorded expenses stay in your history.',
+              ),
+              value: controller.isAutoDeduct,
+              onChanged: controller.isEnabled
+                  ? (bool value) => controller.isAutoDeduct = value
+                  : null,
+            ),
+            const SizedBox(height: 24),
+          ],
           _buildButton(controller, context),
         ],
       ),
@@ -95,7 +109,7 @@ class ViewBudgetScreen extends TemplateScreen {
                       context: context,
                       title: 'Confirmation Dialog',
                       description:
-                          'Are you sure you want to update with auto-deduction? This will erase all your transaction under this account for the current month.',
+                          'Are you sure you want to update with auto-deduction? This will update the automatic expense and keep your existing transactions.',
                       showButton1: true,
                       showButton2: true,
                       button1Title: 'Cancel',
@@ -109,25 +123,8 @@ class ViewBudgetScreen extends TemplateScreen {
                   await update(context, controller);
                 }
               }
-            : (){},
+            : null,
         'Update');
-  }
-
-  /// Build auto-deduct field
-  ///
-  Row _buildAutoDeductionField(ViewBudgetController controller) {
-    print('from screen:${controller.isAutoDeduct}');
-    return Row(
-      children: <Widget>[
-        const BudgetFieldLabel(label: 'Auto-deduction'),
-        Checkbox(
-            value: controller.isAutoDeduct,
-            onChanged: (bool? value){
-
-              controller.isAutoDeduct = value ?? false;
-            }),
-      ],
-    );
   }
 
   /// Build amount field
@@ -157,7 +154,8 @@ class ViewBudgetScreen extends TemplateScreen {
 
   /// Build menu button
   ///
-  Widget _buildMenuButton(ViewBudgetController controller, BuildContext context) {
+  Widget _buildMenuButton(
+      ViewBudgetController controller, BuildContext context) {
     return controller.account.summaryId != monthlySummaryID()
         ? Container()
         : Row(
@@ -194,7 +192,23 @@ class ViewBudgetScreen extends TemplateScreen {
   ///
   Future<void> update(
       BuildContext context, ViewBudgetController controller) async {
-    if (await controller.updateAccount()) {
+    final bool updated;
+    try {
+      updated = await controller.updateAccount();
+    } on RecurringBillException catch (error) {
+      if (context.mounted) {
+        showBudgetDialog(
+          context: context,
+          title: 'Auto-deduction unavailable',
+          description: error.message,
+          button1Title: 'OK',
+          showButton2: false,
+          onButton1Press: () => Navigator.pop(context),
+        );
+      }
+      return;
+    }
+    if (updated && context.mounted) {
       const String message = 'Account has been updated!';
       showSuccessDialog(
           context: context,

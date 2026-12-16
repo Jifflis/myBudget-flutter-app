@@ -28,31 +28,19 @@ class BudgetDateSelectorButton extends StatelessWidget {
           ),
         ),
       ),
-      onTap: enabled ?? true
+      onTap: enabled
           ? () async {
               final DateTime? dateTime = await showDatePicker(
                 context: context,
                 initialDate: selectedDate,
                 firstDate: firstDate ?? DateTime(1900),
                 lastDate: DateTime.now(),
-                builder: (BuildContext context, Widget? child) {
-                  return Theme(
-                    data: Theme.of(context).copyWith(
-                      colorScheme: Theme.of(context).colorScheme.copyWith(
-                            primary: Colors.purple.shade800,
-                            secondary: Colors.purple.shade800,
-                            onPrimary: Colors.white,
-                          ),
-                    ),
-                    child: child!,
-                  );
-                },
               );
               if (dateTime != null) {
                 dateCallBack(dateTime);
               }
             }
-          : () {},
+          : null,
     );
   }
 }

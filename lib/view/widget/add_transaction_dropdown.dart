@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 
 import '../../model/account.dart';
@@ -17,39 +16,25 @@ class AddTransactionDropdown<T> extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: const BorderRadius.all(Radius.circular(20)),
-          border: Border.all(
-            color: Colors.purple,
-            width: 2,
-          ),
-          boxShadow: const <BoxShadow>[
-            BoxShadow(
-              color: Colors.grey,
-              blurRadius: 3,
-              offset: Offset(0, 2),
-            )
-          ]),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
+      ),
       padding: const EdgeInsets.only(left: 15, right: 15),
       width: double.infinity,
       child: DropdownButtonHideUnderline(
         child: DropdownButton<T>(
+          isExpanded: true,
           value: selected,
-          onChanged: (val){
-            if(val==null) return;
+          onChanged: (val) {
+            if (val == null) return;
             onChange.call(val);
           },
           items: list
               .map(
                 (T item) => DropdownMenuItem<T>(
                   value: item,
-                  child: Text(
-                    getTitle(item) ?? 'No data',
-                    style: const TextStyle(
-                      fontStyle: FontStyle.italic,
-                      color: Colors.purple,
-                    ),
-                  ),
+                  child: Text(getTitle(item), overflow: TextOverflow.ellipsis),
                 ),
               )
               .toList(),

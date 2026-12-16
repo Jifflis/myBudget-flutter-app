@@ -39,7 +39,8 @@ class Filter implements Comparable<Filter> {
   }
 
   static Map<String, dynamic>? generateFilter(List<Filter>? filters,
-      {bool filterNoneDate = true}) {
+      {bool filterNoneDate = true,
+      String dateColumn = DBKey.TRANSACTION_DATE}) {
     //check null or length is less than 2
     if (filters == null) {
       return null;
@@ -76,7 +77,7 @@ class Filter implements Comparable<Filter> {
     final bool containsDay = filters[1].type == FilterType.day;
     String where = '';
 
-    where += '${DBKey.UPDATED_AT} between ? and ?';
+    where += '$dateColumn between ? and ?';
 
     if (containsDay) {
       whereArgs.add(

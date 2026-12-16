@@ -200,7 +200,6 @@ class TransactionsController extends BaseController {
       selectedDate = DateTime(
         selectedDate.year,
         selectedDate.month - 1,
-        selectedDate.day,
       );
     }
   }
@@ -219,7 +218,6 @@ class TransactionsController extends BaseController {
       selectedDate = DateTime(
         selectedDate.year,
         selectedDate.month + 1,
-        selectedDate.day,
       );
     }
   }

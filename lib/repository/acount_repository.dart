@@ -28,7 +28,8 @@ class AccountRepository {
   }
 
   Future<List<Account>> getAccountsWithFiltr(List<Filter> filters) async {
-    final Map<String, dynamic>? filter = Filter.generateFilter(filters);
+    final Map<String, dynamic>? filter =
+        Filter.generateFilter(filters, dateColumn: DBKey.UPDATED_AT);
 
     if (filter == null) {
       return <Account>[];
@@ -48,13 +49,13 @@ class AccountRepository {
     print(accountName);
     return await _localProvider.get<Account>(
       where: '${DBKey.TITLE} = ? and ${DBKey.MONTHLY_SUMMARY_ID} = ?',
-      whereArgs: <dynamic>[accountName,monthlySummaryID()],
+      whereArgs: <dynamic>[accountName, monthlySummaryID()],
     );
   }
 
   Future<Account?> getAccount(String accountID) async {
     return await _localProvider.get<Account>(
-      where: DBKey.ACCOUNT_ID,
+      where: '${DBKey.ACCOUNT_ID} = ?',
       whereArgs: <dynamic>[accountID],
     );
   }
@@ -70,6 +71,14 @@ class AccountRepository {
         whereArgs: <dynamic>[oldMonthlySummaryID]);
 
     for (final Account account in previousAccounts) {
+      final Account? existing = await _localProvider.get<Account>(
+        where:
+            '${DBKey.BUDGET_SERIES_ID} = ? AND ${DBKey.MONTHLY_SUMMARY_ID} = ?',
+        whereArgs: <String>[account.budgetSeriesId, newMonthlySummaryID],
+      );
+      if (existing != null) {
+        continue;
+      }
       account.accountId = randomID();
       account.balance = account.budget;
       account.expense = 0.0;
@@ -89,7 +98,7 @@ class AccountRepository {
           date: DateTime.now(),
           transactionType: TransactionType.expense.valueString,
         );
-        transactionRepository.upsert(transaction);
+        await transactionRepository.upsert(transaction);
       }
       await upsert(account);
     }

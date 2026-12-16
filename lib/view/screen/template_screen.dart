@@ -1,87 +1,91 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_svg/svg.dart';
 
 abstract class TemplateScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: _buildAppBar(context),
-      body: Container(
-        height: MediaQuery.of(context).size.height,
-        color: Colors.purple[800],
+      body: ColoredBox(
+        color: const Color(0xFFF0EDF8),
         child: SafeArea(
-          child: Container(
-            margin: const EdgeInsets.only(top: 8),
-            height: MediaQuery.of(context).size.height,
-            width: double.infinity,
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.only(
-                topLeft: Radius.circular(40),
-                topRight: Radius.circular(40),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(maxWidth: maxContentWidth),
+              child: Material(
+                color: Theme.of(context).colorScheme.surface,
+                child: SizedBox.expand(child: buildBody(context)),
               ),
             ),
-            child: buildBody(context),
           ),
         ),
       ),
     );
   }
 
-  /// set app bar
-  ///
-  ///
-  AppBar _buildAppBar(BuildContext context) => AppBar(
-      backgroundColor: Colors.purple[800],
-      title: title,
-      leading: getLeading(context),
+  double get maxContentWidth => 640;
+
+  AppBar _buildAppBar(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme colors = theme.colorScheme;
+    final Widget? leading = getLeading(context);
+    return AppBar(
+      backgroundColor: colors.surface,
+      foregroundColor: colors.onSurface,
+      surfaceTintColor: Colors.transparent,
+      titleTextStyle: theme.textTheme.titleLarge?.copyWith(
+        color: colors.onSurface,
+        fontWeight: FontWeight.w700,
+      ),
+      title: DefaultTextStyle.merge(
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        child: title,
+      ),
+      leading: leading,
+      leadingWidth: leading == null ? null : 56,
+      titleSpacing: leading == null ? 20 : 4,
       actions: getAppBarActions(context),
+      actionsPadding: const EdgeInsets.only(right: 12),
       elevation: 0,
-      centerTitle: centerTitle,
-      leadingWidth: 36,
-      automaticallyImplyLeading: false);
-
-  /// get [AppBar] title position
-  ///
-  ///
-  bool get centerTitle => true;
-
-  /// get [AppBar] title
+      scrolledUnderElevation: 0,
+      centerTitle: false,
+      automaticallyImplyLeading: false,
+      bottom: PreferredSize(
+        preferredSize: const Size.fromHeight(1),
+        child: Divider(height: 1, color: colors.outlineVariant),
+      ),
+    );
+  }
 
   Widget get title;
 
-  /// get [AppBar] leading icon
-  ///
-  ///
-  Widget get leading => Container(
-        padding: const EdgeInsets.only(left: 5),
-        child: SvgPicture.asset(
-          'images/logo.svg',
-        ),
+  Widget? get leading => Center(
+        child: Image.asset('images/my-budget-logo.png', width: 34, height: 34),
       );
 
-  /// get [AppBar] leading with size
-  ///
-  ///
-  double get leadingWith => 56;
+  Widget? getLeading(BuildContext context) => leading;
 
-  /// get [AppBar] leading icon with context
-  ///
-  ///
-  Widget getLeading(BuildContext context) => leading;
-
-  /// build body
-  /// it must be overrided
-  ///
   Widget buildBody(BuildContext context);
 
-  /// Get [AppBar] action items.
-  ///
-  ///
-  List<Widget> get appBarActions => <Widget>[];
+  List<Widget> getAppBarActions(BuildContext context) => <Widget>[];
 
-  /// Get [AppBar] action items wit context
-  ///
-  ///
-  List<Widget> getAppBarActions(BuildContext context) => appBarActions;
+  Widget buildAddAction(
+    BuildContext context, {
+    required String label,
+    required VoidCallback onPressed,
+  }) {
+    if (MediaQuery.sizeOf(context).width >=
+        MediaQuery.textScalerOf(context).scale(560)) {
+      return FilledButton.tonalIcon(
+        onPressed: onPressed,
+        icon: const Icon(Icons.add),
+        label: Text(label),
+      );
+    }
+    return IconButton.filledTonal(
+      tooltip: label,
+      onPressed: onPressed,
+      icon: const Icon(Icons.add),
+    );
+  }
 }

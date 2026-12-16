@@ -4,7 +4,6 @@ import 'package:get/instance_manager.dart';
 import 'package:intl/intl.dart';
 import 'package:mybudget/enum/transaction_type.dart';
 
-import '../../constant/custom_colors.dart';
 import '../../controller/home_controller.dart';
 import '../../controller/transactions_controller.dart';
 import '../../enum/status.dart';
@@ -12,52 +11,36 @@ import '../../enum/transaction_view_type.dart';
 import '../../model/transaction.dart';
 import '../../repository/transaction_repository.dart';
 import '../../routes.dart';
-import '../../util/date_util.dart';
 import '../../util/number_util.dart';
-import '../widget/budget_date_selector_button.dart';
-import '../widget/budget_text_field_icon_button.dart';
-import '../widget/radio_label.dart';
+import '../widget/summary_totals.dart';
 import 'template_screen.dart';
 
 class TransactionsScreen extends TemplateScreen {
-  /// Build title section
-  ///
   @override
-  Widget get title => GetBuilder<TransactionsController>(
-        builder: (TransactionsController controller) =>
-            BudgetDateSelectorButton(
-          text: controller.getTitle(),
-          fontSize: 20,
-          selectedDate: controller.selectedDate,
-          dateCallBack: (DateTime dateTime) {
-            controller.selectedDate = dateTime;
-          },
-        ),
-      );
+  double get maxContentWidth => 960;
 
-  /// Build app bar actions
-  ///
   @override
-  List<Widget> get appBarActions => <Widget>[
-        Padding(
-          padding: const EdgeInsets.only(right: 17),
-          child: IconButton(
-            icon: Icon(
-              Icons.add_circle,
-              color: Colors.purple[100],
-              size: 38,
-            ),
-            onPressed: () => Routes.pushNamed(Routes.SCREEN_ADD_TRANSACTION,
+  Widget get title => const Text('Transactions');
+
+  @override
+  List<Widget> getAppBarActions(BuildContext context) => <Widget>[
+        buildAddAction(
+          context,
+          label: 'Add transaction',
+          onPressed: () {
+            Routes.pushNamed(Routes.SCREEN_ADD_TRANSACTION,
                     navigator: Routes.transactionNavigator)
                 ?.then((_) {
               final TransactionsController controller = Get.find();
               controller.getTransactionList();
 
-              final HomeController homeController = Get.find();
-              homeController.updateCurrentMonthlyBudgetList();
-            }),
-          ),
-        )
+              if (Get.isRegistered<HomeController>()) {
+                final HomeController homeController = Get.find();
+                homeController.updateCurrentMonthlyBudgetList();
+              }
+            });
+          },
+        ),
       ];
 
   /// Build body
@@ -71,238 +54,138 @@ class TransactionsScreen extends TemplateScreen {
     );
     controller.getTransactionList();
 
-    return Column(
-      children: <Widget>[
+    return GetBuilder<TransactionsController>(
+      builder: (_) => _buildItems(controller, <Widget>[
         _buildHeader(context, controller),
-        _buildDivider(),
-        GetBuilder<TransactionsController>(
-          builder: (_) => _buildItems(controller),
-        ),
-      ],
+      ]),
     );
   }
 
-  /// header section
-  ///
-  ///
   Widget _buildHeader(
-          BuildContext context, TransactionsController controller) =>
-      Container(
-        padding: const EdgeInsets.fromLTRB(0, 14.0, 0, 0.0),
-        height: 165,
-        child: Column(
-          children: <Widget>[
-            _buildSwitcherMenu(),
-            _buildSearchBar(controller),
-            _buildDetailsMenu(),
-          ],
-        ),
-      );
-
-  /// Radion button
-  ///
-  Widget _buildSwitcherMenu() => GetBuilder<TransactionsController>(
-        builder: (TransactionsController controller) => Container(
-          margin: const EdgeInsets.only(left: 8, right: 12),
-          child: Row(
+    BuildContext context,
+    TransactionsController controller,
+  ) {
+    final ColorScheme colors = Theme.of(context).colorScheme;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Card(
+            elevation: 0,
+            color: colors.surfaceContainerLow,
+            margin: EdgeInsets.zero,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
+              side: BorderSide(color: colors.outlineVariant),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+              child: SummaryTotals(
+                currency: controller.getCurrency(),
+                totals: <(String, double)>[
+                  ('Income', controller.totalIncome),
+                  ('Expenses', controller.totalExpense),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
             children: <Widget>[
-              RadioLabel<TransactionViewType>(
-                label: 'Day',
-                value: TransactionViewType.day,
-                groupValue: controller.transactionViewType,
-                onChange: (TransactionViewType value) {
-                  controller.transactionViewType = TransactionViewType.day;
-                },
+              ChoiceChip(
+                label: const Text('Day'),
+                selected:
+                    controller.transactionViewType == TransactionViewType.day,
+                onSelected: (_) =>
+                    controller.transactionViewType = TransactionViewType.day,
               ),
-              const SizedBox(
-                width: 12,
+              ChoiceChip(
+                label: const Text('Month'),
+                selected:
+                    controller.transactionViewType == TransactionViewType.month,
+                onSelected: (_) =>
+                    controller.transactionViewType = TransactionViewType.month,
               ),
-              RadioLabel<TransactionViewType>(
-                label: 'Month',
-                value: TransactionViewType.month,
-                groupValue: controller.transactionViewType,
-                onChange: (TransactionViewType value) {
-                  controller.transactionViewType = TransactionViewType.month;
+              OutlinedButton.icon(
+                icon: const Icon(Icons.calendar_today_outlined, size: 16),
+                label: Text(controller.getTitle()),
+                onPressed: () async {
+                  final DateTime? date = await showDatePicker(
+                    context: context,
+                    initialDate: controller.selectedDate,
+                    firstDate: DateTime(1900),
+                    lastDate: DateTime.now(),
+                  );
+                  if (date != null) controller.selectedDate = date;
                 },
               ),
               if (!controller.isCurrentDay)
-                Expanded(
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.end,
-                    children: <Widget>[
-                      TextButton(
-                        onPressed: () {
-                          controller.viewTodayTransaction();
-                        },
-                        child: const Text('Today'),
-                      ),
-                    ],
-                  ),
-                )
-            ],
-          ),
-        ),
-      );
-
-  /// search bar
-  ///
-  ///
-  Widget _buildSearchBar(TransactionsController controller) => Container(
-        padding: const EdgeInsets.only(right: 14, left: 16, top: 0),
-        child: BudgetTextFieldIconButton(
-          onChanged: controller.search,
-          hintText: 'Search',
-          iconData: Icons.search,
-          onPressed: () {
-            print('search test');
-          },
-        ),
-      );
-
-  /// Build details menu
-  ///
-  Widget _buildDetailsMenu() => GetBuilder<TransactionsController>(
-        builder: (TransactionsController controller) => Container(
-          margin: const EdgeInsets.only(left: 24, top: 5),
-          child: Row(
-            children: <Widget>[
-              Column(
-                mainAxisAlignment: MainAxisAlignment.start,
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Row(
-                    children: <Widget>[
-                      Container(
-                        width: 60,
-                        child: const Text(
-                          'Income',
-                          style: TextStyle(letterSpacing: .5),
-                        ),
-                      ),
-                      Text(
-                        ': ${controller.getCurrency().toLowerCase()} ${amountFormatter(controller.totalIncome)}',
-                        style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w400,
-                          letterSpacing: 1,
-                        ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(
-                    height: 1,
-                  ),
-                  Row(
-                    children: <Widget>[
-                      Container(
-                        width: 60,
-                        child: const Text(
-                          'Expense',
-                          style: TextStyle(letterSpacing: .5),
-                        ),
-                      ),
-                      Text(
-                        ': ${controller.getCurrency().toLowerCase()} ${amountFormatter(controller.totalExpense)}',
-                        style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w400,
-                          letterSpacing: 1,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-              Expanded(
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.end,
-                  crossAxisAlignment: CrossAxisAlignment.center,
-                  children: <Widget>[
-                    TextButton(
-                      onPressed: () {
-                        controller.previous();
-                      },
-                      child: const Text(
-                        'prev',
-                        style: TextStyle(color: CustomColors.gray),
-                      ),
-                    ),
-                    TextButton(
-                      onPressed: controller.isCurrentDate
-                          ? null
-                          : () {
-                              controller.next();
-                            },
-                      child: Text(
-                        'next',
-                        style: TextStyle(
-                            color: controller.isCurrentDate
-                                ? CustomColors.gray3
-                                : CustomColors.gray),
-                      ),
-                    ),
-                  ],
+                TextButton(
+                  onPressed: controller.viewTodayTransaction,
+                  child: const Text('Today'),
                 ),
-              )
+              IconButton(
+                tooltip: 'Previous period',
+                onPressed: controller.previous,
+                icon: const Icon(Icons.chevron_left),
+              ),
+              IconButton(
+                tooltip: 'Next period',
+                onPressed: controller.isCurrentDate ? null : controller.next,
+                icon: const Icon(Icons.chevron_right),
+              ),
             ],
           ),
-        ),
-      );
-
-  ///  divider with drop down shadow
-  ///
-  ///
-  Widget _buildDivider() => Container(
-        height: 1,
-        width: double.infinity,
-        decoration: BoxDecoration(
-          color: CustomColors.gray9,
-          boxShadow: <BoxShadow>[
-            BoxShadow(
-              color: Colors.grey.withOpacity(0.5),
-              spreadRadius: .5,
-              blurRadius: 4,
-              offset: const Offset(0, 1), // changes position of shadow
+          const SizedBox(height: 8),
+          TextField(
+            onChanged: controller.search,
+            decoration: const InputDecoration(
+              hintText: 'Search transactions',
+              prefixIcon: Icon(Icons.search),
             ),
-          ],
-        ),
-      );
+          ),
+        ],
+      ),
+    );
+  }
 
   /// Details section
   ///
   ///
-  Widget _buildItems(TransactionsController controller) {
-    return Expanded(
-      child: controller.filteredTransaction.isEmpty
-          ? Container(
-              child: const Center(
-                child: Text(
-                  'No data...',
-                  style: TextStyle(color: CustomColors.gray3),
-                ),
-              ),
-            )
-          : Stack(
-              children: <Widget>[
-                Container(
-                  padding: EdgeInsets.zero,
-                  margin: EdgeInsets.zero,
-                  child: ListView.builder(
-                      itemBuilder: (BuildContext context, int index) {
-                        return TransactionItem(
-                          index: index,
-                          transaction: controller.filteredTransaction[index],
-                          currency: controller.getCurrency(),
-                        );
-                      },
-                      itemCount: controller.filteredTransaction.length),
-                ),
-                if (controller.status == Status.LOADING)
-                  const Center(
-                    child: CircularProgressIndicator(),
-                  ),
-              ],
-            ),
+  Widget _buildItems(
+    TransactionsController controller,
+    List<Widget> header,
+  ) {
+    final bool isEmpty = controller.filteredTransaction.isEmpty;
+    return Stack(
+      children: <Widget>[
+        ListView.builder(
+          itemCount: header.length +
+              (isEmpty ? 1 : controller.filteredTransaction.length),
+          itemBuilder: (BuildContext context, int position) {
+            if (position < header.length) {
+              return header[position];
+            }
+            if (isEmpty) {
+              return const Padding(
+                padding: EdgeInsets.all(24),
+                child: Center(child: Text('No data...')),
+              );
+            }
+            final int index = position - header.length;
+            return TransactionItem(
+              transaction: controller.filteredTransaction[index],
+              currency: controller.getCurrency(),
+            );
+          },
+        ),
+        if (controller.status == Status.LOADING)
+          const Center(child: CircularProgressIndicator()),
+      ],
     );
   }
 }
@@ -311,190 +194,72 @@ class TransactionsScreen extends TemplateScreen {
 ///
 ///
 class TransactionItem extends StatelessWidget {
-  const TransactionItem(
-      {Key? key,
-      required this.index,
-      required this.transaction,
-      required this.currency,
-      this.isLoading = false})
-      : super(key: key);
+  const TransactionItem({
+    super.key,
+    required this.transaction,
+    required this.currency,
+  });
 
-  final int index;
-  final bool isLoading;
   final Transaction transaction;
   final String currency;
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: <Widget>[
-        if (index == 0)
-          const SizedBox(
-            height: 17,
-          ),
-        Container(
-          padding: const EdgeInsets.fromLTRB(15.0, 1.0, 15.0, 1.0),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: <Widget>[
-              _buildLeading(),
-              const SizedBox(width: 10),
-              _buildContent(),
-              const SizedBox(width: 20),
-              _buildAction(),
-            ],
-          ),
-        ),
-        Container(
-          padding: const EdgeInsets.only(left: 20, right: 20),
-          child: const Divider(),
-        ),
-      ],
-    );
-  }
-
-  /// leading
-  ///
-  ///
-  Widget _buildLeading() => Container(
-        height: 60,
-        width: 60,
-        decoration: BoxDecoration(
-            color: Colors.grey[200], borderRadius: BorderRadius.circular(20)),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: <Widget>[
-            Text(
-              dateSimplified(transaction.date.toString())['MM'],
-              style: TextStyle(
-                color: Colors.purple[800],
-                fontSize: 12,
-              ),
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme colors = theme.colorScheme;
+    final bool expense =
+        transaction.transactionType == TransactionType.expense.valueString;
+    final DateTime? date = transaction.date;
+    final String? remarks = transaction.remarks?.trim();
+    final String label = expense ? 'Expense' : 'Income';
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Column(
+        children: <Widget>[
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: CircleAvatar(
+              backgroundColor:
+                  expense ? colors.errorContainer : colors.secondaryContainer,
+              foregroundColor: expense
+                  ? colors.onErrorContainer
+                  : colors.onSecondaryContainer,
+              child: Icon(expense ? Icons.north_east : Icons.south_west),
             ),
-            Text(
-              dateSimplified(transaction.date.toString())['DD'],
-              style: TextStyle(
-                  color: Colors.purple[800],
-                  fontSize: 18,
-                  fontWeight: FontWeight.w400),
+            title: Text(transaction.account?.title ?? label),
+            subtitle: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                if (remarks != null && remarks.isNotEmpty) Text(remarks),
+                if (date != null) Text(DateFormat('MMM d, HH:mm').format(date)),
+                Text(
+                  '${expense ? '−' : '+'}$currency ${amountFormatter(transaction.amount.abs())}',
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    fontWeight: FontWeight.w600,
+                    color: expense ? colors.error : colors.primary,
+                  ),
+                ),
+              ],
             ),
-          ],
-        ),
-      );
-
-  /// title
-  ///
-  ///
-  Widget _buildTitle() {
-    return Container(
-      child: Text(
-        transaction.account?.title ?? '',
-        style: const TextStyle(
-          color: Colors.black87,
-          fontSize: 18,
-          fontWeight: FontWeight.w400,
-          letterSpacing: .5,
-        ),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () {
+              Routes.pushNamed(
+                Routes.SCREEN_VIEW_TRANSACTION,
+                navigator: Routes.transactionNavigator,
+                arguments: transaction,
+              )?.then((_) {
+                final TransactionsController controller = Get.find();
+                controller.updateItem(transaction);
+                if (Get.isRegistered<HomeController>()) {
+                  final HomeController homeController = Get.find();
+                  homeController.updateCurrentMonthlyBudgetList();
+                }
+              });
+            },
+          ),
+          const Divider(height: 1),
+        ],
       ),
     );
   }
-
-  /// subtitle
-  ///
-  ///
-  Widget _buildSubtitle() => Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: <Widget>[
-          Expanded(
-            child: Container(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: <Widget>[
-                  Text(
-                    transaction.remarks == null || transaction.remarks!.isEmpty
-                        ? 'No remarks available'
-                        : transaction.remarks ?? '',
-                    style: const TextStyle(fontSize: 12, letterSpacing: .5),
-                  ),
-                  const SizedBox(
-                    height: 3,
-                  ),
-                  Text(
-                    'Time ${DateFormat.Hm().format(transaction.date ?? DateTime.now())}',
-                    style: const TextStyle(fontSize: 12, letterSpacing: .5),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      );
-
-  /// content
-  ///
-  ///
-  Widget _buildContent() => Expanded(
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: <Widget>[
-            _buildTitle(),
-            const SizedBox(height: 3),
-            _buildSubtitle(),
-          ],
-        ),
-      );
-
-  /// action button
-  ///
-  ///
-  Widget _buildAction() => InkWell(
-        onTap: () {
-          Routes.pushNamed(
-            Routes.SCREEN_VIEW_TRANSACTION,
-            navigator: Routes.transactionNavigator,
-            arguments: transaction,
-          )?.then((_) {
-            final TransactionsController controller = Get.find();
-            controller.updateItem(transaction);
-
-            final HomeController homeController = Get.find();
-            homeController.updateCurrentMonthlyBudgetList();
-          });
-        },
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: <Widget>[
-            Container(
-              width: 25,
-              height: 25,
-              decoration: BoxDecoration(
-                border: Border.all(color: Colors.grey),
-                borderRadius: const BorderRadius.all(
-                  Radius.circular(20),
-                ),
-              ),
-              child: const Icon(Icons.chevron_right_rounded),
-            ),
-            const SizedBox(
-              height: 18,
-            ),
-            Container(
-              child: Text(
-                transaction.transactionType ==
-                        TransactionType.expense.valueString
-                    ? '( ${currency.toLowerCase()} ${amountFormatter(transaction.amount)} )'
-                    : '${currency.toLowerCase()} ${amountFormatter(transaction.amount)}',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: transaction.transactionType ==
-                          TransactionType.expense.valueString
-                      ? Colors.red
-                      : CustomColors.gray,
-                  fontWeight: FontWeight.w400,
-                ),
-              ),
-            ),
-          ],
-        ),
-      );
 }

@@ -1,4 +1,6 @@
 class DBKey {
+  static const String BUDGET_SERIES_ID = 'budget_series_id';
+
   static const String USER = 'user';
   static const String USER_ID = 'user_id';
   static const String NAME = 'name';

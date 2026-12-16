@@ -11,40 +11,21 @@ import 'mock_object.dart';
 
 @GenerateMocks(<Type>[AccountRepository, TransactionRepository])
 Future<void> main() async {
-  final MockAccountRepository accountRepository = MockAccountRepository();
-  final MockTransactionRepository transactionRepository =
-      MockTransactionRepository();
-  final AddBudgetController controller = AddBudgetController(
-    accountRepository,
-    transactionRepository,
-  )..initializeUser = false;
+  test('save a new budget without recording an expense', () async {
+    final MockAccountRepository repository = MockAccountRepository();
+    final AddBudgetController controller = AddBudgetController(repository);
+    final Account account = mockObjectAccount
+      ..budget = 1000
+      ..expense = 0
+      ..balance = 1000;
+    when(repository.getAccountByName(account.title))
+        .thenAnswer((_) async => null);
+    when(repository.upsert(account)).thenAnswer((_) async {});
 
-  group('Add Budget Controller', () {
-    group('Save Account', () {
-      test(
-          'if auto-deduction, expense should equal to budget and balance is zero',
-          () async {
-        final Account account = mockObjectAccount
-          ..budget = 1000
-          ..expense = 0
-          ..income = 0
-          ..autoDeduct = true;
-
-        controller.isAutoDeduct = true;
-
-        when(transactionRepository.upsert(any))
-            .thenAnswer((dynamic realInvocation) async {});
-
-        when(accountRepository.upsert(any))
-            .thenAnswer((dynamic realInvocation) async {});
-
-        when(accountRepository.getAccountByName(any))
-            .thenAnswer((_) async => null);
-
-        await controller.save(account);
-        expect(account.expense, account.budget);
-        expect(account.balance, 0);
-      });
-    });
+    expect(await controller.save(account), isTrue);
+    expect(account.autoDeduct, isFalse);
+    expect(account.expense, 0);
+    expect(account.balance, 1000);
+    verify(repository.upsert(account)).called(1);
   });
 }

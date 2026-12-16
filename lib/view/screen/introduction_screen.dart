@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -24,19 +23,17 @@ class IntroductionScreen extends TemplateScreen {
       ),
     );
 
-    return Container(
-      margin: const EdgeInsets.fromLTRB(40, 5, 40, 80),
-      child: Column(
-        children: <Widget>[
-          _buildWelcomeMessage(),
-          _buildLabel(),
-          _buildDropDown((Currency value) {
-            FocusScope.of(context).requestFocus(FocusNode());
-            controller.selectedCurrency = value;
-          }),
-          _buildButton(),
-        ],
-      ),
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(24, 5, 24, 32),
+      children: <Widget>[
+        _buildWelcomeMessage(),
+        _buildLabel(),
+        _buildDropDown((Currency value) {
+          FocusScope.of(context).requestFocus(FocusNode());
+          controller.selectedCurrency = value;
+        }),
+        _buildButton(),
+      ],
     );
   }
 
@@ -46,7 +43,7 @@ class IntroductionScreen extends TemplateScreen {
   Widget _buildButton() => GetBuilder<IntroductionController>(
         builder: (IntroductionController controller) => BudgetButton(
             controller.status == Status.LOADING
-                ? (){}
+                ? () {}
                 : () {
                     controller.save().then((Status status) {
                       if (status == Status.COMPLETED) {
@@ -65,7 +62,7 @@ class IntroductionScreen extends TemplateScreen {
       child: const Align(
         alignment: Alignment.centerLeft,
         child: Text(
-          'Set Currency',
+          'Currency',
           style: TextStyle(color: Colors.grey),
         ),
       ),
@@ -80,7 +77,8 @@ class IntroductionScreen extends TemplateScreen {
       margin: const EdgeInsets.only(top: 36, bottom: 52),
       child: const Text(
         'Welcome!',
-        style: TextStyle(fontSize: 50, fontWeight: FontWeight.bold),
+        textAlign: TextAlign.center,
+        style: TextStyle(fontSize: 36, fontWeight: FontWeight.bold),
       ),
     );
   }
@@ -91,22 +89,19 @@ class IntroductionScreen extends TemplateScreen {
   Widget _buildDropDown(Function onChanged) {
     return GetBuilder<IntroductionController>(
       builder: (IntroductionController controller) => Container(
-        margin: const EdgeInsets.only(bottom: 70, top: 20),
-        decoration: BoxDecoration(color: Colors.white, boxShadow: <BoxShadow>[
-          BoxShadow(
-            color: Colors.grey[300]!.withOpacity(0.5),
-            spreadRadius: 1,
-            blurRadius: 5,
-            offset: const Offset(0, 4), // changes position of shadow
-          ),
-        ]),
-        // margin: EdgeInsets.all(40),
+        margin: const EdgeInsets.only(bottom: 24, top: 12),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: const Color(0xFFD8D2E3)),
+        ),
         padding: const EdgeInsets.only(left: 15, right: 15),
         width: double.infinity,
         child: DropdownButtonHideUnderline(
           child: DropdownButton<Currency>(
+            isExpanded: true,
             value: controller.selectedCurrency,
-            onChanged: (val){
+            onChanged: (val) {
               onChanged.call(val);
             },
             items: controller.currencyList

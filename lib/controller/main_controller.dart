@@ -15,12 +15,13 @@ import '../view/dialog/budget_dialog.dart';
 import 'base_controller.dart';
 import 'error_date_dialog_controller.dart';
 
+enum MainTab { home, transactions, bills, settings }
+
 class MainController extends BaseController with WidgetsBindingObserver {
   MainController(this.context, this.settingsRepository,
       {bool useForTest = false})
       : super(provideSettings: false) {
-    if (!useForTest)
-      WidgetsBinding.instance.addObserver(this);
+    if (!useForTest) WidgetsBinding.instance.addObserver(this);
   }
 
   BuildContext context;
@@ -45,8 +46,8 @@ class MainController extends BaseController with WidgetsBindingObserver {
     status = Status.LOADING;
     //Get.put(SettingsProvider(await settingsRepository.getSettings()),permanent: true);
     var settings = await settingsRepository.getSettings() ?? Settings();
-    Get.put(SettingsProvider(settings),permanent: true);
-   // settingsProvider.settings = settings;
+    Get.put(SettingsProvider(settings), permanent: true);
+    // settingsProvider.settings = settings;
 
     status = Status.COMPLETED;
     checkTime();
@@ -59,6 +60,8 @@ class MainController extends BaseController with WidgetsBindingObserver {
   }
 
   RxInt get selectedBottomIndex => _selectedBottomIndex;
+
+  void selectTab(MainTab tab) => selectedBottomIndex = tab.index.obs;
 
   @override
   void dispose() {
