@@ -6,6 +6,7 @@ import '../../notification/bill_reminder_service.dart';
 import '../../notification/budget_alert_notification_service.dart';
 import '../../notification/local_notifications.dart';
 import '../widget/notification_setting.dart';
+import 'backup_screen.dart';
 
 class SettingsScreen extends TemplateScreen {
   @override
@@ -39,6 +40,15 @@ class SettingsScreen extends TemplateScreen {
                 ),
                 const Divider(height: 1, indent: 56),
               ],
+              ListTile(
+                leading: const Icon(Icons.backup_outlined),
+                title: const Text('Backup and restore'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(builder: (_) => BackupScreen()),
+                ),
+              ),
+              const Divider(height: 1, indent: 56),
               const ListTile(
                 leading: Icon(Icons.calendar_month_outlined),
                 title: Text('Change refresh date'),

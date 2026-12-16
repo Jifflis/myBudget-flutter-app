@@ -1,0 +1,27 @@
+# Backup and restore
+
+## Goal
+
+Let users keep an offline copy of their budget data and recover it on this device or in a fresh installation.
+
+## Flow
+
+- Open Backup and restore from Settings on Android, iOS, or macOS. Export saves a versioned JSON file to a user-selected location. The screen identifies it as an unencrypted financial record.
+- Choose a backup to validate and preview its date and counts for budget records, transactions, recurring bills, and installments. Canceling leaves the database untouched.
+- Confirm Replace local data to restore. Save a recovery copy of the current data in private app storage before writing any replacement rows. Keep the latest recovery copy available from the same screen for export or restore. If the recovery copy cannot be saved, stop before changing the database.
+- Restore in one SQLite transaction. Unsupported versions, malformed data, and database errors leave existing data intact. After a successful restore, refresh the active profile, budget history, and local notification schedules.
+
+## Data and compatibility
+
+Include the local profile, monthly budget history, transactions, currency and preferences, recurring schedules, installment amounts, and payment history. Exclude user passwords and device notification preferences and delivery history. Preserve existing device credentials separately. Restore replaces portable records on the device. No account, network, or schema migration is required. Files over 32 MiB are rejected. The first format version is independent of SQLite schema versions.
+
+## Acceptance checks
+
+- Export a populated installation and restore it into a fresh local database. Verify budget balances, transaction dates, recurring installments and payment links, and currency settings.
+- Confirm credentials do not appear in the backup. Verify preview and explicit confirmation precede replacement.
+- Verify malformed, unsupported, and inconsistent files cannot replace existing data. Verify failure to write the recovery copy blocks replacement.
+- Restore the recovery copy and confirm the previous dataset is available again.
+
+## Verification
+
+All 27 Flutter tests passed. The macOS integration test verified a round trip into a fresh database with an initialized local profile, password exclusion and device credential preservation, recurrence links, invalid and unsupported input, recovery write failure, and restoring the recovery copy. Native picker interactions and mobile builds were not verified.

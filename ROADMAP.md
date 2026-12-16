@@ -72,6 +72,8 @@ The initial release supports monthly bills, shows one unpaid installment per sch
 
 ## 5. Backup and restore
 
+[Feature specification](docs/features/backup-restore.md)
+
 - Export a versioned backup containing budgets, transactions, settings, and recurring bills.
 - Validate backups and preview their contents before restoring. The first release replaces local data after confirmation and creates a recovery copy before replacement.
 - Exclude app-lock credentials. Explain that backup files contain financial records.

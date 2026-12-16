@@ -10,6 +10,7 @@ import '../model/settings.dart';
 import '../model/user.dart';
 import '../notification/bill_reminder_service.dart';
 import '../notification/budget_alert_notification_service.dart';
+import '../provider/settings_provider.dart';
 import '../provider/user_provider.dart';
 import '../repository/recurring_bill_repository.dart';
 import '../repository/acount_repository.dart';
@@ -24,6 +25,7 @@ import '../util/id_util.dart';
 import '../view/screen/introduction_screen.dart';
 import '../view/screen/main_screen.dart';
 import 'base_controller.dart';
+import 'home_controller.dart';
 
 class InitialController extends BaseController {
   InitialController()
@@ -90,6 +92,24 @@ class InitialController extends BaseController {
     _navigateDestination();
   }
 
+  Future<void> reloadAfterRestore() async {
+    initRepositories();
+    _isFirstLaunch = false;
+    _settings = await _settingsRepository.getSettings();
+    await _initUser();
+    await _initMonthlySummary();
+    await initAccountRefresher(DateTime.now(), _settings);
+    if (Get.isRegistered<SettingsProvider>()) {
+      Get.find<SettingsProvider>().settings = _settings ?? Settings();
+    }
+    if (Get.isRegistered<HomeController>()) {
+      await Get.find<HomeController>().reloadMonthlySummaries();
+    }
+    await localRecurringBills().generateInstallments();
+    unawaited(billReminders.refresh());
+    unawaited(budgetAlertNotifications.refresh());
+  }
+
   /// Navigate to screen destination
   /// either [IntroductionScreen] or [MainScreen]
   ///
@@ -135,7 +155,11 @@ class InitialController extends BaseController {
     } else {
       user = (await _userRepository.getUser())!;
     }
-    Get.put(UserProvider(user), permanent: true);
+    if (Get.isRegistered<UserProvider>()) {
+      Get.find<UserProvider>().user = user;
+    } else {
+      Get.put(UserProvider(user), permanent: true);
+    }
   }
 
   /// Initialize monthly summary

@@ -18,7 +18,7 @@ class HomeController extends BaseController {
   @override
   void onInit() {
     //set loading status
-    _initMonthlySummaryList();
+    reloadMonthlySummaries();
     super.onInit();
   }
 
@@ -31,7 +31,7 @@ class HomeController extends BaseController {
   /// Initialize [_monthlyBudgetList] data
   ///
   ///
-  Future<void> _initMonthlySummaryList() async {
+  Future<void> reloadMonthlySummaries() async {
     status = Status.LOADING;
     await _monthlySummaryRepository.updateMonthlySummary(monthlySummaryID());
     _monthlyBudgetList =
@@ -47,11 +47,10 @@ class HomeController extends BaseController {
     final MonthlySummary? monthlySummary =
         await _monthlySummaryRepository.currentMonthlySummary();
 
-    if(monthlySummary != null){
+    if (monthlySummary != null) {
       _monthlyBudgetList[0] = monthlySummary;
       update();
     }
-
   }
 
   String getCurrency() => settingsProvider.settings.currency?.name ?? '';
