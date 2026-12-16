@@ -1,7 +1,7 @@
+import '../model/budget_cycle.dart';
 import '../constant/db_keys.dart';
 import '../model/monthly_summary.dart';
 import '../resources/local_provider.dart';
-import '../util/id_util.dart';
 
 class MonthlySummaryRepository {
   factory MonthlySummaryRepository() => _instance;
@@ -15,7 +15,7 @@ class MonthlySummaryRepository {
   Future<MonthlySummary?> currentMonthlySummary() async {
     return await _localProvider.get<MonthlySummary>(
       where: '${DBKey.MONTHLY_SUMMARY_ID}=?',
-      whereArgs: <dynamic>[monthlySummaryID()],
+      whereArgs: <dynamic>[budgetCycles.at(DateTime.now()).id],
     );
   }
 
@@ -24,9 +24,10 @@ class MonthlySummaryRepository {
   }
 
   Future<void> updateMonthlySummary(String monthlySummaryId) async {
-    final MonthlySummary? updatedSummary = await getUpdatedMonthlySummary(monthlySummaryId);
+    final MonthlySummary? updatedSummary =
+        await getUpdatedMonthlySummary(monthlySummaryId);
 
-    if(updatedSummary == null) {
+    if (updatedSummary == null) {
       return;
     }
 
@@ -34,7 +35,7 @@ class MonthlySummaryRepository {
       updatedSummary.balance = 0;
       updatedSummary.expense = 0;
       updatedSummary.budget = 0;
-      updatedSummary.income=0;
+      updatedSummary.income = 0;
       updatedSummary.monthlySummaryId = monthlySummaryId;
     }
 
@@ -56,7 +57,8 @@ class MonthlySummaryRepository {
     return;
   }
 
-  Future<MonthlySummary?> getUpdatedMonthlySummary(String monthlySummaryId) async {
+  Future<MonthlySummary?> getUpdatedMonthlySummary(
+      String monthlySummaryId) async {
     return await _localProvider.get<MonthlySummary>(
         tableName: DBKey.ACCOUNT,
         columns: <String>[

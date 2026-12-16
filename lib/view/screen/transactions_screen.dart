@@ -119,7 +119,7 @@ class TransactionsScreen extends TemplateScreen {
                     controller.transactionViewType = TransactionViewType.day,
               ),
               ChoiceChip(
-                label: const Text('Month'),
+                label: const Text('Budget cycle'),
                 selected:
                     controller.transactionViewType == TransactionViewType.month,
                 onSelected: (_) =>

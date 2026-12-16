@@ -1,8 +1,8 @@
 import 'dart:collection';
 
 import 'package:flutter/cupertino.dart';
-import 'package:mybudget/util/id_util.dart';
 
+import '../model/budget_cycle.dart';
 import '../enum/status.dart';
 import '../model/monthly_summary.dart';
 import '../repository/monthly_repository.dart';
@@ -33,7 +33,8 @@ class HomeController extends BaseController {
   ///
   Future<void> reloadMonthlySummaries() async {
     status = Status.LOADING;
-    await _monthlySummaryRepository.updateMonthlySummary(monthlySummaryID());
+    await _monthlySummaryRepository
+        .updateMonthlySummary(budgetCycles.at(DateTime.now()).id);
     _monthlyBudgetList =
         await _monthlySummaryRepository.getMonthlySummaryList();
     status = Status.COMPLETED;
@@ -43,12 +44,17 @@ class HomeController extends BaseController {
   ///
   ///
   Future<void> updateCurrentMonthlyBudgetList() async {
-    await _monthlySummaryRepository.updateMonthlySummary(monthlySummaryID());
+    await _monthlySummaryRepository
+        .updateMonthlySummary(budgetCycles.at(DateTime.now()).id);
     final MonthlySummary? monthlySummary =
         await _monthlySummaryRepository.currentMonthlySummary();
 
     if (monthlySummary != null) {
-      _monthlyBudgetList[0] = monthlySummary;
+      if (_monthlyBudgetList.isEmpty) {
+        _monthlyBudgetList.add(monthlySummary);
+      } else {
+        _monthlyBudgetList[0] = monthlySummary;
+      }
       update();
     }
   }

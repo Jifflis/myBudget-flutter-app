@@ -169,9 +169,11 @@ class AddTransactionScreen extends TemplateScreen {
       final bool saved;
       try {
         saved = await controller.save();
-      } catch (_) {
+      } catch (error) {
         if (context.mounted) {
-          showToast('Could not save the transaction. Try again.');
+          showToast(error is MissingCycleBudget
+              ? error.toString()
+              : 'Could not save the transaction. Try again.');
         }
         return;
       }

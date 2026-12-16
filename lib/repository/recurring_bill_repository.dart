@@ -1,5 +1,6 @@
 import 'package:sqflite/sqflite.dart';
 
+import '../model/budget_cycle.dart';
 import '../constant/db_keys.dart';
 import '../constant/general.dart';
 import '../enum/transaction_type.dart';
@@ -39,7 +40,7 @@ class RecurringBillRepository {
       LEFT JOIN $_payments p
         ON p.recurring_bill_id = b.bill_id AND p.reversed_at IS NULL
       GROUP BY b.bill_id ORDER BY b.name
-      ''', <Object>[monthlySummaryID()]);
+      ''', <Object>[budgetCycles.at(DateTime.now()).id]);
     return rows.map(_fromRow).toList();
   }
 
@@ -263,7 +264,7 @@ class RecurringBillRepository {
     final List<Map<String, Object?>> rows = await _database.query(
       DBKey.ACCOUNT,
       where: '${DBKey.MONTHLY_SUMMARY_ID} = ? AND ${DBKey.AUTO_DEDUCT} = 0',
-      whereArgs: <Object>[monthlySummaryID()],
+      whereArgs: <Object>[budgetCycles.at(DateTime.now()).id],
       orderBy: DBKey.TITLE,
     );
     return rows.map(_accountFromRow).toList();
@@ -435,7 +436,7 @@ class RecurringBillRepository {
       DBKey.ACCOUNT,
       where:
           '${DBKey.BUDGET_SERIES_ID} = ? AND ${DBKey.MONTHLY_SUMMARY_ID} = ?',
-      whereArgs: <Object>[budgetSeriesId, monthlySummaryID(date: date)],
+      whereArgs: <Object>[budgetSeriesId, budgetCycles.at(date).id],
       limit: 1,
     );
     return rows.isEmpty ? null : _accountFromRow(rows.single);

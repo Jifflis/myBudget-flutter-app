@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../constant/db_keys.dart';
+import '../../model/budget_cycle.dart';
 import '../../model/monthly_spending_report.dart';
 import '../../model/transaction.dart';
 import '../../repository/transaction_repository.dart';
@@ -39,37 +40,38 @@ class _ReportBody extends StatefulWidget {
 
 class _ReportBodyState extends State<_ReportBody> {
   static final DateTime _earliest = DateTime(1900);
-  DateTime _month = DateTime(DateTime.now().year, DateTime.now().month);
-  late Future<MonthlySpendingReport> _report = _load(_month);
+  late BudgetPeriod _period = budgetCycles.at(DateTime.now());
+  late Future<MonthlySpendingReport> _report = _load(_period);
 
-  Future<MonthlySpendingReport> _load(DateTime month) async {
-    final DateFormat dateFormat = DateFormat('yyyy-MM-dd');
+  Future<MonthlySpendingReport> _load(BudgetPeriod period) async {
+    final BudgetPeriod previous = budgetCycles.at(dayBefore(period.start));
+    const String date =
+        "COALESCE(NULLIF(${DBKey.TRANSACTION_DATE}, ''), ${DBKey.UPDATED_AT})";
     final List<Transaction> entries =
         await TransactionRepository().getTransactions(
-      where: '${DBKey.TRANSACTION_DATE} >= ? AND ${DBKey.TRANSACTION_DATE} < ?',
+      where: '$date >= ? AND $date < ?',
       whereArgs: <String>[
-        dateFormat.format(DateTime(month.year, month.month - 1)),
-        dateFormat.format(DateTime(month.year, month.month + 1)),
+        budgetDateKey(previous.start),
+        budgetDateKey(period.end)
       ],
     );
-    return MonthlySpendingReport(month, entries);
+    return MonthlySpendingReport(period, previous, entries);
   }
 
   void _selectMonth(DateTime date) {
-    final DateTime month = DateTime(date.year, date.month);
     setState(() {
-      _month = month;
-      _report = _load(month);
+      _period = budgetCycles.at(date);
+      _report = _load(_period);
     });
   }
 
   Future<void> _pickMonth() async {
     final DateTime? date = await showDatePicker(
       context: context,
-      initialDate: _month,
+      initialDate: _period.start,
       firstDate: _earliest,
       lastDate: DateTime.now(),
-      helpText: 'Choose a date in the report month',
+      helpText: 'Choose a date in the budget period',
     );
     if (mounted && date != null) {
       _selectMonth(date);
@@ -88,7 +90,7 @@ class _ReportBodyState extends State<_ReportBody> {
           children: <Widget>[
             ListTile(
               title: Text(account.title),
-              subtitle: Text(DateFormat.yMMMM().format(_month)),
+              subtitle: Text(_period.label),
               trailing: IconButton(
                 tooltip: 'Close',
                 onPressed: () => Navigator.pop(context),
@@ -124,7 +126,7 @@ class _ReportBodyState extends State<_ReportBody> {
       arguments: entry,
     );
     if (mounted) {
-      _selectMonth(_month);
+      _selectMonth(_period.start);
     }
   }
 
@@ -133,7 +135,7 @@ class _ReportBodyState extends State<_ReportBody> {
   @override
   Widget build(BuildContext context) {
     final DateTime now = DateTime.now();
-    final DateTime next = DateTime(_month.year, _month.month + 1);
+    final DateTime next = _period.end;
     return Column(
       children: <Widget>[
         Padding(
@@ -143,16 +145,15 @@ class _ReportBodyState extends State<_ReportBody> {
             children: <Widget>[
               IconButton(
                 tooltip: 'Previous month',
-                onPressed: _month.isAfter(_earliest)
-                    ? () =>
-                        _selectMonth(DateTime(_month.year, _month.month - 1))
+                onPressed: _period.start.isAfter(_earliest)
+                    ? () => _selectMonth(dayBefore(_period.start))
                     : null,
                 icon: const Icon(Icons.chevron_left),
               ),
               Flexible(
                 child: OutlinedButton(
                   onPressed: _pickMonth,
-                  child: Text(DateFormat.yMMMM().format(_month)),
+                  child: Text(_period.label),
                 ),
               ),
               IconButton(
@@ -174,7 +175,7 @@ class _ReportBodyState extends State<_ReportBody> {
               if (snapshot.hasError) {
                 return Center(
                   child: TextButton(
-                    onPressed: () => _selectMonth(_month),
+                    onPressed: () => _selectMonth(_period.start),
                     child: const Text('Could not load report. Retry'),
                   ),
                 );
@@ -203,16 +204,23 @@ class _ReportBodyState extends State<_ReportBody> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
+                if (_period.isTransition)
+                  const Padding(
+                    padding: EdgeInsets.only(bottom: 12),
+                    child: Text('Transition period'),
+                  ),
                 SummaryTotals(
                   currency: widget.currency,
                   totals: <(String, double)>[
                     ('Income', report.income),
                     ('Expenses', report.expenses),
-                    ('Previous month', report.previousExpenses),
+                    ('Previous period', report.previousExpenses),
                   ],
                 ),
                 const SizedBox(height: 12),
                 Text(change, style: TextStyle(color: colors.onSurfaceVariant)),
+                if (budgetCycles.at(dayBefore(_period.start)).isTransition)
+                  const Text('Compared with a transition period'),
               ],
             ),
           ),

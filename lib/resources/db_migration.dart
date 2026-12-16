@@ -1,5 +1,6 @@
 import 'package:sqflite/sqflite.dart';
 
+import '../repository/budget_cycle_repository.dart';
 import 'migrations_script.dart';
 import 'recurring_installment_migration.dart';
 
@@ -16,6 +17,7 @@ const int VERSION_5 = 5;
 const int VERSION_6 = 6;
 const int VERSION_7 = 7;
 const int VERSION_8 = 8;
+const int VERSION_9 = 9;
 
 /// List of migrations script
 ///
@@ -31,6 +33,7 @@ final Map<int, List<String>> _migrationScript = <int, List<String>>{
   VERSION_5: migrationScript5,
   VERSION_7: migrationScript7,
   VERSION_8: migrationScript8,
+  VERSION_9: <String>[budgetCycleSchema],
 };
 
 /// A logic for updating the database schema.

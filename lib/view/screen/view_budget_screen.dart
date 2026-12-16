@@ -2,11 +2,11 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get_state_manager/get_state_manager.dart';
 import 'package:get/instance_manager.dart';
-import 'package:mybudget/util/id_util.dart';
 import 'package:mybudget/view/dialog/budget_dialog.dart';
 import 'package:mybudget/view/dialog/confirmation_dialog.dart';
 import 'package:mybudget/view/dialog/success_dialog.dart';
 
+import '../../model/budget_cycle.dart';
 import '../../controller/view_budget_controller.dart';
 import '../../repository/recurring_bill_repository.dart';
 import '../../routes.dart';
@@ -169,7 +169,7 @@ class ViewBudgetScreen extends TemplateScreen {
   ///
   Widget _buildMenuButton(
       ViewBudgetController controller, BuildContext context) {
-    return controller.account.summaryId != monthlySummaryID()
+    return controller.account.summaryId != budgetCycles.at(DateTime.now()).id
         ? Container()
         : Row(
             mainAxisAlignment: MainAxisAlignment.end,

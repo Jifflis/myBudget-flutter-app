@@ -92,6 +92,8 @@ The initial release supports monthly bills, shows one unpaid installment per sch
 
 ## 7. Custom budget cycle
 
+[Feature specification](docs/features/custom-budget-cycles.md)
+
 - Let users choose a monthly start day, preview the next period, and define how the app handles a start day that falls after the end of a shorter month.
 - Apply changes to future periods and preserve the original dates of completed periods.
 - Use the same boundaries for rollover, reports, and alerts. Keep recurring bill due dates independent of the budget cycle.

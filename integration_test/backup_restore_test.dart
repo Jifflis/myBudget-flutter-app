@@ -101,6 +101,10 @@ void main() {
       'transaction_id': 'payment',
       'account_id': 'rent',
     });
+    await source.insert('budget_cycle_changes', <String, Object>{
+      'effective_date': '2026-12-01',
+      'start_day': 15,
+    });
     final BudgetBackup original =
         await BackupRepository(database: source).export();
     final File file = File('${directory.path}/export.json');
@@ -136,8 +140,17 @@ void main() {
     final Map<String, dynamic> document =
         jsonDecode(await file.readAsString()) as Map<String, dynamic>;
     await corrupt.writeAsString(
-        jsonEncode(<String, dynamic>{...document, 'version': 2}));
+        jsonEncode(<String, dynamic>{...document, 'version': 999}));
     await expectLater(repository.read(corrupt), throwsFormatException);
+    final Map<String, dynamic> legacyTables = <String, dynamic>{
+      ...document['tables'] as Map<String, dynamic>,
+    }..remove('budget_cycle_changes');
+    await corrupt.writeAsString(jsonEncode(<String, dynamic>{
+      ...document,
+      'version': 1,
+      'tables': legacyTables,
+    }));
+    expect((await repository.read(corrupt)).budgets, 1);
     final Map<String, dynamic> tables =
         document['tables'] as Map<String, dynamic>;
     final List<dynamic> schedules = tables['recurring_bills'] as List<dynamic>;

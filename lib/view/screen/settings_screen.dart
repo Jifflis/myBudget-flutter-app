@@ -8,6 +8,7 @@ import '../../notification/budget_alert_notification_service.dart';
 import '../../notification/local_notifications.dart';
 import '../widget/notification_setting.dart';
 import 'backup_screen.dart';
+import 'budget_cycle_screen.dart';
 
 class SettingsScreen extends TemplateScreen {
   @override
@@ -50,10 +51,13 @@ class SettingsScreen extends TemplateScreen {
                 ),
               ),
               const Divider(height: 1, indent: 56),
-              const ListTile(
-                leading: Icon(Icons.calendar_month_outlined),
-                title: Text('Change refresh date'),
-                enabled: false,
+              ListTile(
+                leading: const Icon(Icons.calendar_month_outlined),
+                title: const Text('Budget cycle'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(builder: (_) => BudgetCycleScreen()),
+                ),
               ),
               const Divider(height: 1, indent: 56),
               ListTile(

@@ -6,7 +6,7 @@ Keep budgeting screens private when the app starts or returns after time away. S
 
 ## Behavior
 
-- Lock on every cold launch when enabled. Cover budgeting screens while the app is inactive and lock after the configured time away. Offer Immediately, 1 minute, and 5 minutes.
+- Lock on every cold launch when enabled. Cover budgeting screens while the app is inactive and lock after the configured time away. Offer Immediately, 1 minute, and 5 minutes. New setups default to 5 minutes, and existing setups keep their saved delay.
 - Require the current passcode to change settings or remove the lock. Show and confirm a newly generated recovery code on each new setup. Cancellation leaves the saved configuration intact.
 - Offer biometric unlock when enrolled and verified during opt-in. Cancellation or biometric failure leaves the passcode available. Recovery remains available even when biometrics are unavailable.
 - After five consecutive failed passcode or recovery attempts, require a wait before another attempt. Persist the wait across restarts. Storage errors keep the app covered and show Retry.

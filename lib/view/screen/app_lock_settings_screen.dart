@@ -32,7 +32,8 @@ class _LockSettingsState extends State<_LockSettings> {
   bool _biometrics = false;
   bool _savedBiometrics = false;
   bool _available = false;
-  int _seconds = 0;
+  static const int _defaultSecondsAway = 5 * 60;
+  int _seconds = _defaultSecondsAway;
   String? _error;
 
   @override
@@ -49,7 +50,7 @@ class _LockSettingsState extends State<_LockSettings> {
         setState(() {
           _loaded = true;
           _enabled = options != null;
-          _seconds = options?.secondsAway ?? 0;
+          _seconds = options?.secondsAway ?? _defaultSecondsAway;
           _biometrics = options?.biometrics ?? false;
           _savedBiometrics = _biometrics;
           _available = available;
@@ -210,7 +211,10 @@ class _LockSettingsState extends State<_LockSettings> {
             items: const <DropdownMenuItem<int>>[
               DropdownMenuItem<int>(value: 0, child: Text('Immediately')),
               DropdownMenuItem<int>(value: 60, child: Text('1 minute')),
-              DropdownMenuItem<int>(value: 300, child: Text('5 minutes')),
+              DropdownMenuItem<int>(
+                value: _defaultSecondsAway,
+                child: Text('5 minutes'),
+              ),
             ],
             onChanged: _busy
                 ? null

@@ -5,6 +5,7 @@ import 'package:mybudget/constant/general.dart';
 import '../constant/db_keys.dart';
 import '../enum/transaction_type.dart';
 import '../model/account.dart';
+import '../model/budget_cycle.dart';
 import '../model/filter.dart';
 import '../model/transaction.dart';
 import '../resources/local_provider.dart';
@@ -47,34 +48,20 @@ class TransactionRepository {
   Future<void> recordEntry(
       Transaction entry, Account account, String? settingsId) {
     return _localProvider.db.transaction((sqlite.Transaction database) async {
-      final List<Map<String, Object?>> rows = await database.query(
-        DBKey.ACCOUNT,
-        columns: <String>[DBKey.BUDGET, DBKey.EXPENSE, DBKey.INCOME],
-        where: '${DBKey.ACCOUNT_ID} = ?',
-        whereArgs: <String>[account.accountId],
-        limit: 1,
+      final String target = await _datedAccount(
+        database,
+        account,
+        entry.date ?? DateTime.now(),
       );
-      if (rows.isEmpty) {
-        throw StateError('The budget account no longer exists.');
+      await database.insert(DBKey.TRANSACTION, <String, Object?>{
+        ...entry.toJson(),
+        DBKey.ACCOUNT_ID: target,
+      });
+      await _adjustTotals(
+          database, target, entry.transactionType, entry.amount);
+      if (target != account.accountId) {
+        await _refreshSummary(database, target);
       }
-      final Map<String, Object?> current = rows.single;
-      final bool isExpense =
-          entry.transactionType == TransactionType.expense.valueString;
-      final double expense = (current[DBKey.EXPENSE] as num?)?.toDouble() ?? 0;
-      final double income = (current[DBKey.INCOME] as num?)?.toDouble() ?? 0;
-      final double budget = (current[DBKey.BUDGET] as num?)?.toDouble() ?? 0;
-      await database.insert(DBKey.TRANSACTION, entry.toJson());
-      await database.update(
-        DBKey.ACCOUNT,
-        <String, Object>{
-          if (isExpense) DBKey.EXPENSE: expense + entry.amount,
-          if (isExpense) DBKey.BALANCE: budget - expense - entry.amount,
-          if (!isExpense) DBKey.INCOME: income + entry.amount,
-          DBKey.UPDATED_AT: DateTime.now().toString(),
-        },
-        where: '${DBKey.ACCOUNT_ID} = ?',
-        whereArgs: <String>[account.accountId],
-      );
       if (settingsId != null) {
         await database.update(
           DBKey.SETTINGS,
@@ -85,6 +72,115 @@ class TransactionRepository {
           whereArgs: <String>[settingsId],
         );
       }
+    });
+  }
+
+  Future<String> _datedAccount(
+    sqlite.Transaction database,
+    Account account,
+    DateTime date,
+  ) async {
+    if (budgetCycles.changeAt(DateTime.now()) == null) {
+      return account.accountId;
+    }
+    final String period = budgetCycles.at(date).id;
+    if (period == account.summaryId) {
+      return account.accountId;
+    }
+    final List<Map<String, Object?>> rows = await database.query(
+      DBKey.ACCOUNT,
+      columns: <String>[DBKey.ACCOUNT_ID],
+      where:
+          '${DBKey.BUDGET_SERIES_ID} = ? AND ${DBKey.MONTHLY_SUMMARY_ID} = ?',
+      whereArgs: <String>[account.budgetSeriesId, period],
+      limit: 1,
+    );
+    if (rows.isEmpty) {
+      throw const MissingCycleBudget();
+    }
+    return rows.single[DBKey.ACCOUNT_ID]! as String;
+  }
+
+  Future<void> _adjustTotals(
+    sqlite.Transaction database,
+    String accountId,
+    String type,
+    double amount,
+  ) async {
+    final bool isIncome = type == TransactionType.income.valueString;
+    final int updated = await database.rawUpdate(
+      isIncome
+          ? 'UPDATE ${DBKey.ACCOUNT} SET ${DBKey.INCOME} = COALESCE(${DBKey.INCOME}, 0) + ?, '
+              '${DBKey.UPDATED_AT} = ? WHERE ${DBKey.ACCOUNT_ID} = ?'
+          : 'UPDATE ${DBKey.ACCOUNT} SET ${DBKey.EXPENSE} = COALESCE(${DBKey.EXPENSE}, 0) + ?, '
+              '${DBKey.BALANCE} = ${DBKey.BUDGET} - COALESCE(${DBKey.EXPENSE}, 0) - ?, '
+              '${DBKey.UPDATED_AT} = ? WHERE ${DBKey.ACCOUNT_ID} = ?',
+      <Object>[
+        amount,
+        if (!isIncome) amount,
+        DateTime.now().toString(),
+        accountId
+      ],
+    );
+    if (updated == 0) {
+      throw const MissingCycleBudget();
+    }
+  }
+
+  Future<void> _refreshSummary(
+      sqlite.Transaction database, String accountId) async {
+    const String period = '${DBKey.MONTHLY_SUMMARY_ID}';
+    const String accountPeriod = '(SELECT $period FROM ${DBKey.ACCOUNT} '
+        'WHERE ${DBKey.ACCOUNT_ID} = ?)';
+    const List<String> totals = <String>[
+      DBKey.BALANCE,
+      DBKey.BUDGET,
+      DBKey.EXPENSE,
+      DBKey.INCOME,
+    ];
+    final String assignments = totals
+        .map((String column) =>
+            '$column = (SELECT COALESCE(SUM($column), 0) FROM ${DBKey.ACCOUNT} '
+            'WHERE $period = ${DBKey.MONTHLY_SUMMARY}.$period)')
+        .join(', ');
+    await database.rawUpdate(
+      'UPDATE ${DBKey.MONTHLY_SUMMARY} SET $assignments WHERE $period = $accountPeriod',
+      <String>[accountId],
+    );
+  }
+
+  Future<void> moveEntry(Transaction edited, Account account) async {
+    await _localProvider.db.transaction((sqlite.Transaction database) async {
+      final List<Map<String, Object?>> rows = await database.query(
+        DBKey.TRANSACTION,
+        where: '${DBKey.TRANSACTION_ID} = ?',
+        whereArgs: <String>[edited.transactionID],
+        limit: 1,
+      );
+      if (rows.isEmpty) {
+        throw StateError('The transaction no longer exists.');
+      }
+      final Map<String, Object?> original = rows.single;
+      final String target =
+          await _datedAccount(database, account, edited.date!);
+      await _adjustTotals(
+        database,
+        original[DBKey.ACCOUNT_ID]! as String,
+        original[DBKey.TRANSACTION_TYPE] as String? ?? 'expense',
+        -(original[DBKey.AMOUNT]! as num).toDouble(),
+      );
+      await _adjustTotals(
+          database, target, edited.transactionType, edited.amount);
+      await _refreshSummary(database, original[DBKey.ACCOUNT_ID]! as String);
+      if (target != original[DBKey.ACCOUNT_ID]) {
+        await _refreshSummary(database, target);
+      }
+      await database.update(
+        DBKey.TRANSACTION,
+        <String, Object?>{...edited.toJson(), DBKey.ACCOUNT_ID: target},
+        where: '${DBKey.TRANSACTION_ID} = ?',
+        whereArgs: <String>[edited.transactionID],
+      );
     });
   }
 
@@ -114,4 +210,11 @@ class TransactionRepository {
       whereArgs: <dynamic>[accountID, SYSTEM_GEN],
     );
   }
+}
+
+class MissingCycleBudget implements Exception {
+  const MissingCycleBudget();
+
+  @override
+  String toString() => 'This budget has no account for that date.';
 }
