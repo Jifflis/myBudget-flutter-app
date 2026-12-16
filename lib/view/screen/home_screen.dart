@@ -1,0 +1,368 @@
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import 'package:mybudget/util/id_util.dart';
+import 'package:oktoast/oktoast.dart';
+
+import '../../controller/home_controller.dart';
+import '../../controller/main_controller.dart';
+import '../../enum/status.dart';
+import '../../model/account.dart';
+import '../../model/monthly_summary.dart';
+import '../../model/bill_installment.dart';
+import '../../repository/recurring_bill_repository.dart';
+import '../../routes.dart';
+import '../../util/date_util.dart';
+import '../../util/number_util.dart';
+import '../../view/screen/template_screen.dart';
+import '../widget/summary_totals.dart';
+
+class HomeScreen extends StatelessWidget {
+  @override
+  Widget build(BuildContext context) {
+    final HomeController controller = Get.put(HomeController());
+
+    return Scaffold(
+      body: GetBuilder<HomeController>(
+        init: controller,
+        builder: (_) {
+          return controller.status == Status.LOADING
+              ? Container()
+              : PageViewer(controller: controller);
+        },
+      ),
+    );
+  }
+}
+
+/// PageViewer
+///
+///
+class PageViewer extends StatelessWidget {
+  const PageViewer({Key? key, required this.controller}) : super(key: key);
+
+  final HomeController controller;
+
+  @override
+  Widget build(BuildContext context) {
+    return PageView(
+      controller: controller.pageController,
+      scrollDirection: Axis.horizontal,
+      reverse: true,
+      children: <Widget>[
+        ...controller.monthlyBudgetList
+            .map(
+              (MonthlySummary e) => HomePageTemplate(
+                monthlyBudgetModel: e,
+                index: controller.monthlyBudgetList.indexOf(e),
+                pageController: controller.pageController,
+              ),
+            )
+            .toList(),
+      ],
+    );
+  }
+}
+
+/// Homepage Template
+///
+///
+class HomePageTemplate extends TemplateScreen {
+  HomePageTemplate({
+    required this.monthlyBudgetModel,
+    required this.index,
+    required this.pageController,
+  });
+
+  @override
+  double get maxContentWidth => 960;
+
+  final MonthlySummary monthlyBudgetModel;
+  final int index;
+  final PageController pageController;
+
+  @override
+  Widget get title => Text(_buildTitle(index, monthlyBudgetModel));
+
+  @override
+  Widget? get leading => index == 0 ? super.leading : null;
+
+  @override
+  Widget buildBody(BuildContext context) {
+    final HomeController controller = Get.find();
+    final String currency = controller.getCurrency();
+    return _buildItems(currency, <Widget>[
+      _buildHeader(context, currency),
+      if (index == 0) _buildBillShortcut(),
+      Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+        child: Text('Budget accounts',
+            style: Theme.of(context).textTheme.titleMedium),
+      ),
+    ]);
+  }
+
+  @override
+  List<Widget> getAppBarActions(BuildContext context) {
+    if (index == 0) {
+      return <Widget>[
+        buildAddAction(
+          context,
+          label: 'Add budget',
+          onPressed: () {
+            Routes.pushNamed(Routes.SCREEN_ADD_BUDGET,
+                    navigator: Routes.homeNavigator)
+                ?.then((_) {
+              final HomeController controller = Get.find();
+              controller.updateCurrentMonthlyBudgetList();
+            });
+          },
+        ),
+      ];
+    }
+    return <Widget>[
+      IconButton(
+        tooltip: 'Current month',
+        icon: const Icon(Icons.calendar_today_outlined),
+        onPressed: () => pageController.animateToPage(
+          0,
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeOut,
+        ),
+      ),
+    ];
+  }
+
+  /// get appbar title
+  ///
+  ///
+  String _buildTitle(int index, MonthlySummary model) {
+    return index == 0 ? 'My Budget' : '${getMonth(model.month)} ${model.year}';
+  }
+
+  ///  divider with drop down shadow
+  ///
+  ///
+  Widget _buildHeader(BuildContext context, String currency) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme colors = theme.colorScheme;
+    final TextStyle? labelStyle =
+        theme.textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant);
+    final List<(String, double)> totals = <(String, double)>[
+      ('Budget', monthlyBudgetModel.budget),
+      ('Income', monthlyBudgetModel.income),
+      ('Expenses', monthlyBudgetModel.expense),
+    ];
+
+    return Card(
+      elevation: 0,
+      color: colors.surfaceContainerLow,
+      margin: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(color: colors.outlineVariant),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: <Widget>[
+          Container(
+            padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+            decoration: BoxDecoration(
+              color: colors.primaryContainer,
+              borderRadius:
+                  const BorderRadius.vertical(top: Radius.circular(19)),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text('Balance', style: labelStyle),
+                const SizedBox(height: 4),
+                Text(
+                  '$currency ${amountFormatter(monthlyBudgetModel.balance)}',
+                  style: theme.textTheme.headlineMedium?.copyWith(
+                    color: monthlyBudgetModel.balance < 0
+                        ? colors.error
+                        : colors.onPrimaryContainer,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
+            child: SummaryTotals(currency: currency, totals: totals),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBillShortcut() {
+    final DateTime today = DateUtils.dateOnly(DateTime.now());
+    final DateTime weekEnd = DateTime(today.year, today.month, today.day + 6);
+    return FutureBuilder<List<BillInstallment>>(
+      future: localRecurringBills().installments(),
+      builder: (BuildContext context,
+          AsyncSnapshot<List<BillInstallment>> snapshot) {
+        final List<BillInstallment> bills =
+            snapshot.data ?? <BillInstallment>[];
+        final int overdue = bills
+            .where((BillInstallment item) =>
+                !item.paid && item.dueDate.isBefore(today))
+            .length;
+        final int dueSoon = bills
+            .where((BillInstallment item) =>
+                !item.paid &&
+                !item.dueDate.isBefore(today) &&
+                !item.dueDate.isAfter(weekEnd))
+            .length;
+        if (overdue + dueSoon == 0) {
+          return const SizedBox.shrink();
+        }
+        final String label = switch ((overdue, dueSoon)) {
+          (0, 1) => '1 bill due in the next 7 days',
+          (0, _) => '$dueSoon bills due in the next 7 days',
+          (1, 0) => '1 overdue bill',
+          (_, 0) => '$overdue overdue bills',
+          _ => '${overdue + dueSoon} bills need attention',
+        };
+        return Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Card(
+            margin: EdgeInsets.zero,
+            elevation: 0,
+            child: ListTile(
+              leading: const Icon(Icons.event_repeat_outlined),
+              title: Text(label),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Get.find<MainController>().selectTab(MainTab.bills),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  /// Details section
+  ///
+  ///
+  Widget _buildItems(String currency, List<Widget> header) => ListView.builder(
+      itemBuilder: (BuildContext context, int position) {
+        if (position < header.length) {
+          return header[position];
+        }
+        if (monthlyBudgetModel.accountList.isEmpty) {
+          return const Padding(
+            padding: EdgeInsets.all(24),
+            child: Center(child: Text('No budget accounts yet.')),
+          );
+        }
+        final int index = position - header.length;
+        return InkWell(
+          onTap: () {
+            if (monthlyBudgetModel.monthlySummaryId != monthlySummaryID()) {
+              showToast('You must be in current month to do this action!');
+              return;
+            }
+
+            Routes.pushNamed(Routes.SCREEN_ADD_TRANSACTION,
+                    navigator: Routes.homeNavigator,
+                    arguments: monthlyBudgetModel.accountList[index])
+                ?.then((_) {
+              final HomeController controller = Get.find();
+              controller.updateCurrentMonthlyBudgetList();
+            });
+          },
+          child: BudgetItem(
+            budget: monthlyBudgetModel.accountList[index],
+            currency: currency,
+          ),
+        );
+      },
+      itemCount: header.length +
+          (monthlyBudgetModel.accountList.isEmpty
+              ? 1
+              : monthlyBudgetModel.accountList.length));
+}
+
+/// Budget Item
+///
+///
+class BudgetItem extends StatelessWidget {
+  const BudgetItem({super.key, required this.budget, required this.currency});
+
+  final Account budget;
+  final String currency;
+
+  @override
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme colors = theme.colorScheme;
+    final TextStyle? detailStyle =
+        theme.textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16),
+      child: Column(
+        children: <Widget>[
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                CircleAvatar(
+                  backgroundColor: colors.secondaryContainer,
+                  foregroundColor: colors.onSecondaryContainer,
+                  child: const Icon(Icons.account_balance_wallet_outlined),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      Text(budget.title, style: theme.textTheme.titleMedium),
+                      Text(
+                        '$currency ${amountFormatter(budget.balance)} remaining',
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: budget.balance < 0
+                              ? colors.error
+                              : colors.primary,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Wrap(
+                        spacing: 12,
+                        runSpacing: 4,
+                        children: <Widget>[
+                          Text('Budget ${amountFormatter(budget.budget)}',
+                              style: detailStyle),
+                          Text('Income ${amountFormatter(budget.income)}',
+                              style: detailStyle),
+                          Text('Spent ${amountFormatter(budget.expense)}',
+                              style: detailStyle),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'View budget',
+                  icon: const Icon(Icons.chevron_right),
+                  onPressed: () => Routes.pushNamed(
+                    Routes.SCREEN_VIEW_BUDGET,
+                    navigator: Routes.homeNavigator,
+                    arguments: budget,
+                  )?.then((_) {
+                    final HomeController controller = Get.find();
+                    controller.updateCurrentMonthlyBudgetList();
+                  }),
+                ),
+              ],
+            ),
+          ),
+          const Divider(height: 1),
+        ],
+      ),
+    );
+  }
+}

@@ -1,0 +1,597 @@
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+import 'package:intl/intl.dart';
+
+import '../../controller/home_controller.dart';
+import '../../model/account.dart';
+import '../../model/bill_installment.dart';
+import '../../model/recurring_bill.dart';
+import '../../notification/bill_reminder_service.dart';
+import '../../repository/recurring_bill_repository.dart';
+import '../../util/id_util.dart';
+import '../../util/number_util.dart';
+import 'template_screen.dart';
+
+class RecurringBillsScreen extends TemplateScreen {
+  RecurringBillsScreen({required this.currency});
+
+  final String currency;
+
+  @override
+  Widget get title => const Text('Recurring bills');
+
+  @override
+  Widget buildBody(BuildContext context) =>
+      _BillList(repository: localRecurringBills(), currency: currency);
+}
+
+class _BillList extends StatefulWidget {
+  const _BillList({required this.repository, required this.currency});
+
+  final RecurringBillRepository repository;
+  final String currency;
+
+  @override
+  State<_BillList> createState() => _BillListState();
+}
+
+class _BillListState extends State<_BillList> with WidgetsBindingObserver {
+  late Future<(List<BillInstallment>, List<RecurringBill>)> _data = _load();
+  bool _busy = false;
+
+  Future<(List<BillInstallment>, List<RecurringBill>)> _load() async =>
+      (await widget.repository.installments(), await widget.repository.list());
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed && !_busy) {
+      setState(() => _data = _load());
+    }
+  }
+
+  Future<void> _run(Future<void> Function() action) async {
+    if (_busy) {
+      return;
+    }
+    setState(() => _busy = true);
+    try {
+      await action();
+      await billReminders.refresh();
+    } on RecurringBillException catch (error) {
+      if (mounted) {
+        _showMessage(error.message);
+      }
+    } catch (_) {
+      if (mounted) {
+        _showMessage('Could not update the bill. Try again.');
+      }
+    } finally {
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _data = _load();
+        });
+      }
+    }
+  }
+
+  void _showMessage(String message) {
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _edit([RecurringBill? bill]) => _run(() async {
+        final List<Account> budgets =
+            await widget.repository.availableBudgets();
+        if (!mounted) return;
+        if (budgets.isEmpty) {
+          _showMessage('Add a budget with auto-deduction turned off first.');
+          return;
+        }
+        final RecurringBill? updated = await showDialog<RecurringBill>(
+          context: context,
+          builder: (_) => _BillEditor(budgets: budgets, bill: bill),
+        );
+        if (updated != null) await widget.repository.save(updated);
+      });
+
+  Future<void> _editAmount(BillInstallment installment) => _run(() async {
+        final (double, bool)? edit = await showDialog<(double, bool)>(
+          context: context,
+          builder: (_) => _InstallmentAmountEditor(installment: installment),
+        );
+        if (edit != null) {
+          await widget.repository
+              .editAmount(installment, edit.$1, future: edit.$2);
+        }
+      });
+
+  Future<void> _advance(RecurringBill bill) => _run(() async {
+        final DateTime now = DateTime.now();
+        final DateTime nextMonth = DateTime(now.year, now.month + 1);
+        final DateTime first =
+            bill.firstDue.isAfter(nextMonth) ? bill.firstDue : nextMonth;
+        final DateTime? target = await showDatePicker(
+          context: context,
+          helpText: 'Choose the installment month',
+          initialDate: first,
+          firstDate: first,
+          lastDate: DateTime(first.year + 10, 12, 31),
+        );
+        if (target == null || !mounted) {
+          return;
+        }
+        final BillInstallment draft =
+            await widget.repository.advanceDraft(bill, target);
+        if (!mounted) {
+          return;
+        }
+        if (draft.paid) {
+          _showMessage('This installment is already paid.');
+          return;
+        }
+        await _recordPayment(draft);
+      });
+
+  Future<void> _recordPayment(BillInstallment installment) async {
+    final (double, DateTime)? payment = await showDialog<(double, DateTime)>(
+      context: context,
+      builder: (_) => _PaymentEditor(installment: installment),
+    );
+    if (payment == null) {
+      return;
+    }
+    final bool recorded = await widget.repository.recordPayment(
+      billId: installment.bill.id,
+      due: installment.dueDate,
+      amount: payment.$1,
+      paymentDate: payment.$2,
+    );
+    if (recorded && Get.isRegistered<HomeController>()) {
+      await Get.find<HomeController>().updateCurrentMonthlyBudgetList();
+    }
+    if (mounted) {
+      _showMessage(recorded
+          ? 'Payment recorded.'
+          : 'This payment was already recorded.');
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<(List<BillInstallment>, List<RecurringBill>)>(
+      future: _data,
+      builder: (BuildContext context,
+          AsyncSnapshot<(List<BillInstallment>, List<RecurringBill>)>
+              snapshot) {
+        if (snapshot.hasError) {
+          return Center(
+            child: TextButton(
+              onPressed: () => setState(() => _data = _load()),
+              child: const Text('Could not load bills. Try again'),
+            ),
+          );
+        }
+        final (List<BillInstallment>, List<RecurringBill>)? data =
+            snapshot.data;
+        if (data == null) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        final DateTime today = DateUtils.dateOnly(DateTime.now());
+        final List<BillInstallment> unpaid =
+            data.$1.where((BillInstallment item) => !item.paid).toList();
+        final List<BillInstallment> overdue = unpaid
+            .where((BillInstallment item) => item.dueDate.isBefore(today))
+            .toList();
+        return DefaultTabController(
+          length: 5,
+          initialIndex: overdue.isEmpty ? 0 : 1,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 16, 20, 8),
+                child: Align(
+                  alignment: Alignment.centerLeft,
+                  child: FilledButton.icon(
+                    onPressed: _busy ? null : () => _edit(),
+                    icon: const Icon(Icons.add),
+                    label: const Text('Add bill'),
+                  ),
+                ),
+              ),
+              const TabBar(
+                isScrollable: true,
+                tabAlignment: TabAlignment.start,
+                tabs: <Widget>[
+                  Tab(text: 'Upcoming'),
+                  Tab(text: 'Overdue'),
+                  Tab(text: 'Paid'),
+                  Tab(text: 'Paused'),
+                  Tab(text: 'Schedules'),
+                ],
+              ),
+              Expanded(
+                child: TabBarView(
+                  children: <Widget>[
+                    _list(
+                      unpaid
+                          .where((BillInstallment item) =>
+                              !item.dueDate.isBefore(today))
+                          .map(_installmentCard),
+                      'No upcoming bills.',
+                    ),
+                    _list(overdue.map(_installmentCard), 'No overdue bills.'),
+                    _list(
+                        data.$1
+                            .where((BillInstallment item) => item.paid)
+                            .toList()
+                            .reversed
+                            .map(_installmentCard),
+                        'No payments recorded.'),
+                    _list(
+                        data.$2
+                            .where((RecurringBill bill) => bill.paused)
+                            .map(_scheduleCard),
+                        'No paused schedules.'),
+                    _list(
+                        data.$2.map(_scheduleCard), 'No recurring schedules.'),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _list(Iterable<Widget> items, String empty) => ListView(
+        padding: const EdgeInsets.all(20),
+        children: items.isEmpty ? <Widget>[Text(empty)] : items.toList(),
+      );
+
+  Widget _installmentCard(BillInstallment item) => _card(
+        bill: item.bill,
+        subtitle: item.paymentDate == null
+            ? 'Due ${DateFormat.yMMMd().format(item.dueDate)}'
+            : 'Paid ${DateFormat.yMMMd().format(item.paymentDate!)} · '
+                'Due ${DateFormat.yMMMd().format(item.dueDate)}',
+        amount: item.paidAmount ?? item.amount,
+        actions: <Widget>[
+          if (!item.paid) ...<Widget>[
+            FilledButton.tonal(
+              onPressed: _busy ? null : () => _run(() => _recordPayment(item)),
+              child: const Text('Mark as paid'),
+            ),
+            TextButton(
+                onPressed: _busy ? null : () => _editAmount(item),
+                child: const Text('Edit amount')),
+          ],
+        ],
+      );
+
+  Widget _scheduleCard(RecurringBill bill) => _card(
+        bill: bill,
+        subtitle: bill.paused ? 'Paused' : 'Monthly · day ${bill.firstDue.day}',
+        actions: <Widget>[
+          if (!bill.paused)
+            FilledButton.tonal(
+              onPressed: _busy ? null : () => _advance(bill),
+              child: const Text('Pay in advance'),
+            ),
+          TextButton(
+              onPressed: _busy ? null : () => _edit(bill),
+              child: const Text('Edit schedule')),
+          TextButton(
+            onPressed: _busy
+                ? null
+                : () => _run(() => bill.paused
+                    ? widget.repository.resume(bill.id)
+                    : widget.repository.pause(bill.id)),
+            child: Text(bill.paused ? 'Resume' : 'Pause'),
+          ),
+        ],
+      );
+
+  Widget _card({
+    required RecurringBill bill,
+    required String subtitle,
+    required List<Widget> actions,
+    double? amount,
+  }) =>
+      Card(
+        margin: const EdgeInsets.only(bottom: 12),
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              Text(bill.name, style: Theme.of(context).textTheme.titleMedium),
+              if (amount != null)
+                Text('${widget.currency} ${amountFormatter(amount)}'),
+              Text(subtitle),
+              Text(bill.budgetName ?? 'Budget account unavailable',
+                  style: Theme.of(context).textTheme.bodySmall),
+              if (actions.isNotEmpty) ...<Widget>[
+                const SizedBox(height: 8),
+                Wrap(spacing: 8, children: actions),
+              ],
+            ],
+          ),
+        ),
+      );
+}
+
+class _InstallmentAmountEditor extends StatefulWidget {
+  const _InstallmentAmountEditor({required this.installment});
+
+  final BillInstallment installment;
+
+  @override
+  State<_InstallmentAmountEditor> createState() =>
+      _InstallmentAmountEditorState();
+}
+
+class _InstallmentAmountEditorState extends State<_InstallmentAmountEditor> {
+  final GlobalKey<FormState> _form = GlobalKey<FormState>();
+  late final TextEditingController _amount =
+      TextEditingController(text: widget.installment.amount.toStringAsFixed(2));
+  bool _future = false;
+
+  @override
+  void dispose() {
+    _amount.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+        scrollable: true,
+        title: const Text('Edit installment amount'),
+        content: Form(
+          key: _form,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: <Widget>[
+              _amountField(_amount),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<bool>(
+                initialValue: false,
+                isExpanded: true,
+                decoration: const InputDecoration(labelText: 'Apply to'),
+                items: const <DropdownMenuItem<bool>>[
+                  DropdownMenuItem<bool>(
+                      value: false, child: Text('This installment only')),
+                  DropdownMenuItem<bool>(
+                      value: true, child: Text('This and future installments')),
+                ],
+                onChanged: (bool? future) => _future = future ?? false,
+              ),
+            ],
+          ),
+        ),
+        actions: <Widget>[
+          TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () {
+              if (_form.currentState!.validate()) {
+                Navigator.pop(context, (double.parse(_amount.text), _future));
+              }
+            },
+            child: const Text('Save amount'),
+          ),
+        ],
+      );
+}
+
+class _BillEditor extends StatefulWidget {
+  const _BillEditor({required this.budgets, this.bill});
+
+  final List<Account> budgets;
+  final RecurringBill? bill;
+
+  @override
+  State<_BillEditor> createState() => _BillEditorState();
+}
+
+class _BillEditorState extends State<_BillEditor> {
+  final GlobalKey<FormState> _form = GlobalKey<FormState>();
+  late final TextEditingController _name =
+      TextEditingController(text: widget.bill?.name);
+  late final TextEditingController _amount =
+      TextEditingController(text: widget.bill?.amount.toStringAsFixed(2));
+  late DateTime _due =
+      widget.bill?.firstDue ?? DateUtils.dateOnly(DateTime.now());
+  late String? _series = widget.budgets
+          .where((Account budget) =>
+              budget.budgetSeriesId == widget.bill?.budgetSeriesId)
+          .firstOrNull
+          ?.budgetSeriesId ??
+      (widget.bill == null ? widget.budgets.first.budgetSeriesId : null);
+
+  @override
+  void dispose() {
+    _name.dispose();
+    _amount.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+        scrollable: true,
+        title: Text(
+            widget.bill == null ? 'Add recurring bill' : 'Edit recurring bill'),
+        content: Form(
+          key: _form,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              TextFormField(
+                controller: _name,
+                decoration: const InputDecoration(labelText: 'Bill name'),
+                validator: (String? value) =>
+                    value == null || value.trim().isEmpty
+                        ? 'Enter a bill name'
+                        : null,
+              ),
+              const SizedBox(height: 12),
+              if (widget.bill == null) ...<Widget>[
+                _amountField(_amount),
+                const SizedBox(height: 12),
+              ],
+              DropdownButtonFormField<String>(
+                initialValue: _series,
+                isExpanded: true,
+                decoration: const InputDecoration(labelText: 'Budget account'),
+                items: widget.budgets
+                    .map((Account account) => DropdownMenuItem<String>(
+                          value: account.budgetSeriesId,
+                          child: Text(account.title,
+                              overflow: TextOverflow.ellipsis),
+                        ))
+                    .toList(),
+                onChanged: (String? value) => _series = value,
+                validator: (String? value) =>
+                    value == null ? 'Choose a budget account' : null,
+              ),
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                icon: const Icon(Icons.event_outlined),
+                label: Text('First due ${DateFormat.yMMMd().format(_due)}'),
+                onPressed: widget.bill != null
+                    ? null
+                    : () async {
+                        final DateTime? date = await showDatePicker(
+                          context: context,
+                          initialDate: _due,
+                          firstDate: DateTime(2000),
+                          lastDate: DateTime(DateTime.now().year + 10, 12, 31),
+                        );
+                        if (date != null && mounted)
+                          setState(() => _due = date);
+                      },
+              ),
+            ],
+          ),
+        ),
+        actions: <Widget>[
+          TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () {
+              if (!_form.currentState!.validate()) return;
+              Navigator.pop(
+                  context,
+                  RecurringBill(
+                    id: widget.bill?.id ?? randomID(),
+                    budgetSeriesId: _series!,
+                    name: _name.text,
+                    amount: double.parse(_amount.text),
+                    firstDue: _due,
+                    paused: widget.bill?.paused ?? false,
+                  ));
+            },
+            child: const Text('Save bill'),
+          ),
+        ],
+      );
+}
+
+class _PaymentEditor extends StatefulWidget {
+  const _PaymentEditor({required this.installment});
+
+  final BillInstallment installment;
+
+  @override
+  State<_PaymentEditor> createState() => _PaymentEditorState();
+}
+
+class _PaymentEditorState extends State<_PaymentEditor> {
+  final GlobalKey<FormState> _form = GlobalKey<FormState>();
+  late final TextEditingController _amount =
+      TextEditingController(text: widget.installment.amount.toStringAsFixed(2));
+  DateTime _paymentDate = DateUtils.dateOnly(DateTime.now());
+
+  @override
+  void dispose() {
+    _amount.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+        scrollable: true,
+        title: const Text('Record payment'),
+        content: Form(
+          key: _form,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: <Widget>[
+              Text(
+                  '${widget.installment.bill.name} · due ${DateFormat.yMMMd().format(widget.installment.dueDate)}'),
+              const SizedBox(height: 12),
+              _amountField(_amount),
+              const SizedBox(height: 12),
+              OutlinedButton.icon(
+                icon: const Icon(Icons.event_outlined),
+                label: Text(DateFormat.yMMMd().format(_paymentDate)),
+                onPressed: () async {
+                  final DateTime? date = await showDatePicker(
+                    context: context,
+                    initialDate: _paymentDate,
+                    firstDate: DateTime(2000),
+                    lastDate: DateTime.now(),
+                  );
+                  if (date != null && mounted)
+                    setState(() => _paymentDate = date);
+                },
+              ),
+            ],
+          ),
+        ),
+        actions: <Widget>[
+          TextButton(
+              onPressed: () => Navigator.pop(context),
+              child: const Text('Cancel')),
+          FilledButton(
+            onPressed: () {
+              if (_form.currentState!.validate()) {
+                Navigator.pop(
+                    context, (double.parse(_amount.text), _paymentDate));
+              }
+            },
+            child: const Text('Record payment'),
+          ),
+        ],
+      );
+}
+
+TextFormField _amountField(TextEditingController controller) => TextFormField(
+      controller: controller,
+      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      decoration: const InputDecoration(labelText: 'Amount'),
+      validator: (String? value) {
+        final double? amount = double.tryParse(value ?? '');
+        return amount == null || !amount.isFinite || amount <= 0
+            ? 'Enter an amount greater than zero'
+            : null;
+      },
+    );
