@@ -28,9 +28,12 @@ class RecurringBill {
     if (lastPaid == null || firstMonth.isAfter(lastPaid)) {
       return firstDue;
     }
-    final DateTime nextMonth = DateTime(lastPaid.year, lastPaid.month + 1);
-    final int lastDay = DateTime(nextMonth.year, nextMonth.month + 1, 0).day;
+    return dueInMonth(DateTime(lastPaid.year, lastPaid.month + 1));
+  }
+
+  DateTime dueInMonth(DateTime month) {
+    final int lastDay = DateTime(month.year, month.month + 1, 0).day;
     final int day = firstDue.day > lastDay ? lastDay : firstDue.day;
-    return DateTime(nextMonth.year, nextMonth.month, day);
+    return DateTime(month.year, month.month, day);
   }
 }

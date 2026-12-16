@@ -16,6 +16,7 @@ class Transaction extends BaseModel {
     this.date,
     this.title,
     this.account,
+    this.isBillPayment = false,
     DateTime? createdAt,
     DateTime? updatedAT,
     Map<String, dynamic>? json,
@@ -27,6 +28,7 @@ class Transaction extends BaseModel {
           updatedAT: updatedAT,
         );
 
+  final bool isBillPayment;
   String transactionID;
   String? title;
   String userID;
@@ -51,7 +53,7 @@ class Transaction extends BaseModel {
     if (json[DBKey.TRANSACTION_TYPE] == null ||
         json[DBKey.TRANSACTION_TYPE].toString().isEmpty) {
       transactionType = 'expense';
-    }else{
+    } else {
       transactionType = json[DBKey.TRANSACTION_TYPE];
     }
 
@@ -75,8 +77,10 @@ class Transaction extends BaseModel {
     map[DBKey.REMARKS] = remarks;
     map[DBKey.AMOUNT] = amount;
     map[DBKey.TRANSACTION_TYPE] = transactionType;
-    map[DBKey.CREATED_AT] = DateFormat('yyyy-MM-dd HH:mm:ss').format(createdAt ?? dateNow);
-    map[DBKey.UPDATED_AT] = DateFormat('yyyy-MM-dd HH:mm:ss').format(updatedAT ?? dateNow);
+    map[DBKey.CREATED_AT] =
+        DateFormat('yyyy-MM-dd HH:mm:ss').format(createdAt ?? dateNow);
+    map[DBKey.UPDATED_AT] =
+        DateFormat('yyyy-MM-dd HH:mm:ss').format(updatedAT ?? dateNow);
     map[DBKey.TRANSACTION_DATE] =
         DateFormat('yyyy-MM-dd HH:mm:ss').format(date ?? dateNow);
     return map;

@@ -24,6 +24,9 @@ dependencies:
   flutter:
     sdk: flutter
 
+  flutter_local_notifications: 19.5.0
+  shared_preferences: ^2.5.3
+  timezone: ^0.10.1
   flutter_svg: ^2.2.3
   get: ^4.7.3
   http: ^1.6.0

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -6,7 +8,9 @@ import '../environment.dart';
 import '../model/monthly_summary.dart';
 import '../model/settings.dart';
 import '../model/user.dart';
+import '../notification/bill_reminder_service.dart';
 import '../provider/user_provider.dart';
+import '../repository/recurring_bill_repository.dart';
 import '../repository/acount_repository.dart';
 import '../repository/monthly_repository.dart';
 import '../repository/settings_repository.dart';
@@ -74,6 +78,8 @@ class InitialController extends BaseController {
 
     //initialize account refresher
     await initAccountRefresher(DateTime.now(), _settings);
+    await localRecurringBills().generateInstallments();
+    unawaited(billReminders.refresh());
 
     //set complete status
     status = Status.COMPLETED;

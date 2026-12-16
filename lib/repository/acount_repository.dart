@@ -45,6 +45,14 @@ class AccountRepository {
     return await _localProvider.list<Account>(orderBy: 'id desc');
   }
 
+  Future<List<Account>> getAccountsForMonth(DateTime date) {
+    return _localProvider.list<Account>(
+      where: '${DBKey.MONTHLY_SUMMARY_ID} = ?',
+      whereArgs: <String>[monthlySummaryID(date: date)],
+      orderBy: 'id desc',
+    );
+  }
+
   Future<Account?> getAccountByName(String accountName) async {
     print(accountName);
     return await _localProvider.get<Account>(

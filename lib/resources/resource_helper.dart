@@ -8,6 +8,7 @@ import '../model/settings.dart';
 import '../model/user.dart';
 import '../util/id_util.dart';
 import 'local_provider.dart';
+import 'recurring_installment_migration.dart';
 import 'resource_definition.dart';
 
 class ResourceHelper {
@@ -26,6 +27,14 @@ class ResourceHelper {
             json[DBKey.ACCOUNT_ID],
           ],
         );
+        final bool isBillPayment = (await localProvider.db.query(
+          installmentPaymentsTable,
+          columns: <String>['transaction_id'],
+          where: 'transaction_id = ? AND reversed_at IS NULL',
+          whereArgs: <Object?>[json[DBKey.TRANSACTION_ID]],
+          limit: 1,
+        ))
+            .isNotEmpty;
         return Transaction(
           transactionID: '',
           userID: '',
@@ -33,8 +42,9 @@ class ResourceHelper {
           title: '',
           remarks: null,
           amount: 0,
-          transactionType:'',
+          transactionType: '',
           account: account,
+          isBillPayment: isBillPayment,
           json: json,
         );
       },
@@ -48,11 +58,7 @@ class ResourceHelper {
         LocalProvider localProvider,
       ) =>
           Account(
-              json: json,
-              accountId: '',
-              summaryId: '',
-              userId: '',
-              title: ''),
+              json: json, accountId: '', summaryId: '', userId: '', title: ''),
       name: DBKey.ACCOUNT,
       toMap: (Account account) => account.toJson(),
     ),

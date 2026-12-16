@@ -4,6 +4,7 @@ import '../constant/general.dart';
 import '../enum/transaction_type.dart';
 import '../model/account.dart';
 import '../model/transaction.dart';
+import '../notification/bill_reminder_service.dart';
 import '../repository/acount_repository.dart';
 import '../repository/recurring_bill_repository.dart';
 import '../repository/transaction_repository.dart';
@@ -137,6 +138,7 @@ class ViewBudgetController extends BaseController {
   Future<void> deleteAccount() async {
     await _accountRepository.delete(_account.accountId);
     await _transactionRepository.deleteAll(_account.accountId);
+    await billReminders.refresh();
     update();
   }
 

@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:mybudget/routes.dart';
 import 'package:mybudget/view/screen/template_screen.dart';
 
+import '../../notification/bill_reminder_service.dart';
+import '../widget/bill_reminders_setting.dart';
+
 class SettingsScreen extends TemplateScreen {
   @override
   Widget get title => const Text('Settings');
@@ -16,6 +19,10 @@ class SettingsScreen extends TemplateScreen {
           clipBehavior: Clip.antiAlias,
           child: Column(
             children: <Widget>[
+              if (billReminders.supported) ...<Widget>[
+                const BillRemindersSetting(),
+                const Divider(height: 1, indent: 56),
+              ],
               const ListTile(
                 leading: Icon(Icons.calendar_month_outlined),
                 title: Text('Change refresh date'),

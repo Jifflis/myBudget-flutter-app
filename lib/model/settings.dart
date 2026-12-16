@@ -11,6 +11,7 @@ class Settings {
     this.updatedAt,
     this.user,
     this.currency,
+    this.lastTransactionBudgetSeriesId,
     Map<String, dynamic>? json,
   }) {
     if (json != null) {
@@ -25,9 +26,12 @@ class Settings {
   DateTime? updatedAt;
   User? user;
   Currency? currency;
+  String? lastTransactionBudgetSeriesId;
 
   void fromJson(Map<String, dynamic> json) {
     settingsId = json[DBKey.SETTINGS_ID];
+    lastTransactionBudgetSeriesId =
+        json[DBKey.LAST_TRANSACTION_BUDGET] as String?;
     if (json[DBKey.FIRST_INSTALL] == null) {
       firstInstall = true;
     } else {
@@ -41,7 +45,9 @@ class Settings {
     createdAt = DateTime.tryParse(json[DBKey.CREATED_AT]);
     updatedAt = DateTime.tryParse(json[DBKey.UPDATED_AT]);
     user = json[DBKey.USER] != null ? User(json: json[DBKey.USER]) : null;
-    currency = json[DBKey.CURRENCY] != null ? Currency(json: json[DBKey.CURRENCY]) : null;
+    currency = json[DBKey.CURRENCY] != null
+        ? Currency(json: json[DBKey.CURRENCY])
+        : null;
   }
 
   Map<String, dynamic> toJson() {
@@ -53,6 +59,7 @@ class Settings {
     map[DBKey.UPDATED_AT] = updatedAt.toString();
     map[DBKey.USER_ID] = user?.userId;
     map[DBKey.CURRENCY_ID] = currency?.currencyID;
+    map[DBKey.LAST_TRANSACTION_BUDGET] = lastTransactionBudgetSeriesId;
     return map;
   }
 

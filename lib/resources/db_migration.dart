@@ -1,6 +1,7 @@
 import 'package:sqflite/sqflite.dart';
 
 import 'migrations_script.dart';
+import 'recurring_installment_migration.dart';
 
 /// List of database versions
 ///
@@ -11,6 +12,8 @@ const int VERSION_1 = 1;
 const int VERSION_2 = 2;
 const int VERSION_3 = 3;
 const int VERSION_4 = 4;
+const int VERSION_5 = 5;
+const int VERSION_6 = 6;
 
 /// List of migrations script
 ///
@@ -23,6 +26,7 @@ final Map<int, List<String>> _migrationScript = <int, List<String>>{
   VERSION_2: migrationScript2,
   VERSION_3: migrationScript3,
   VERSION_4: migrationScript4,
+  VERSION_5: migrationScript5,
 };
 
 /// A logic for updating the database schema.
@@ -35,6 +39,9 @@ final Map<int, List<String>> _migrationScript = <int, List<String>>{
 ///
 Future<void> upgrade(Database db, int oldVersion, int newVersion) async {
   for (int i = oldVersion + 1; i <= newVersion; i++) {
+    if (i == VERSION_6) {
+      await migrateRecurringInstallments(db);
+    }
     if (_migrationScript.containsKey(i)) {
       await _executeMigrations(db, _migrationScript[i]!);
     }
