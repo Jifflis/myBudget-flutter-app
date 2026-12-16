@@ -27,6 +27,28 @@ class TransactionRepository {
         orderBy: '${DBKey.UPDATED_AT} desc');
   }
 
+  Future<List<Transaction>> getBudgetTransactions(
+    Account account, {
+    required DateTime start,
+    required DateTime endExclusive,
+  }) {
+    const String date =
+        "COALESCE(NULLIF(${DBKey.TRANSACTION_DATE}, ''), ${DBKey.UPDATED_AT})";
+    return _localProvider.list<Transaction>(
+      where: '$date >= ? AND $date < ? AND '
+          '(${DBKey.ACCOUNT_ID} = ? OR ${DBKey.ACCOUNT_ID} IN ('
+          'SELECT ${DBKey.ACCOUNT_ID} FROM ${DBKey.ACCOUNT} '
+          'WHERE COALESCE(${DBKey.BUDGET_SERIES_ID}, ${DBKey.ACCOUNT_ID}) = ?))',
+      whereArgs: <String>[
+        budgetDateKey(start),
+        budgetDateKey(endExclusive),
+        account.accountId,
+        account.budgetSeriesId,
+      ],
+      orderBy: '$date DESC, id DESC',
+    );
+  }
+
   Future<List<Transaction>> getTransactionsWithFilter(
       List<Filter> filters) async {
     final Map<String, dynamic>? filter = Filter.generateFilter(filters);

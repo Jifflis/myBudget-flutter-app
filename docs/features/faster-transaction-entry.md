@@ -33,6 +33,8 @@ SQLite database version 5 adds a nullable field for the last-used budget's serie
 | Duplicate with an unavailable original budget | The draft keeps the available transaction details and requires the user to pick a current budget. |
 | Open with no current budgets | The form offers an Add budget account shortcut. |
 
+The [Add Transaction design](add-transaction-design.md) specifies the form layout and its responsive behavior.
+
 ## Verification
 
 The Flutter suite passed with 20 tests. The macOS [faster entry integration test](../../integration_test/faster_transaction_entry_test.dart) verified duplication, persisted budget selection, and explicit budget selection. The existing macOS budget workflow and iPhone simulator recurring-bills integration tests also passed with the updated schema.

@@ -20,10 +20,12 @@ import 'template_screen.dart';
 
 class ViewBudgetScreen extends TemplateScreen {
   ViewBudgetScreen(
-    this.controller,
-  );
+    this.controller, {
+    this.returnToListOnCancel = false,
+  });
 
   final ViewBudgetController controller;
+  final bool returnToListOnCancel;
 
   @override
   Widget getLeading(BuildContext context) => IconButton(
@@ -178,6 +180,10 @@ class ViewBudgetScreen extends TemplateScreen {
                   label: controller.isEnabled ? 'Cancel' : 'Edit',
                   onPressed: () {
                     FocusScope.of(context).unfocus();
+                    if (returnToListOnCancel && controller.isEnabled) {
+                      Navigator.of(context).pop();
+                      return;
+                    }
                     controller.edit();
                   }),
               const SizedBox(width: 20),

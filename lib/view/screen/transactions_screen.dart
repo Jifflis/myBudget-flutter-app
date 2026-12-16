@@ -213,10 +213,12 @@ class TransactionItem extends StatelessWidget {
     super.key,
     required this.transaction,
     required this.currency,
+    this.onTap,
   });
 
   final Transaction transaction;
   final String currency;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -257,20 +259,21 @@ class TransactionItem extends StatelessWidget {
               ],
             ),
             trailing: const Icon(Icons.chevron_right),
-            onTap: () {
-              Routes.pushNamed(
-                Routes.SCREEN_VIEW_TRANSACTION,
-                navigator: Routes.transactionNavigator,
-                arguments: transaction,
-              )?.then((_) {
-                final TransactionsController controller = Get.find();
-                controller.updateItem(transaction);
-                if (Get.isRegistered<HomeController>()) {
-                  final HomeController homeController = Get.find();
-                  homeController.updateCurrentMonthlyBudgetList();
-                }
-              });
-            },
+            onTap: onTap ??
+                () {
+                  Routes.pushNamed(
+                    Routes.SCREEN_VIEW_TRANSACTION,
+                    navigator: Routes.transactionNavigator,
+                    arguments: transaction,
+                  )?.then((_) {
+                    final TransactionsController controller = Get.find();
+                    controller.updateItem(transaction);
+                    if (Get.isRegistered<HomeController>()) {
+                      final HomeController homeController = Get.find();
+                      homeController.updateCurrentMonthlyBudgetList();
+                    }
+                  });
+                },
           ),
           const Divider(height: 1),
         ],
