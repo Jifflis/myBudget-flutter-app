@@ -7,7 +7,10 @@
          FlutterApplication and put your custom class here. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <uses-permission android:name="android.permission.USE_BIOMETRIC" />
     <application
+        android:fullBackupContent="@xml/app_backup_rules"
+        android:dataExtractionRules="@xml/app_data_extraction_rules"
         android:label="mybudget"
         android:icon="@mipmap/ic_launcher">
         <activity
