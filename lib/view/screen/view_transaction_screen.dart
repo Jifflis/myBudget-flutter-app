@@ -36,7 +36,7 @@ class ViewTransactionScreen extends TemplateScreen {
   @override
   Widget buildBody(BuildContext context) {
     final Transaction transaction =
-        ModalRoute.of(context).settings.arguments as Transaction;
+        ModalRoute.of(context)!.settings.arguments as Transaction;
 
     final ViewTransactionController controller =
         Get.put(ViewTransactionController(
@@ -144,7 +144,7 @@ class ViewTransactionScreen extends TemplateScreen {
     return BudgetButton(
         controller.isEnabled
             ? () async {
-                if (!controller.formKey.currentState.validate()) {
+                if (!controller.formKey.currentState!.validate()) {
                   return false;
                 }
 
@@ -165,7 +165,7 @@ class ViewTransactionScreen extends TemplateScreen {
                   controller.resetFields();
                 }
               }
-            : null,
+            : (){},
         'Update');
   }
 
@@ -257,7 +257,7 @@ class ViewTransactionScreen extends TemplateScreen {
         border: Border.all(
             color: controller.isEnabled ?? true
                 ? Colors.purple
-                : Colors.grey[400]),
+                : Colors.grey),
       ),
       child: BudgetDateSelectorButton(
           firstDate: DateTime(DateTime.now().year, DateTime.now().month, 1),

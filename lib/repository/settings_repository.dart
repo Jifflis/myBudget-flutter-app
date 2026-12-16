@@ -10,7 +10,7 @@ class SettingsRepository {
 
   final LocalProvider _localProvider = LocalProvider();
 
-  Future<Settings> getSettings() async {
+  Future<Settings?> getSettings() async {
     return await _localProvider.get<Settings>();
   }
 

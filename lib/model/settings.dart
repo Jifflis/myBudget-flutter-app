@@ -11,20 +11,20 @@ class Settings {
     this.updatedAt,
     this.user,
     this.currency,
-    Map<String, dynamic> json,
+    Map<String, dynamic>? json,
   }) {
     if (json != null) {
       fromJson(json);
     }
   }
 
-  String settingsId;
-  bool firstInstall;
-  DateTime refreshDate;
-  DateTime createdAt;
-  DateTime updatedAt;
-  User user;
-  Currency currency;
+  String? settingsId;
+  bool? firstInstall;
+  DateTime? refreshDate;
+  DateTime? createdAt;
+  DateTime? updatedAt;
+  User? user;
+  Currency? currency;
 
   void fromJson(Map<String, dynamic> json) {
     settingsId = json[DBKey.SETTINGS_ID];
@@ -41,15 +41,13 @@ class Settings {
     createdAt = DateTime.tryParse(json[DBKey.CREATED_AT]);
     updatedAt = DateTime.tryParse(json[DBKey.UPDATED_AT]);
     user = json[DBKey.USER] != null ? User(json: json[DBKey.USER]) : null;
-    currency = json[DBKey.CURRENCY] != null
-        ? Currency(json: json[DBKey.CURRENCY])
-        : null;
+    currency = json[DBKey.CURRENCY] != null ? Currency(json: json[DBKey.CURRENCY]) : null;
   }
 
   Map<String, dynamic> toJson() {
     final Map<String, dynamic> map = <String, dynamic>{};
     map[DBKey.SETTINGS_ID] = settingsId;
-    map[DBKey.FIRST_INSTALL] = firstInstall?1:0;
+    map[DBKey.FIRST_INSTALL] = (firstInstall ?? false) ? 1 : 0;
     map[DBKey.REFRESH_DATE] = refreshDate.toString();
     map[DBKey.CREATED_AT] = createdAt.toString();
     map[DBKey.UPDATED_AT] = updatedAt.toString();

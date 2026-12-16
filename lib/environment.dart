@@ -9,8 +9,8 @@ class Env {
 
   String tag = 'env';
 
-  static Map<String, dynamic> _env;
-  static String _envType;
+  static Map<String, dynamic> _env = {};
+  static String _envType = '';
 
 
   static Future<void> init() async{

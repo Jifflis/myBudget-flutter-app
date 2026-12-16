@@ -32,7 +32,7 @@ class AddTransactionScreen extends TemplateScreen {
   @override
   Widget buildBody(BuildContext context) {
     final Account account =
-        ModalRoute.of(context).settings.arguments as Account;
+        ModalRoute.of(context)?.settings.arguments as Account;
 
     final AddTransactionController controller = Get.put(
       AddTransactionController(
@@ -136,7 +136,7 @@ class AddTransactionScreen extends TemplateScreen {
   BudgetButton _buildButton(
       AddTransactionController controller, BuildContext context) {
     return BudgetButton(() async {
-      if (!controller.formKey.currentState.validate()) {
+      if (!(controller.formKey.currentState?.validate() ?? false)) {
         return false;
       }
       if (controller.remarksController.text == SYSTEM_GEN) {

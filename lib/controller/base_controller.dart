@@ -13,8 +13,8 @@ abstract class BaseController extends GetxController {
   bool initializeUser;
   bool provideSettings;
   Status _status = Status.COMPLETED;
-  UserProvider userProvider;
-  SettingsProvider settingsProvider;
+  late UserProvider userProvider;
+  late SettingsProvider settingsProvider;
 
   set status(Status status) {
     _status = status;

@@ -6,6 +6,7 @@ import 'package:get/get.dart';
 
 import '../channel/SettingsChannel.dart';
 import '../enum/status.dart';
+import '../model/settings.dart';
 import '../provider/settings_provider.dart';
 import '../repository/settings_repository.dart';
 import '../routes.dart';
@@ -42,7 +43,11 @@ class MainController extends BaseController with WidgetsBindingObserver {
   @override
   Future<void> onInit() async {
     status = Status.LOADING;
-    Get.put(SettingsProvider(await settingsRepository.getSettings()),permanent: true);
+    //Get.put(SettingsProvider(await settingsRepository.getSettings()),permanent: true);
+    var settings = await settingsRepository.getSettings() ?? Settings();
+    Get.put(SettingsProvider(settings),permanent: true);
+   // settingsProvider.settings = settings;
+
     status = Status.COMPLETED;
     checkTime();
     super.onInit();

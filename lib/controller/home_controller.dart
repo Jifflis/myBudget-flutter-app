@@ -44,13 +44,17 @@ class HomeController extends BaseController {
   ///
   Future<void> updateCurrentMonthlyBudgetList() async {
     await _monthlySummaryRepository.updateMonthlySummary(monthlySummaryID());
-    final MonthlySummary monthlySummary =
+    final MonthlySummary? monthlySummary =
         await _monthlySummaryRepository.currentMonthlySummary();
-    _monthlyBudgetList[0] = monthlySummary;
-    update();
+
+    if(monthlySummary != null){
+      _monthlyBudgetList[0] = monthlySummary;
+      update();
+    }
+
   }
 
-  String getCurrency() => settingsProvider.settings.currency.name;
+  String getCurrency() => settingsProvider.settings.currency?.name ?? '';
   @override
   void dispose() {
     pageController.dispose();

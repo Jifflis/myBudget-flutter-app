@@ -12,11 +12,11 @@ class LocalDB {
   ///
   factory LocalDB() => _instance;
 
-  LocalDB._();
+ LocalDB._();
 
   static final LocalDB _instance = LocalDB._();
 
-  Database db;
+  late Database db;
 
   ///Initialize DB
   ///return true if the database is first created

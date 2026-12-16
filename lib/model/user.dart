@@ -3,13 +3,13 @@ import '../util/id_util.dart';
 
 class User {
   User({
-    this.userId,
-    this.name,
-    this.email,
-    this.password,
+    this.userId = '',
+    this.name= '',
+    this.email= '',
+    this.password= '',
     this.createdAt,
     this.updatedAt,
-    Map<String, dynamic> json,
+    Map<String, dynamic>? json,
   }) {
     if (json != null) {
       fromJson(json);
@@ -20,8 +20,8 @@ class User {
   String name;
   String email;
   String password;
-  DateTime createdAt;
-  DateTime updatedAt;
+  DateTime? createdAt;
+  DateTime? updatedAt;
 
   static User factory() {
     return User(

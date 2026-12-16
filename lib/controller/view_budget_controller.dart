@@ -21,7 +21,7 @@ class ViewBudgetController extends BaseController {
 
   bool _isFieldEnabled = false;
   bool _isAutoDeduct = false;
-  Account _account;
+  late Account _account;
   final GlobalKey<FormState> formKey = GlobalKey<FormState>();
   final TextEditingController accountNameController = TextEditingController();
   final TextEditingController budgetAmountController = TextEditingController();
@@ -63,7 +63,7 @@ class ViewBudgetController extends BaseController {
   /// update budget account
   ///
   Future<bool> updateAccount() async {
-    if (!isEnabled && !formKey.currentState.validate()) {
+    if (!isEnabled && !(formKey.currentState?.validate()??false)) {
       return false;
     }
 
@@ -152,7 +152,7 @@ class ViewBudgetController extends BaseController {
   /// text form field validator
   ///
   ///
-  String textFieldValidator(String value) {
+  String? textFieldValidator(String? value) {
     if (value == null || value.isEmpty) {
       return 'Empty value is invalid.';
     }

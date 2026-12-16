@@ -3,10 +3,10 @@ import 'package:mybudget/view/widget/budget_button.dart';
 
 class AddAccountSuccessWidget extends StatelessWidget {
   const AddAccountSuccessWidget({
-    Key key,
-    @required this.close,
-    @required this.addAnother,
-    @required this.message,
+    Key? key,
+    required this.close,
+    required this.addAnother,
+    required this.message,
   }) : super(key: key);
   final Function close;
   final Function addAnother;

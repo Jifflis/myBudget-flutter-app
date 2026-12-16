@@ -33,8 +33,8 @@ class LocalProvider {
   ///
   Future<int> update<T>(
     T data, {
-    String where,
-    List<dynamic> whereArgs,
+    String? where,
+    List<dynamic>? whereArgs,
   }) async {
     final ResourceDefinition def = ResourceHelper.get<T>();
     return await db.update(
@@ -49,14 +49,14 @@ class LocalProvider {
   ///Update data using raw sql query
   ///Used this function only for updating specific column
   ///
-  Future<int> rawUpdate(String query, [List<dynamic> arguments]) {
+  Future<int> rawUpdate(String query, [List<dynamic>? arguments]) {
     return db.rawUpdate(query, arguments);
   }
 
   ///Delete data
   ///
   ///
-  Future<void> delete<T>({String where, List<dynamic> whereArgs}) {
+  Future<void> delete<T>({String? where, List<dynamic>? whereArgs}) {
     final ResourceDefinition def = ResourceHelper.get<T>();
     return db.delete(def.name, where: where, whereArgs: whereArgs);
   }
@@ -64,19 +64,19 @@ class LocalProvider {
   ///Get single data
   ///
   ///
-  Future<T> get<T>({
-    String tableName,
-    List<String> columns,
-    String where,
-    List<dynamic> whereArgs,
-    String having,
+  Future<T?> get<T>({
+    String? tableName,
+    List<String>? columns,
+    String? where,
+    List<dynamic>? whereArgs,
+    String? having,
   }) async {
     final ResourceDefinition def = ResourceHelper.get<T>();
 
     final List<Map<String, dynamic>> map = await db.query(tableName ?? def.name,
         columns: columns, where: where, whereArgs: whereArgs, having: having);
 
-    if (map == null || map.isEmpty) {
+    if (map.isEmpty) {
       return null;
     }
 
@@ -87,15 +87,15 @@ class LocalProvider {
   ///
   ///
   Future<List<T>> list<T>({
-    bool distinct,
-    List<String> columns,
-    String where,
-    List<dynamic> whereArgs,
-    String groupBy,
-    String having,
-    String orderBy,
-    int limit,
-    int offset,
+    bool? distinct,
+    List<String>? columns,
+    String? where,
+    List<dynamic>? whereArgs,
+    String? groupBy,
+    String? having,
+    String? orderBy,
+    int? limit,
+    int? offset,
   }) async {
     final ResourceDefinition def = ResourceHelper.get<T>();
 
@@ -110,8 +110,8 @@ class LocalProvider {
         limit: limit,
         offset: offset);
 
-    if (maps == null || maps.isEmpty) {
-      return null;
+    if (maps.isEmpty) {
+      return [];
     }
 
     final List<T> list = <T>[];

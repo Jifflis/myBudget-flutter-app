@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -45,7 +46,7 @@ class IntroductionScreen extends TemplateScreen {
   Widget _buildButton() => GetBuilder<IntroductionController>(
         builder: (IntroductionController controller) => BudgetButton(
             controller.status == Status.LOADING
-                ? null
+                ? (){}
                 : () {
                     controller.save().then((Status status) {
                       if (status == Status.COMPLETED) {
@@ -93,7 +94,7 @@ class IntroductionScreen extends TemplateScreen {
         margin: const EdgeInsets.only(bottom: 70, top: 20),
         decoration: BoxDecoration(color: Colors.white, boxShadow: <BoxShadow>[
           BoxShadow(
-            color: Colors.grey[300].withOpacity(0.5),
+            color: Colors.grey[300]!.withOpacity(0.5),
             spreadRadius: 1,
             blurRadius: 5,
             offset: const Offset(0, 4), // changes position of shadow
@@ -105,7 +106,9 @@ class IntroductionScreen extends TemplateScreen {
         child: DropdownButtonHideUnderline(
           child: DropdownButton<Currency>(
             value: controller.selectedCurrency,
-            onChanged: onChanged,
+            onChanged: (val){
+              onChanged.call(val);
+            },
             items: controller.currencyList
                 .map(
                   (Currency currency) => DropdownMenuItem<Currency>(

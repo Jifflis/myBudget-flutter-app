@@ -101,8 +101,12 @@ class AddBudgetScreen extends TemplateScreen {
         const BudgetFieldLabel(label: 'Auto-deduction'),
         Checkbox(
             value: controller.isAutoDeduct,
-            onChanged: (bool value) {
-              controller.isAutoDeduct = value;
+            onChanged: (bool? value) {
+
+              if (value != null){
+                controller.isAutoDeduct = value!;
+              }
+
             }),
       ],
     );
@@ -114,7 +118,7 @@ class AddBudgetScreen extends TemplateScreen {
     return BudgetButton(() async {
       FocusScope.of(context).unfocus();
 
-      if (!controller.formKey.currentState.validate()) {
+      if (!controller.formKey.currentState!.validate()) {
         return false;
       }
 

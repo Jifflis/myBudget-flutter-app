@@ -20,20 +20,20 @@ class ResourceHelper {
         Map<String, dynamic> json,
         LocalProvider localProvider,
       ) async {
-        final Account account = await localProvider.get<Account>(
+        final Account? account = await localProvider.get<Account>(
           where: '${DBKey.ACCOUNT_ID}=?',
           whereArgs: <dynamic>[
             json[DBKey.ACCOUNT_ID],
           ],
         );
         return Transaction(
-          transactionID: null,
-          userID: null,
-          accountID: null,
-          title: null,
+          transactionID: '',
+          userID: '',
+          accountID: '',
+          title: '',
           remarks: null,
-          amount: null,
-          transactionType:null,
+          amount: 0,
+          transactionType:'',
           account: account,
           json: json,
         );
@@ -49,10 +49,10 @@ class ResourceHelper {
       ) =>
           Account(
               json: json,
-              accountId: null,
-              summaryId: null,
-              userId: null,
-              title: null),
+              accountId: '',
+              summaryId: '',
+              userId: '',
+              title: ''),
       name: DBKey.ACCOUNT,
       toMap: (Account account) => account.toJson(),
     ),
@@ -62,7 +62,7 @@ class ResourceHelper {
         Map<String, dynamic> json,
         LocalProvider localProvider,
       ) async {
-        final User user = await localProvider.get<User>(
+        final User? user = await localProvider.get<User>(
           where: '${DBKey.USER_ID} =?',
           whereArgs: <String>[json[DBKey.USER_ID]],
         );
@@ -112,8 +112,8 @@ class ResourceHelper {
           ],
         );
 
-        final MonthlySummary summary = MonthlySummary(json: json);
-        summary.accountList = accounts;
+        final MonthlySummary? summary = MonthlySummary(json: json);
+        summary?.accountList = accounts;
 
         return summary;
       },

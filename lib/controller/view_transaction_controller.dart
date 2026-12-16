@@ -10,15 +10,15 @@ import '../util/number_util.dart';
 
 class ViewTransactionController extends BaseController {
   ViewTransactionController({
-    @required this.transactionRepository,
-    @required this.accountRepository,
+    required this.transactionRepository,
+    required this.accountRepository,
   });
 
   final TransactionRepository transactionRepository;
   final AccountRepository accountRepository;
 
   bool _isFieldEnabled = false;
-  Transaction _transaction;
+  late Transaction _transaction;
 
   final GlobalKey<FormState> formKey = GlobalKey<FormState>();
   final TextEditingController titleController = TextEditingController();
@@ -56,10 +56,10 @@ class ViewTransactionController extends BaseController {
   ///
   void getParams(Transaction transaction) {
     _transaction = transaction;
-    titleController.text = transaction.account.title;
+    titleController.text = transaction.account?.title ?? '';
     amountController.text = transaction.amount.toString();
-    _selectedDate = transaction.date;
-    remarksController.text = transaction.remarks;
+    _selectedDate = transaction.date ?? DateTime.now();
+    remarksController.text = transaction.remarks ?? '';
 
     if (transaction.transactionType == TransactionType.income.valueString) {
       _transactionType = TransactionType.income;
@@ -94,10 +94,10 @@ class ViewTransactionController extends BaseController {
         double.parse(amountController.text) - _transaction.amount;
 
     final Transaction originalTransaction = Transaction(
-      transactionID: null,
-      userID: null,
-      accountID: null,
-      remarks: null,
+      transactionID: '',
+      userID: '',
+      accountID: '',
+      remarks: '',
       amount: _transaction.amount,
       transactionType: _transaction.transactionType,
     );
@@ -109,9 +109,14 @@ class ViewTransactionController extends BaseController {
     _transaction.transactionType = _transactionType.valueString;
     transactionRepository.upsert(transaction);
 
-    final Account account = _transaction.account;
+    final Account? account = _transaction.account;
     //if there is no changes in transaction type
     //and transaction type is equal to expense.
+
+    if(account == null) {
+      return false;
+    }
+
     if (originalTransaction.transactionType ==
             TransactionType.expense.valueString &&
         originalTransaction.transactionType == _transaction.transactionType) {
@@ -150,7 +155,10 @@ class ViewTransactionController extends BaseController {
   ///
   ///
   Future<void> deleteTransaction() async {
-    final Account account = _transaction.account;
+    final Account? account = _transaction.account;
+
+    if(account == null) return;
+
     account.expense -= _transaction.amount;
     account.balance = account.budget - account.expense;
     accountRepository.upsert(account);
@@ -160,7 +168,7 @@ class ViewTransactionController extends BaseController {
   /// Text form field validator
   ///
   ///
-  String textFieldValidator(String value) {
+  String? textFieldValidator(String? value) {
     if (value == null || value.isEmpty) {
       return 'Empty value is invalid.';
     }

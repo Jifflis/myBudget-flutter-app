@@ -2,24 +2,26 @@ import 'package:flutter/material.dart';
 
 class TransactionTextField extends StatelessWidget {
   const TransactionTextField({
-    Key key,
+    Key? key,
     this.hintText,
     this.controller,
     this.validator,
     this.isEnabled,
   }) : super(key: key);
 
-  final String hintText;
-  final TextEditingController controller;
-  final Function(String) validator;
-  final bool isEnabled;
+  final String? hintText;
+  final TextEditingController? controller;
+  final Function(String?)? validator;
+  final bool? isEnabled;
 
   @override
   Widget build(BuildContext context) {
     return Container(
       child: TextFormField(
         enabled: isEnabled ?? true,
-        validator: validator,
+        validator: (val){
+          validator?.call(val);
+        },
         controller: controller,
         decoration: InputDecoration(
             fillColor: Colors.white,

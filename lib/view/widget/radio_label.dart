@@ -1,14 +1,15 @@
+
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:mybudget/constant/custom_colors.dart';
 
 class RadioLabel<T> extends StatelessWidget {
   const RadioLabel({
-    Key key,
-    @required this.label,
-    @required this.value,
-    @required this.groupValue,
-    @required this.onChange,
+    Key? key,
+    required this.label,
+    required this.value,
+    required this.groupValue,
+    required this.onChange,
     this.gapBetween=0,
     this.alignTop=0,
   }) : super(key: key);
@@ -40,7 +41,9 @@ class RadioLabel<T> extends StatelessWidget {
             unselectedWidgetColor: CustomColors.gray1,
           ),
           child: Radio<T>(
-            onChanged: onChange,
+            onChanged: (val){
+              onChange.call(val);
+            },
             value: value,
             groupValue: groupValue,
             materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,

@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 
 class BudgetButton extends StatelessWidget {
@@ -6,7 +7,7 @@ class BudgetButton extends StatelessWidget {
     this.text,
   );
 
-  final Function onPressed;
+  final Function? onPressed;
   final String text;
 
   @override
@@ -17,7 +18,7 @@ class BudgetButton extends StatelessWidget {
       child: ElevatedButton(
         style: ButtonStyle(
           backgroundColor: MaterialStateProperty.all<Color>(
-              onPressed != null ? Colors.purple[800] : Colors.grey),
+              onPressed != null ? Colors.purple : Colors.grey),
           shape: MaterialStateProperty.all<RoundedRectangleBorder>(
             RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(20),
@@ -28,7 +29,9 @@ class BudgetButton extends StatelessWidget {
           text,
           style: const TextStyle(color: Colors.white),
         ),
-        onPressed: onPressed,
+        onPressed: (){
+          onPressed?.call();
+        },
       ),
     );
   }

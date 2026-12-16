@@ -12,7 +12,7 @@ class MonthlySummaryRepository {
       MonthlySummaryRepository._();
   final LocalProvider _localProvider = LocalProvider();
 
-  Future<MonthlySummary> currentMonthlySummary() async {
+  Future<MonthlySummary?> currentMonthlySummary() async {
     return await _localProvider.get<MonthlySummary>(
       where: '${DBKey.MONTHLY_SUMMARY_ID}=?',
       whereArgs: <dynamic>[monthlySummaryID()],
@@ -24,7 +24,11 @@ class MonthlySummaryRepository {
   }
 
   Future<void> updateMonthlySummary(String monthlySummaryId) async {
-    final MonthlySummary updatedSummary = await getUpdatedMonthlySummary(monthlySummaryId);
+    final MonthlySummary? updatedSummary = await getUpdatedMonthlySummary(monthlySummaryId);
+
+    if(updatedSummary == null) {
+      return;
+    }
 
     if (updatedSummary.monthlySummaryId == null) {
       updatedSummary.balance = 0;
@@ -52,7 +56,7 @@ class MonthlySummaryRepository {
     return;
   }
 
-  Future<MonthlySummary> getUpdatedMonthlySummary(String monthlySummaryId) async {
+  Future<MonthlySummary?> getUpdatedMonthlySummary(String monthlySummaryId) async {
     return await _localProvider.get<MonthlySummary>(
         tableName: DBKey.ACCOUNT,
         columns: <String>[

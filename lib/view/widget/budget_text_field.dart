@@ -1,10 +1,11 @@
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:mybudget/constant/custom_colors.dart';
 
 class BudgetTextField extends StatelessWidget {
   const BudgetTextField({
-    Key key,
+    Key? key,
     this.hintText,
     this.controller,
     this.validator,
@@ -13,12 +14,12 @@ class BudgetTextField extends StatelessWidget {
     this.keyboardType,
   }) : super(key: key);
 
-  final String hintText;
-  final TextEditingController controller;
-  final Function(String) validator;
-  final bool isEnabled;
-  final List<TextInputFormatter> textInputFormatterList;
-  final TextInputType keyboardType;
+  final String? hintText;
+  final TextEditingController? controller;
+  final Function(String)? validator;
+  final bool? isEnabled;
+  final List<TextInputFormatter>? textInputFormatterList;
+  final TextInputType? keyboardType;
 
   @override
   Widget build(BuildContext context) {
@@ -42,7 +43,11 @@ class BudgetTextField extends StatelessWidget {
             keyboardType: keyboardType,
             inputFormatters: textInputFormatterList,
             enabled: isEnabled ?? true,
-            validator: validator,
+            validator: (val){
+              if(val==null || val.isEmpty) return;
+
+              validator?.call(val);
+            },
             controller: controller,
             textAlign: TextAlign.center,
             decoration: InputDecoration(

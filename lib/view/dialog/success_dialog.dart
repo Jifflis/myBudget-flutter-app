@@ -5,9 +5,9 @@ import 'package:flutter/material.dart';
 import 'package:mybudget/view/widget/success_widget.dart';
 
 void showSuccessDialog({
-  @required BuildContext context,
-  @required Function close,
-  @required String message,
+  required BuildContext context,
+  required Function close,
+  required String message,
 }) {
   showGeneralDialog(
     barrierLabel: 'Filter',

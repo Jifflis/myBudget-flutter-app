@@ -49,7 +49,7 @@ class TransactionsScreen extends TemplateScreen {
             ),
             onPressed: () => Routes.pushNamed(Routes.SCREEN_ADD_TRANSACTION,
                     navigator: Routes.transactionNavigator)
-                .then((_) {
+                ?.then((_) {
               final TransactionsController controller = Get.find();
               controller.getTransactionList();
 
@@ -312,11 +312,11 @@ class TransactionsScreen extends TemplateScreen {
 ///
 class TransactionItem extends StatelessWidget {
   const TransactionItem(
-      {Key key,
-      @required this.index,
-      @required this.transaction,
-      @required this.currency,
-      this.isLoading})
+      {Key? key,
+      required this.index,
+      required this.transaction,
+      required this.currency,
+      this.isLoading = false})
       : super(key: key);
 
   final int index;
@@ -388,7 +388,7 @@ class TransactionItem extends StatelessWidget {
   Widget _buildTitle() {
     return Container(
       child: Text(
-        transaction.account.title,
+        transaction.account?.title ?? '',
         style: const TextStyle(
           color: Colors.black87,
           fontSize: 18,
@@ -411,16 +411,16 @@ class TransactionItem extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: <Widget>[
                   Text(
-                    transaction.remarks == null || transaction.remarks.isEmpty
+                    transaction.remarks == null || transaction.remarks!.isEmpty
                         ? 'No remarks available'
-                        : transaction.remarks,
+                        : transaction.remarks ?? '',
                     style: const TextStyle(fontSize: 12, letterSpacing: .5),
                   ),
                   const SizedBox(
                     height: 3,
                   ),
                   Text(
-                    'Time ${DateFormat.Hm().format(transaction.date)}',
+                    'Time ${DateFormat.Hm().format(transaction.date ?? DateTime.now())}',
                     style: const TextStyle(fontSize: 12, letterSpacing: .5),
                   ),
                 ],
@@ -453,7 +453,7 @@ class TransactionItem extends StatelessWidget {
             Routes.SCREEN_VIEW_TRANSACTION,
             navigator: Routes.transactionNavigator,
             arguments: transaction,
-          ).then((_) {
+          )?.then((_) {
             final TransactionsController controller = Get.find();
             controller.updateItem(transaction);
 

@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:get/get_state_manager/get_state_manager.dart';
 import 'package:get/instance_manager.dart';
@@ -53,7 +54,7 @@ class ChangeCurrencyScreen extends TemplateScreen {
         margin: const EdgeInsets.only(bottom: 70, top: 20),
         decoration: BoxDecoration(color: Colors.white, boxShadow: <BoxShadow>[
           BoxShadow(
-            color: Colors.grey[300].withOpacity(0.5),
+            color: Colors.grey[300]!.withOpacity(0.5),
             spreadRadius: 1,
             blurRadius: 5,
             offset: const Offset(0, 4), // changes position of shadow
@@ -65,7 +66,9 @@ class ChangeCurrencyScreen extends TemplateScreen {
         child: DropdownButtonHideUnderline(
           child: DropdownButton<Currency>(
             value: controller.selectedCurrency,
-            onChanged: onChanged,
+            onChanged: (val){
+              onChanged.call(val);
+            },
             items: controller.currencyList
                 .map(
                   (Currency currency) => DropdownMenuItem<Currency>(

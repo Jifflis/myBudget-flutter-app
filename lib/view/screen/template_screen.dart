@@ -31,7 +31,7 @@ abstract class TemplateScreen extends StatelessWidget {
   /// set app bar
   ///
   ///
-  Widget _buildAppBar(BuildContext context) => AppBar(
+  AppBar _buildAppBar(BuildContext context) => AppBar(
       backgroundColor: Colors.purple[800],
       title: title,
       leading: getLeading(context),

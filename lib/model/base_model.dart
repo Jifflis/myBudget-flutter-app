@@ -3,7 +3,7 @@ abstract class BaseModel {
     this.createdAt,
     this.updatedAT,
     this.notIncludeInMapping,
-    Map<String, dynamic> json,
+    Map<String, dynamic>? json,
   }) {
     if (json != null) {
       fromJson(json);
@@ -12,9 +12,9 @@ abstract class BaseModel {
     updatedAT = updatedAT ?? DateTime.now();
   }
 
-  DateTime createdAt;
-  DateTime updatedAT;
-  List<String> notIncludeInMapping;
+  DateTime? createdAt;
+  DateTime? updatedAT;
+  List<String>? notIncludeInMapping;
 
   void fromJson(Map<String, dynamic> json);
 
@@ -25,7 +25,7 @@ abstract class BaseModel {
       return map;
     }
 
-    notIncludeInMapping.forEach(map.remove);
+    notIncludeInMapping!.forEach(map.remove);
     return map;
   }
 }

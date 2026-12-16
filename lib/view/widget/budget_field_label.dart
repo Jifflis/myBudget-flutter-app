@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 
 class BudgetFieldLabel extends StatelessWidget {
   const BudgetFieldLabel({
-    Key key,
-    @required this.label,
+    Key? key,
+    required this.label,
     this.fontSize = 16,
   }) : super(key: key);
 

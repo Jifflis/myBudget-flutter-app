@@ -10,9 +10,9 @@ import 'add_budget_controller_test.mocks.dart';
 import 'mock_object.dart';
 
 @GenerateMocks(<Type>[AccountRepository, TransactionRepository])
-Future<void> main() async{
-  final AccountRepository accountRepository = MockAccountRepository();
-  final TransactionRepository transactionRepository =
+Future<void> main() async {
+  final MockAccountRepository accountRepository = MockAccountRepository();
+  final MockTransactionRepository transactionRepository =
       MockTransactionRepository();
   final AddBudgetController controller = AddBudgetController(
     accountRepository,
@@ -32,15 +32,14 @@ Future<void> main() async{
 
         controller.isAutoDeduct = true;
 
-        when(transactionRepository
-                .upsert(any))
-            .thenAnswer((dynamic realInvocation) => null);
+        when(transactionRepository.upsert(any))
+            .thenAnswer((dynamic realInvocation) async {});
 
         when(accountRepository.upsert(any))
-            .thenAnswer((dynamic realInvocation) => null);
+            .thenAnswer((dynamic realInvocation) async {});
 
         when(accountRepository.getAccountByName(any))
-            .thenAnswer((dynamic realInvocation) => null);
+            .thenAnswer((_) async => null);
 
         await controller.save(account);
         expect(account.expense, account.budget);

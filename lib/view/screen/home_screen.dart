@@ -37,7 +37,7 @@ class HomeScreen extends StatelessWidget {
 ///
 ///
 class PageViewer extends StatelessWidget {
-  const PageViewer({Key key, @required this.controller}) : super(key: key);
+  const PageViewer({Key? key, required this.controller}) : super(key: key);
 
   final HomeController controller;
 
@@ -67,9 +67,9 @@ class PageViewer extends StatelessWidget {
 ///
 class HomePageTemplate extends TemplateScreen {
   HomePageTemplate({
-    @required this.monthlyBudgetModel,
-    @required this.index,
-    @required this.pageController,
+    required this.monthlyBudgetModel,
+    required this.index,
+    required this.pageController,
   });
 
   final MonthlySummary monthlyBudgetModel;
@@ -114,7 +114,7 @@ class HomePageTemplate extends TemplateScreen {
                 onPressed: () {
                   Routes.pushNamed(Routes.SCREEN_ADD_BUDGET,
                           navigator: Routes.homeNavigator)
-                      .then((_) {
+                      ?.then((_) {
                     final HomeController controller = Get.find();
                     controller.updateCurrentMonthlyBudgetList();
                   });
@@ -148,7 +148,7 @@ class HomePageTemplate extends TemplateScreen {
               'images/logo.svg',
             ),
           )
-        : null;
+        : const SizedBox.shrink();
   }
 
   /// get appbar title
@@ -299,7 +299,7 @@ class HomePageTemplate extends TemplateScreen {
                       Routes.pushNamed(Routes.SCREEN_ADD_TRANSACTION,
                               navigator: Routes.homeNavigator,
                               arguments: monthlyBudgetModel.accountList[index])
-                          .then((_) {
+                          ?.then((_) {
                         final HomeController controller = Get.find();
                         controller.updateCurrentMonthlyBudgetList();
                       });
@@ -334,17 +334,17 @@ class HomePageTemplate extends TemplateScreen {
 ///
 class BudgetItem extends StatelessWidget {
   const BudgetItem(
-      {Key key,
-      @required this.index,
-      @required this.budget,
+      {Key? key,
+      required this.index,
+      required this.budget,
       this.isLoading,
       this.currency})
       : super(key: key);
 
   final int index;
-  final bool isLoading;
+  final bool? isLoading;
   final Account budget;
-  final String currency;
+  final String? currency;
 
   @override
   Widget build(BuildContext context) {
@@ -412,7 +412,7 @@ class BudgetItem extends StatelessWidget {
               child: InkWell(
                 onTap: () => Routes.pushNamed(Routes.SCREEN_VIEW_BUDGET,
                         navigator: Routes.homeNavigator, arguments: budget)
-                    .then((_) {
+                    ?.then((_) {
                   final HomeController controller = Get.find();
                   controller.updateCurrentMonthlyBudgetList();
                 }),

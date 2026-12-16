@@ -6,7 +6,7 @@ import 'package:flutter/cupertino.dart';
 import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
 import 'package:oktoast/oktoast.dart';
-import 'package:package_info/package_info.dart';
+import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:url_launcher/url_launcher.dart';
 
@@ -20,20 +20,22 @@ import '../view/dialog/budget_dialog.dart';
 class MaintenanceUtil {
   MaintenanceUtil();
 
-  static DateTime lastTimeCheck;
+  static  late DateTime lastTimeCheck;
 
-  static Future<Maintenance> getMaintenance() async {
+  static Future<Maintenance?> getMaintenance() async {
     try {
       lastTimeCheck = DateTime.now();
 
       //get file from server
-      final File file = await _getFileFromServer(
+      final File? file = await _getFileFromServer(
           Platform.isAndroid ? Env.maintenanceUrlAndroid : Env.maintenanceUrlIOS,
           'maintenance',
           await _getTemporaryPath());
 
+      if(file==null) return null;
+
       //extract file
-      final List<Maintenance> dialogs = await extractFile(file);
+      final List<Maintenance>? dialogs = await extractFile(file);
 
       if (dialogs == null)
         return null;
@@ -43,15 +45,17 @@ class MaintenanceUtil {
         final PackageInfo packageInfo = await PackageInfo.fromPlatform();
         final Version appVersion = Version.factory(packageInfo.version);
         final Version targetVersion =
-            Version.factory(dialog.targetMaximumVersion);
+            Version.factory(dialog.targetMaximumVersion ?? '');
 
         if (appVersion <= targetVersion) {
-          final DateTime dateFrom = dialog.startDate;
-          final DateTime dateTo = dialog.endDate;
+          final DateTime? dateFrom = dialog.startDate;
+          final DateTime? dateTo = dialog.endDate;
           final DateTime dateNow = DateTime.now();
 
-          if (dateNow.isAtSameMomentAs(dateFrom) ||
-              dateNow.isAtSameMomentAs(dateTo) ||
+          if(dateFrom==null && dateTo==null) return null;
+
+          if (dateNow.isAtSameMomentAs(dateFrom!) ||
+              dateNow.isAtSameMomentAs(dateTo!) ||
               (dateNow.isAfter(dateFrom) && dateNow.isBefore(dateTo))) {
             return dialog;
           }
@@ -65,7 +69,7 @@ class MaintenanceUtil {
     }
   }
 
-  static Future<List<Maintenance>> extractFile(File file) async {
+  static Future<List<Maintenance>?> extractFile(File file) async {
     if (file == null) {
       return null;
     }
@@ -86,9 +90,9 @@ class MaintenanceUtil {
     }
   }
 
-  static Future<File> _getFileFromServer(
+  static Future<File?> _getFileFromServer(
       String url, String fileName, String dir) async {
-    File file;
+    File? file;
     String filePath = '';
 
     try {
@@ -133,7 +137,7 @@ class MaintenanceUtil {
     final MaintenanceDialogController controller =
         Get.put(MaintenanceDialogController());
 
-    final Maintenance maintenance = await getMaintenance();
+    final Maintenance? maintenance = await getMaintenance();
 
     if (maintenance == null) {
       if (controller.dialogVisible) {
@@ -152,21 +156,21 @@ class MaintenanceUtil {
     showBudgetDialog(
       barrierDismissible: false,
         context: context,
-        title: maintenance.dialogTitle,
-        description: maintenance.dialogMessage,
-        button1Title: maintenance.defaultButtonMessage,
-        button2Title: maintenance.urlButtonMessage,
+        title: maintenance.dialogTitle ?? '',
+        description: maintenance.dialogMessage?? '',
+        button1Title: maintenance.defaultButtonMessage?? '',
+        button2Title: maintenance.urlButtonMessage?? '',
         showButton1: maintenance.defaultButtonMessage != null &&
-            maintenance.defaultButtonMessage.isNotEmpty,
+            maintenance.defaultButtonMessage!.isNotEmpty,
         showButton2: maintenance.urlButtonMessage != null &&
-            maintenance.urlButtonMessage.isNotEmpty,
+            (maintenance.urlButtonMessage??'').isNotEmpty,
         onButton1Press: () {
           controller.toggleDialog();
           Routes.pop();
         },
         onButton2Press: () {
-          if (maintenance.url != null && maintenance.url.isNotEmpty) {
-            _launchUrl(maintenance.url);
+          if (maintenance.url != null && (maintenance.url??'').isNotEmpty) {
+            _launchUrl(maintenance.url!);
           } else {
             controller.toggleDialog();
             Routes.pop();

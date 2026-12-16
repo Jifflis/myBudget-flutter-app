@@ -25,11 +25,10 @@ class SetPasscodeScreen extends TemplateScreen {
 
   @override
   Widget buildBody(BuildContext context) {
-
     return GetBuilder<SetPasscodeController>(
       init: SetPasscodeController(),
       builder: (SetPasscodeController controller) {
-        switch(controller.screenType){
+        switch (controller.screenType) {
           case ScreenViewType.enablePassCode:
             return _buildEnableWidget(controller);
           case ScreenViewType.setupPassCode:
@@ -41,8 +40,7 @@ class SetPasscodeScreen extends TemplateScreen {
     );
   }
 
-  Widget _buildFillUpPassCode(SetPasscodeController controller) =>
-      SingleChildScrollView(
+  Widget _buildFillUpPassCode(SetPasscodeController controller) => SingleChildScrollView(
         child: Container(
           margin: const EdgeInsets.fromLTRB(40, 5, 40, 80),
           child: Column(
@@ -123,14 +121,14 @@ class SetPasscodeScreen extends TemplateScreen {
         margin: const EdgeInsets.only(top: 8),
         child: Column(
           children: <Widget>[
-            if(controller.changePassword)
-            _buildPin(
-              label: 'Current Pin',
-              isShow: controller.isShowCurrentPin,
-              onShow: (bool val) => controller.isShowCurrentPin = val,
-              validation: controller.currentPinValidation,
-              onChange: controller.currentPinOnChange,
-            ),
+            if (controller.changePassword)
+              _buildPin(
+                label: 'Current Pin',
+                isShow: controller.isShowCurrentPin,
+                onShow: (bool val) => controller.isShowCurrentPin = val,
+                validation: controller.currentPinValidation,
+                onChange: controller.currentPinOnChange,
+              ),
             _buildPin(
                 label: 'New Pin',
                 isShow: controller.isShowNewPin,
@@ -205,12 +203,12 @@ class SetPasscodeScreen extends TemplateScreen {
   ///
   ///
   Widget _buildPin({
-    @required String label,
-    @required bool isShow,
-    @required Function(bool) onShow,
-    @required PinValidation validation,
-    @required Function(String) onChange,
-    bool enabled,
+    required String label,
+    required bool isShow,
+    required Function(bool) onShow,
+    required PinValidation validation,
+    required Function(String) onChange,
+    bool enabled = true,
   }) =>
       Column(
         mainAxisAlignment: MainAxisAlignment.center,
@@ -245,22 +243,23 @@ class SetPasscodeScreen extends TemplateScreen {
                 alignment: Alignment.center,
                 width: 100,
                 child: PinCodeFields(
-                    enabled: enabled ?? true,
-                    autoHideKeyboard: false,
-                    keyboardType: TextInputType.number,
-                    activeBorderColor: Colors.purple,
-                    borderColor:
-                        (enabled ?? true) ? Colors.purple[300] : Colors.grey,
-                    borderWidth: 1,
-                    padding: EdgeInsets.zero,
-                    textStyle: const TextStyle(
-                      color: Colors.purple,
-                      fontSize: 16,
-                      fontWeight: FontWeight.w500,
-                    ),
-                    obscureCharacter: '*',
-                    obscureText: !isShow,
-                    onChange: onChange),
+                  enabled: enabled,
+                  autoHideKeyboard: false,
+                  keyboardType: TextInputType.number,
+                  activeBorderColor: Colors.purple,
+                  borderColor: (enabled) ? Colors.purple : Colors.grey,
+                  borderWidth: 1,
+                  padding: EdgeInsets.zero,
+                  textStyle: const TextStyle(
+                    color: Colors.purple,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w500,
+                  ),
+                  obscureCharacter: '*',
+                  obscureText: !isShow,
+                  onChange: onChange,
+                  onComplete: (String value) {},
+                ),
               ),
               const SizedBox(
                 width: 16,

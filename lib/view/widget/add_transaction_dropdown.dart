@@ -1,12 +1,13 @@
+
 import 'package:flutter/material.dart';
 
 import '../../model/account.dart';
 
 class AddTransactionDropdown<T> extends StatelessWidget {
   const AddTransactionDropdown({
-    @required this.onChange,
-    @required this.list,
-    @required this.selected,
+    required this.onChange,
+    required this.list,
+    required this.selected,
   });
 
   final Function(T) onChange;
@@ -34,7 +35,10 @@ class AddTransactionDropdown<T> extends StatelessWidget {
       child: DropdownButtonHideUnderline(
         child: DropdownButton<T>(
           value: selected,
-          onChanged: onChange,
+          onChanged: (val){
+            if(val==null) return;
+            onChange.call(val);
+          },
           items: list
               .map(
                 (T item) => DropdownMenuItem<T>(
@@ -58,6 +62,6 @@ class AddTransactionDropdown<T> extends StatelessWidget {
     if (item is Account) {
       return item.title;
     }
-    return null;
+    return '';
   }
 }

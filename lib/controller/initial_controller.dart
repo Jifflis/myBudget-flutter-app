@@ -27,19 +27,19 @@ class InitialController extends BaseController {
           provideSettings: false,
         );
 
-  SettingsRepository _settingsRepository;
-  UserRepository _userRepository;
-  MonthlySummaryRepository _monthlyRepository;
-  AccountRepository _accountRepository;
-  TransactionRepository _transactionRepository;
+  late SettingsRepository _settingsRepository;
+  late UserRepository _userRepository;
+  late MonthlySummaryRepository _monthlyRepository;
+  late AccountRepository _accountRepository;
+  late TransactionRepository _transactionRepository;
 
-  Settings _settings;
+  Settings? _settings;
 
-  bool _isFirstLaunch;
+  late bool _isFirstLaunch;
 
-  Settings get settings => _settings;
+  Settings? get settings => _settings;
 
-  User user;
+  late User user;
 
   @override
   void onInit() {
@@ -73,7 +73,7 @@ class InitialController extends BaseController {
     await _initMonthlySummary();
 
     //initialize account refresher
-    await initAccountRefresher(DateTime.now(),_settings);
+    await initAccountRefresher(DateTime.now(), _settings);
 
     //set complete status
     status = Status.COMPLETED;
@@ -86,14 +86,14 @@ class InitialController extends BaseController {
   /// either [IntroductionScreen] or [MainScreen]
   ///
   void _navigateDestination() {
-    if (_settings == null || _settings.firstInstall) {
-      Routes.rootNavigator.pushReplacement(
+    if (_settings == null || (_settings?.firstInstall ?? true)) {
+      Routes.rootNavigator?.pushReplacement(
         MaterialPageRoute<Widget>(
           builder: (_) => IntroductionScreen(),
         ),
       );
     } else {
-      Routes.rootNavigator.pushReplacement(
+      Routes.rootNavigator?.pushReplacement(
         MaterialPageRoute<Widget>(
           builder: (_) => MainScreen(),
         ),
@@ -105,11 +105,11 @@ class InitialController extends BaseController {
   ///
   ///
   void initRepositories({
-    SettingsRepository settingsRepository,
-    UserRepository userRepository,
-    MonthlySummaryRepository monthlySummaryRepository,
-    AccountRepository accountRepository,
-    TransactionRepository transactionRepository,
+    SettingsRepository? settingsRepository,
+    UserRepository? userRepository,
+    MonthlySummaryRepository? monthlySummaryRepository,
+    AccountRepository? accountRepository,
+    TransactionRepository? transactionRepository,
   }) {
     _settingsRepository = settingsRepository ?? SettingsRepository();
     _userRepository = userRepository ?? UserRepository();
@@ -125,7 +125,7 @@ class InitialController extends BaseController {
       user = User.factory();
       await _userRepository.upsert(user);
     } else {
-      user = await _userRepository.getUser();
+      user = (await _userRepository.getUser())!;
     }
     Get.put(UserProvider(user), permanent: true);
   }
@@ -133,7 +133,7 @@ class InitialController extends BaseController {
   /// Initialize monthly summary
   ///
   Future<void> _initMonthlySummary() async {
-    final MonthlySummary summary =
+    final MonthlySummary? summary =
         await _monthlyRepository.currentMonthlySummary();
 
     if (summary == null) {
@@ -148,14 +148,16 @@ class InitialController extends BaseController {
     }
   }
 
-  Future<void> initAccountRefresher(DateTime currentDate,Settings settings) async {
-    if (settings == null || settings.refreshDate == null) {
+  Future<void> initAccountRefresher(
+      DateTime currentDate, Settings? settings) async {
+    if (settings == null) {
       return;
     }
 
-    while (resetTime(currentDate).isAfter(settings.refreshDate)) {
-      final DateTime newRefreshDate =
-          getNextMonthLastDate(settings.refreshDate);
+    DateTime date = settings.refreshDate ?? DateTime.now();
+
+    while (resetTime(currentDate).isAfter(date)) {
+      final DateTime newRefreshDate = getNextMonthLastDate(date);
 
       //update account table
       await _accountRepository.monthlyRefresh(
@@ -171,14 +173,16 @@ class InitialController extends BaseController {
           monthlySummaryId: monthlySummaryID(date: newRefreshDate),
           month: newRefreshDate.month,
           year: newRefreshDate.year,
-          userId: user?.userId,
+          userId: user.userId,
         ),
       );
-      await _monthlyRepository.updateMonthlySummary(monthlySummaryID(date: newRefreshDate));
+      await _monthlyRepository
+          .updateMonthlySummary(monthlySummaryID(date: newRefreshDate));
 
       //update settings refresh date
       settings.refreshDate = newRefreshDate;
       await _settingsRepository.upsert(settings);
+      date = newRefreshDate;
     }
   }
 }

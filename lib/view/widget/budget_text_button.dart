@@ -2,17 +2,17 @@ import 'package:flutter/material.dart';
 
 class BudgetTextButton extends StatelessWidget {
   const BudgetTextButton({
-    Key key,
-    @required this.label,
-    @required this.onPressed,
+    Key? key,
+    required this.label,
+    required this.onPressed,
     this.fontSize,
     this.fontWeight,
   }) : super(key: key);
 
   final String label;
-  final Function onPressed;
-  final double fontSize;
-  final FontWeight fontWeight;
+  final Function()? onPressed;
+  final double? fontSize;
+  final FontWeight? fontWeight;
 
   @override
   Widget build(BuildContext context) {

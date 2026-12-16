@@ -59,26 +59,26 @@ class Routes {
   /// Get navigators.
   ///
   ///
-  static NavigatorState get rootNavigator => rootNavigatorKey.currentState;
+  static NavigatorState? get rootNavigator => rootNavigatorKey.currentState;
 
-  static NavigatorState get homeNavigator => homeNavigatorKey.currentState;
+  static NavigatorState? get homeNavigator => homeNavigatorKey.currentState;
 
-  static NavigatorState get settingsNavigator =>
+  static NavigatorState? get settingsNavigator =>
       settingsNavigatorKey.currentState;
 
-  static NavigatorState get transactionNavigator =>
+  static NavigatorState? get transactionNavigator =>
       transactionNavigatorKey.currentState;
 
   /// List of initial routes when a [SubNavigator]
   /// widget is created.
   ///
-  static String currentSubNavigatorInitialRoute;
+  static String? currentSubNavigatorInitialRoute;
 
   /// [MaterialApp.onGenerateRoute] callback.
   ///
   ///
-  static CupertinoPageRoute<Widget> onGenerateRoute(RouteSettings settings) {
-    Widget screen;
+  static CupertinoPageRoute<Widget>? onGenerateRoute(RouteSettings settings) {
+    Widget? screen;
 
     switch (settings.name) {
       case SCREEN_INITIAL:
@@ -147,17 +147,19 @@ class Routes {
       return null;
     }
 
+    if(screen == null) return null;
+
     return CupertinoPageRoute<Widget>(
       builder: (_) {
         if (currentSubNavigatorInitialRoute == settings.name) {
           // Disable back swipe gesture.
           return WillPopScope(
             onWillPop: () async => false,
-            child: screen,
+            child: screen!,
           );
         }
 
-        return screen;
+        return screen!;
       },
       settings: settings,
     );
@@ -166,12 +168,12 @@ class Routes {
   /// Delayed route used when calling [pushNamedOnSubNavigatorChanged].
   ///
   ///
-  static Function _delayedRoute;
+  static Function? _delayedRoute;
 
   /// Navigate to screen via [CupertinoPageRoute].
   ///
   /// If [navigator] is not set, it will use the [rootNavigator].
-  static void push(Widget screen, {NavigatorState navigator}) {
+  static void push(Widget screen, {NavigatorState? navigator}) {
     final CupertinoPageRoute<Widget> route = CupertinoPageRoute<Widget>(
       builder: (_) => screen,
     );
@@ -181,19 +183,19 @@ class Routes {
       return;
     }
 
-    rootNavigator.push(route);
+    rootNavigator?.push(route);
   }
 
   /// Navigate to route name via [CupertinoPageRoute].
   ///
   /// If [navigator] is not set, it will use the [rootNavigator].
-  static Future<dynamic> pushNamed(String routeName,
-      {NavigatorState navigator, Object arguments}) {
+  static Future<dynamic>? pushNamed(String routeName,
+      {NavigatorState? navigator, Object? arguments}) {
     if (navigator != null) {
       return navigator.pushNamed(routeName, arguments: arguments);
     }
 
-    return rootNavigator.pushNamed(routeName, arguments: arguments);
+    return rootNavigator?.pushNamed(routeName, arguments: arguments);
   }
 
   /// Navigate to route name via [CupertinoPageRoute].
@@ -206,7 +208,7 @@ class Routes {
   /// otherwise, it will use the navigator of the target [SubNavigator].
   static void pushNamedOnSubNavigatorChanged(
       String routeName, VoidCallback navigateTo,
-      {bool isUseRootNavigator = false, Object arguments}) {
+      {bool isUseRootNavigator = false, Object? arguments}) {
     _delayedRoute = (NavigatorState navigator) async {
       Routes._delayedRoute = null;
       await Future<void>.delayed(const Duration(milliseconds: 50));
@@ -239,25 +241,25 @@ class Routes {
   ///
   /// If [navigator] is not set, it will use the [rootNavigator].
   static void pushReplacementNamed(String routeName,
-      {NavigatorState navigator, Object arguments}) {
+      {NavigatorState? navigator, Object? arguments}) {
     if (navigator != null) {
       navigator.pushReplacementNamed(routeName, arguments: arguments);
       return;
     }
 
-    rootNavigator.pushReplacementNamed(routeName, arguments: arguments);
+    rootNavigator?.pushReplacementNamed(routeName, arguments: arguments);
   }
 
   /// Pop current route of [navigator].
   ///
   /// If [navigator] is not set, it will use the [rootNavigator].
-  static void pop<T extends Object>({NavigatorState navigator, T result}) {
+  static void pop<T extends Object>({NavigatorState? navigator, T? result}) {
     if (navigator != null) {
       navigator.pop(result);
       return;
     }
 
-    rootNavigator.pop(result);
+    rootNavigator?.pop(result);
   }
 
   /// Pop routes until [predicate] returns TRUE.
@@ -265,14 +267,14 @@ class Routes {
   /// If [navigator] is not set, it will use the [rootNavigator].
   static void popUntil(
     RoutePredicate predicate, {
-    NavigatorState navigator,
+    NavigatorState? navigator,
   }) {
     if (navigator != null) {
       navigator.popUntil(predicate);
       return;
     }
 
-    rootNavigator.popUntil(predicate);
+    rootNavigator?.popUntil(predicate);
   }
 }
 
@@ -282,7 +284,7 @@ class Routes {
 ///
 class SubNavigator extends StatelessWidget {
   const SubNavigator(
-      {@required this.navigatorKey, @required this.initialRoute, Key key})
+      {required this.navigatorKey, required this.initialRoute, Key? key})
       : super(key: key);
 
   final GlobalKey<NavigatorState> navigatorKey;
@@ -302,10 +304,10 @@ class SubNavigator extends StatelessWidget {
           return true;
         }
 
-        final bool canPop = navigatorKey.currentState.canPop();
+        final bool canPop = navigatorKey.currentState?.canPop() ?? false;
 
         if (canPop) {
-          navigatorKey.currentState.pop();
+          navigatorKey.currentState?.pop();
         }
 
         return !canPop;
@@ -339,28 +341,32 @@ class _SubNavigatorObserver extends NavigatorObserver {
   bool get isInitialScreen => _isInitialScreen;
 
   @override
-  void didPush(Route<dynamic> route, Route<dynamic> previousRoute) {
-    _routeNameStack.add(route.settings.name);
+  void didPush(Route route, Route? previousRoute) {
+    _routeNameStack.add(route.settings.name ?? '');
     _isInitialScreen = _routeNameStack.last == _initialRoute;
 
     if (_isInitialScreen && Routes._delayedRoute != null) {
-      Routes._delayedRoute(_navigatorKey.currentState);
+      Routes._delayedRoute!(_navigatorKey.currentState);
     }
   }
 
+
   @override
-  void didPop(Route<dynamic> route, Route<dynamic> previousRoute) {
+  void didPop(Route route, Route? previousRoute) {
     _routeNameStack.remove(route.settings.name);
   }
 
+
   @override
-  void didRemove(Route<dynamic> route, Route<dynamic> previousRoute) {
+  void didRemove(Route route, Route? previousRoute) {
     _routeNameStack.remove(route.settings.name);
   }
 
+
   @override
-  void didReplace({Route<dynamic> newRoute, Route<dynamic> oldRoute}) {
-    _routeNameStack.remove(oldRoute.settings.name);
-    _routeNameStack.add(newRoute.settings.name);
+  void didReplace({Route? newRoute, Route? oldRoute}) {
+    _routeNameStack.remove(oldRoute?.settings.name);
+    _routeNameStack.add(newRoute?.settings.name ?? '');
   }
+
 }

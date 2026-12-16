@@ -4,10 +4,10 @@ import 'package:mybudget/view/widget/budget_button.dart';
 
 class ConfirmationWidget extends StatelessWidget {
   const ConfirmationWidget({
-    Key key,
-    @required this.yes,
-    @required this.cancel,
-    @required this.message,
+    Key? key,
+    required this.yes,
+    required this.cancel,
+    required this.message,
   }) : super(key: key);
   final Function yes;
   final Function cancel;

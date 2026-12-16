@@ -2,10 +2,10 @@ import 'package:mybudget/constant/db_keys.dart';
 
 class Currency {
   Currency({
-    this.currencyID,
-    this.name,
-    this.symbol,
-    Map<String, dynamic> json,
+    this.currencyID = '',
+    this.name = '',
+    this.symbol = '',
+    Map<String, dynamic>? json,
   }) {
     if (json != null) {
       fromJson(json);

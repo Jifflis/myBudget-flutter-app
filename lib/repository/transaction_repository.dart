@@ -15,7 +15,7 @@ class TransactionRepository {
   final LocalProvider _localProvider = LocalProvider();
 
   Future<List<Transaction>> getTransactions(
-  {String where,List<dynamic> whereArgs}) async {
+  {String where = '',List<dynamic> whereArgs = const <dynamic>[]}) async {
     return await _localProvider.list<Transaction>(
         where: where,
         whereArgs: whereArgs,
@@ -24,7 +24,7 @@ class TransactionRepository {
 
   Future<List<Transaction>> getTransactionsWithFilter(
       List<Filter> filters) async {
-    final Map<String, dynamic> filter = Filter.generateFilter(filters);
+    final Map<String, dynamic>? filter = Filter.generateFilter(filters);
 
     if (filter == null) {
       return <Transaction>[];
@@ -40,7 +40,7 @@ class TransactionRepository {
     await _localProvider.upsert<Transaction>(transaction);
   }
 
-  Future<Transaction> getTransaction(String transactionID) async {
+  Future<Transaction?> getTransaction(String transactionID) async {
     return await _localProvider.get<Transaction>(
         where: '${DBKey.TRANSACTION_ID}=?',
         whereArgs: <dynamic>[transactionID]);

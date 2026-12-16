@@ -28,7 +28,7 @@ class SetPasscodeController extends BaseController {
   String _newPinValue = '';
   String _verifyPinValue = '';
 
-  TextEditingController emailRecoveryController;
+  late TextEditingController emailRecoveryController;
 
   ScreenViewType get screenType=>_screenType;
 

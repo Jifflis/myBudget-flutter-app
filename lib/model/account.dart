@@ -5,20 +5,20 @@ import 'base_model.dart';
 
 class Account extends BaseModel {
   Account({
-    @required this.accountId,
-    @required this.title,
-    @required this.summaryId,
-    @required this.userId,
+    required this.accountId,
+    required this.title,
+    required this.summaryId,
+    required this.userId,
     this.budget = 0.0,
     this.expense = 0.0,
     this.balance = 0.0,
     this.income = 0.0,
     this.adjusted,
     this.autoDeduct = false,
-    DateTime createdAt,
-    DateTime updatedAT,
-    Map<String, dynamic> json,
-    List<String> notIncludeInMapping,
+    DateTime? createdAt,
+    DateTime? updatedAT,
+    Map<String, dynamic>? json,
+    List<String>? notIncludeInMapping,
   }) : super(
           notIncludeInMapping: notIncludeInMapping,
           json: json,
@@ -31,7 +31,7 @@ class Account extends BaseModel {
   double budget;
   double expense;
   double balance;
-  double adjusted;
+  double? adjusted;
   double income;
   bool autoDeduct;
   String userId;
@@ -40,7 +40,7 @@ class Account extends BaseModel {
   @override
   void fromJson(Map<String, dynamic> json) {
     accountId = json[DBKey.ACCOUNT_ID];
-    title = json[DBKey.TITLE]?.toString();
+    title = json[DBKey.TITLE]?.toString()??'';
     budget = json[DBKey.BUDGET];
     expense = json[DBKey.EXPENSE];
     balance = json[DBKey.BALANCE];

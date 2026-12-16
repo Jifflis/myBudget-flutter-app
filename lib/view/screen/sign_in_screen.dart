@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:flutter_pin_code_fields/flutter_pin_code_fields.dart';
 
@@ -33,7 +34,7 @@ class SignInScreen extends StatelessWidget {
   /// Reset
   ///
   ///
-  Widget _reset({@required Function onPressed}) => Container(
+  Widget _reset({required Function onPressed}) => Container(
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: <Widget>[
@@ -47,7 +48,9 @@ class SignInScreen extends StatelessWidget {
             ),
             const SizedBox(width: 5),
             InkWell(
-              onTap: onPressed,
+              onTap: (){
+                onPressed.call();
+              },
               child: const Text(
                 'RESET',
                 style: TextStyle(
@@ -78,7 +81,7 @@ class SignInScreen extends StatelessWidget {
   /// Pin Widget
   ///
   ///
-  Widget _pin({@required Function(String) onComplete}) => Container(
+  Widget _pin({required Function(String) onComplete}) => Container(
         alignment: Alignment.center,
         width: 100,
         child: PinCodeFields(

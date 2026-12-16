@@ -10,7 +10,7 @@ import '../util/filter_suggestions.dart';
 class FilterController extends GetxController {
   FilterController(this.accountRepository);
 
-  AccountRepository accountRepository;
+  late AccountRepository accountRepository;
   TextEditingController searchController = TextEditingController();
   List<Filter> _filters = <Filter>[];
   List<Filter> filterSuggestions = <Filter>[];
@@ -41,11 +41,10 @@ class FilterController extends GetxController {
       );
     }
 
-    //check if filter type year is exist
-    final Filter filter = filters.firstWhere(
-        (Filter element) => element.type == FilterType.year,
-        orElse: () => null);
-    if (filter == null) {
+    final bool hasYearFilter =
+    filters.any((Filter element) => element.type == FilterType.year);
+
+    if (!hasYearFilter) {
       _filters.add(
         Filter(dateNow.year.toString(), FilterType.year),
       );

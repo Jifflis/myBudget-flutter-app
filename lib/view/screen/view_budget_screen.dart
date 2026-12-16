@@ -109,7 +109,7 @@ class ViewBudgetScreen extends TemplateScreen {
                   await update(context, controller);
                 }
               }
-            : null,
+            : (){},
         'Update');
   }
 
@@ -122,7 +122,10 @@ class ViewBudgetScreen extends TemplateScreen {
         const BudgetFieldLabel(label: 'Auto-deduction'),
         Checkbox(
             value: controller.isAutoDeduct,
-            onChanged: (bool value) => controller.isAutoDeduct = value),
+            onChanged: (bool? value){
+
+              controller.isAutoDeduct = value ?? false;
+            }),
       ],
     );
   }

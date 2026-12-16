@@ -10,18 +10,18 @@ class Maintenance extends BaseModel {
     this.defaultButtonMessage,
     this.url,
     this.urlButtonMessage,
-    Map<String, dynamic> json,
+    Map<String, dynamic>? json,
   }) : super(json: json);
 
-  String accessMode;
-  String targetMaximumVersion;
-  DateTime startDate;
-  DateTime endDate;
-  String dialogTitle;
-  String dialogMessage;
-  String defaultButtonMessage;
-  String url;
-  String urlButtonMessage;
+  String? accessMode;
+  String? targetMaximumVersion;
+  DateTime? startDate;
+  DateTime? endDate;
+  String? dialogTitle;
+  String? dialogMessage;
+  String? defaultButtonMessage;
+  String? url;
+  String? urlButtonMessage;
 
   @override
   void fromJson(Map<String, dynamic> json) {

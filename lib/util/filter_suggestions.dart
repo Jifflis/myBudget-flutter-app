@@ -43,6 +43,7 @@ List<Filter> daysFilter = <Filter>[
   Filter('18', FilterType.day),
   Filter('19', FilterType.day),
   Filter('20', FilterType.day),
+  Filter('21', FilterType.day),
   Filter('22', FilterType.day),
   Filter('23', FilterType.day),
   Filter('24', FilterType.day),

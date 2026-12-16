@@ -6,15 +6,15 @@ import 'package:flutter/material.dart';
 import '../widget/budget_dialog_widget.dart';
 
 void showBudgetDialog({
-  @required BuildContext context,
+  required BuildContext context,
   String title = '',
-  String description,
-  String button1Title,
-  String button2Title,
+  String description = '',
+  String button1Title= '',
+  String button2Title= '',
   bool showButton1 = true,
   bool showButton2 = true,
-  Function onButton1Press,
-  Function onButton2Press,
+  Function? onButton1Press,
+  Function? onButton2Press,
   bool barrierDismissible = true,
 }) {
   showGeneralDialog(

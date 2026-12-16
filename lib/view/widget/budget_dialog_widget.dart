@@ -1,9 +1,10 @@
+
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
 class BudgetDialog extends StatelessWidget {
   const BudgetDialog({
-    @required this.description,
+    required this.description,
     this.title = '',
     this.button1Title = 'Ok',
     this.button2Title = 'Close',
@@ -19,8 +20,8 @@ class BudgetDialog extends StatelessWidget {
   final String button2Title;
   final bool showButton1;
   final bool showButton2;
-  final Function onButton1Press;
-  final Function onButton2Press;
+  final Function? onButton1Press;
+  final Function? onButton2Press;
 
   @override
   Widget build(BuildContext context) {
@@ -87,7 +88,9 @@ class BudgetDialog extends StatelessWidget {
             children: <Widget>[
               if (showButton2)
                 TextButton(
-                  onPressed: onButton2Press,
+                  onPressed: (){
+                    onButton2Press?.call();
+                  },
                   child: Text(
                     button2Title,
                     style: const TextStyle(color: Colors.purple),
@@ -98,7 +101,9 @@ class BudgetDialog extends StatelessWidget {
               ),
               if (showButton1)
                 TextButton(
-                  onPressed: onButton1Press,
+                  onPressed: (){
+                    onButton1Press?.call();
+                  },
                   child: Text(
                     button1Title,
                     style: const TextStyle(color: Colors.purple),

@@ -6,7 +6,7 @@ class FilterCard extends StatelessWidget {
   const FilterCard(this.filter, {this.onRemove});
 
   final Filter filter;
-  final Function onRemove;
+  final Function? onRemove;
 
   @override
   Widget build(BuildContext context) {
@@ -29,7 +29,7 @@ class FilterCard extends StatelessWidget {
           ),
           const SizedBox(width: 8),
           GestureDetector(
-            onTap: () => onRemove(filter),
+            onTap: () => onRemove?.call(filter),
             child: const Icon(
               Icons.close,
               size: 14,

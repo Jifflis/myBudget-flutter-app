@@ -14,7 +14,7 @@ import 'base_controller.dart';
 
 class TransactionsController extends BaseController {
   TransactionsController({
-    @required this.transactionRepository,
+    required this.transactionRepository,
   });
 
   final TransactionRepository transactionRepository;
@@ -57,8 +57,8 @@ class TransactionsController extends BaseController {
     final List<Transaction> transactions = <Transaction>[];
     final String query = text.toLowerCase();
     for (final Transaction transaction in _transactions) {
-      if (transaction.remarks.toLowerCase().contains(query) ||
-          transaction.account.title.toLowerCase().contains(query) ||
+      if ((transaction.remarks?.toLowerCase() ?? '').contains(query) ||
+          (transaction.account?.title.toLowerCase() ?? '').contains(query) ||
           transaction.amount.toString().contains(query)) {
         transactions.add(transaction);
       }
@@ -253,7 +253,7 @@ class TransactionsController extends BaseController {
   ///
   ///
   Future<void> updateItem(Transaction transaction) async {
-    final Transaction temp =
+    final Transaction? temp =
         await transactionRepository.getTransaction(transaction.transactionID);
 
     if (temp != null) {
@@ -283,5 +283,5 @@ class TransactionsController extends BaseController {
 
   /// Get currency name
   ///
-  String getCurrency() => settingsProvider.settings.currency.name;
+  String getCurrency() => settingsProvider.settings.currency?.name ?? 'P';
 }

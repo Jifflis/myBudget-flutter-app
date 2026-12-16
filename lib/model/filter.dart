@@ -1,3 +1,4 @@
+import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 
 import '../constant/db_keys.dart';
@@ -24,8 +25,6 @@ class Filter implements Comparable<Filter> {
         return 4;
       case FilterType.remarks:
         return 5;
-      default:
-        return 5;
     }
   }
 
@@ -39,7 +38,8 @@ class Filter implements Comparable<Filter> {
     ];
   }
 
-  static Map<String, dynamic> generateFilter(List<Filter> filters,{bool filterNoneDate = true}) {
+  static Map<String, dynamic>? generateFilter(List<Filter>? filters,
+      {bool filterNoneDate = true}) {
     //check null or length is less than 2
     if (filters == null) {
       return null;
@@ -47,8 +47,7 @@ class Filter implements Comparable<Filter> {
 
     final DateTime dateNow = DateTime.now();
 
-    //sort filter
-    filters.sort();
+    filters = filters.toList()..sort();
 
     //check if filters contains  FilterType.month
     if (filters.isEmpty || filters[0].type != FilterType.month) {
@@ -63,9 +62,8 @@ class Filter implements Comparable<Filter> {
     }
 
     //check if filter type year is exist
-    final Filter filter = filters.firstWhere(
-        (Filter element) => element.type == FilterType.year,
-        orElse: () => null);
+    final Filter? filter = filters
+        .firstWhereOrNull((Filter element) => element.type == FilterType.year);
     if (filter == null) {
       filters.add(
         Filter(dateNow.year.toString(), FilterType.year),
@@ -84,16 +82,18 @@ class Filter implements Comparable<Filter> {
       whereArgs.add(
           '${filters[2].name.padLeft(2, '0')}-${filters[0].key.padLeft(2, '0')}-${filters[1].name.padLeft(2, '0')} 00:00:00');
       whereArgs.add(
-          '${filters[2].name.padLeft(2, '0')}-${filters[0].key.padLeft(2, '0')}-${filters[1].name.padLeft(2, '0')} 11:59:59');
+          '${filters[2].name.padLeft(2, '0')}-${filters[0].key.padLeft(2, '0')}-${filters[1].name.padLeft(2, '0')} 23:59:59');
     } else {
+      final int year = int.parse(filters[1].name);
+      final int month = int.parse(filters[0].key);
+      final int lastDay = DateTime(year, month + 1, 0).day;
       whereArgs.add(
           '${filters[1].name.padLeft(2, '0')}-${filters[0].key.padLeft(2, '0')}-01 00:00:00');
       whereArgs.add(
-          '${filters[1].name.padLeft(2, '0')}-${filters[0].key.padLeft(2, '0')}-31 11:59:59');
+          '${filters[1].name.padLeft(2, '0')}-${filters[0].key.padLeft(2, '0')}-$lastDay 23:59:59');
     }
 
-
-    if(filterNoneDate){
+    if (filterNoneDate) {
       for (final Filter filter in filters) {
         if (filter.type == FilterType.month ||
             filter.type == FilterType.day ||
@@ -105,7 +105,6 @@ class Filter implements Comparable<Filter> {
         whereArgs.add(filter.key);
       }
     }
-
 
     map['where'] = where;
     map['whereArgs'] = whereArgs;

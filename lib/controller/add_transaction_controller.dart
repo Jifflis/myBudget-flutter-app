@@ -13,8 +13,8 @@ import '../util/id_util.dart';
 
 class AddTransactionController extends BaseController {
   AddTransactionController({
-    @required this.transactionRepository,
-    @required this.accountRepository,
+    required this.transactionRepository,
+    required this.accountRepository,
   });
 
   final TransactionRepository transactionRepository;
@@ -25,7 +25,7 @@ class AddTransactionController extends BaseController {
   final GlobalKey<FormState> formKey = GlobalKey<FormState>();
   DateTime _selectedDate = DateTime.now();
   List<Account> _accountList = <Account>[];
-  Account _selectedAccount;
+  late Account _selectedAccount;
   TransactionType _transactionType = TransactionType.expense;
 
   /// A getter for [_transactionViewType]
@@ -133,7 +133,7 @@ class AddTransactionController extends BaseController {
   /// Text form field validator
   ///
   ///
-  String textFieldValidator(String value) {
+  String? textFieldValidator(String? value) {
     if (value == null || value.isEmpty) {
       return 'Empty value is invalid.';
     }

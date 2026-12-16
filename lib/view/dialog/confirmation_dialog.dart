@@ -5,10 +5,10 @@ import 'package:flutter/material.dart';
 import 'package:mybudget/view/widget/confirmation_widget.dart';
 
 void showConfirmationDialog({
-  @required BuildContext context,
-  @required String message,
-  @required Function yes,
-  @required Function cancel,
+  required BuildContext context,
+  required String message,
+  required Function yes,
+  required Function cancel,
 }) {
   showGeneralDialog(
     barrierLabel: 'Filter',

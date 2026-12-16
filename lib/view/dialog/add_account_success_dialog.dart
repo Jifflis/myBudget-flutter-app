@@ -5,10 +5,10 @@ import 'package:flutter/material.dart';
 import 'package:mybudget/view/widget/add_account_success_widget.dart';
 
 void showAddAccountSuccessDialog({
-  @required BuildContext context,
-  @required Function close,
-  @required Function addAnother,
-  @required String message,
+  required BuildContext context,
+  required Function close,
+  required Function addAnother,
+  required String message,
 }) {
   showGeneralDialog(
     barrierLabel: 'Filter',

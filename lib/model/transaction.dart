@@ -7,19 +7,19 @@ import 'base_model.dart';
 
 class Transaction extends BaseModel {
   Transaction({
-    @required this.transactionID,
-    @required this.userID,
-    @required this.accountID,
-    @required this.remarks,
-    @required this.amount,
-    @required this.transactionType,
+    required this.transactionID,
+    required this.userID,
+    required this.accountID,
+    required this.remarks,
+    required this.amount,
+    required this.transactionType,
     this.date,
     this.title,
     this.account,
-    DateTime createdAt,
-    DateTime updatedAT,
-    Map<String, dynamic> json,
-    List<String> notIncludeInMapping,
+    DateTime? createdAt,
+    DateTime? updatedAT,
+    Map<String, dynamic>? json,
+    List<String>? notIncludeInMapping,
   }) : super(
           notIncludeInMapping: notIncludeInMapping,
           json: json,
@@ -28,14 +28,14 @@ class Transaction extends BaseModel {
         );
 
   String transactionID;
-  String title;
+  String? title;
   String userID;
   String accountID;
-  String remarks;
+  String? remarks;
   String transactionType;
-  DateTime date;
+  DateTime? date;
   double amount;
-  Account account;
+  Account? account;
 
   @override
   void fromJson(Map<String, dynamic> json) {
@@ -66,6 +66,8 @@ class Transaction extends BaseModel {
 
   @override
   Map<String, dynamic> toJson() {
+    final DateTime dateNow = DateTime.now();
+
     final Map<String, dynamic> map = <String, dynamic>{};
     map[DBKey.TRANSACTION_ID] = transactionID;
     map[DBKey.USER_ID] = userID;
@@ -73,10 +75,10 @@ class Transaction extends BaseModel {
     map[DBKey.REMARKS] = remarks;
     map[DBKey.AMOUNT] = amount;
     map[DBKey.TRANSACTION_TYPE] = transactionType;
-    map[DBKey.CREATED_AT] = DateFormat('yyyy-MM-dd HH:mm:ss').format(createdAt);
-    map[DBKey.UPDATED_AT] = DateFormat('yyyy-MM-dd HH:mm:ss').format(updatedAT);
+    map[DBKey.CREATED_AT] = DateFormat('yyyy-MM-dd HH:mm:ss').format(createdAt ?? dateNow);
+    map[DBKey.UPDATED_AT] = DateFormat('yyyy-MM-dd HH:mm:ss').format(updatedAT ?? dateNow);
     map[DBKey.TRANSACTION_DATE] =
-        DateFormat('yyyy-MM-dd HH:mm:ss').format(date);
+        DateFormat('yyyy-MM-dd HH:mm:ss').format(date ?? dateNow);
     return map;
   }
 }

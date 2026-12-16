@@ -28,7 +28,7 @@ class AccountRepository {
   }
 
   Future<List<Account>> getAccountsWithFiltr(List<Filter> filters) async {
-    final Map<String, dynamic> filter = Filter.generateFilter(filters);
+    final Map<String, dynamic>? filter = Filter.generateFilter(filters);
 
     if (filter == null) {
       return <Account>[];
@@ -44,7 +44,7 @@ class AccountRepository {
     return await _localProvider.list<Account>(orderBy: 'id desc');
   }
 
-  Future<Account> getAccountByName(String accountName) async {
+  Future<Account?> getAccountByName(String accountName) async {
     print(accountName);
     return await _localProvider.get<Account>(
       where: '${DBKey.TITLE} = ? and ${DBKey.MONTHLY_SUMMARY_ID} = ?',
@@ -52,7 +52,7 @@ class AccountRepository {
     );
   }
 
-  Future<Account> getAccount(String accountID) async {
+  Future<Account?> getAccount(String accountID) async {
     return await _localProvider.get<Account>(
       where: DBKey.ACCOUNT_ID,
       whereArgs: <dynamic>[accountID],

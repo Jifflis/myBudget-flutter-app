@@ -3,9 +3,9 @@ import 'package:mybudget/view/widget/budget_button.dart';
 
 class SuccessWidget extends StatelessWidget {
   const SuccessWidget({
-    Key key,
-    @required this.close,
-    @required this.message,
+    Key? key,
+    required this.close,
+    required this.message,
   }) : super(key: key);
   final Function close;
   final String message;

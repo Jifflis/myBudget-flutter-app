@@ -1,8 +1,9 @@
+
 import 'package:flutter/material.dart';
 
 class BudgetTextFieldIconButton extends StatelessWidget {
   const BudgetTextFieldIconButton(
-      {Key key,
+      {Key? key,
       this.hintText,
       this.controller,
       this.validator,
@@ -12,22 +13,26 @@ class BudgetTextFieldIconButton extends StatelessWidget {
       @required this.iconData})
       : super(key: key);
 
-  final String hintText;
-  final TextEditingController controller;
-  final Function(String) validator;
-  final bool isEnabled;
-  final Function onPressed;
-  final Function onChanged;
-  final IconData iconData;
+  final String? hintText;
+  final TextEditingController? controller;
+  final Function(String?)? validator;
+  final bool? isEnabled;
+  final Function? onPressed;
+  final Function(String)? onChanged;
+  final IconData? iconData;
 
   @override
   Widget build(BuildContext context) {
     return Container(
       child: TextFormField(
         enabled: isEnabled ?? true,
-        validator: validator,
+        validator: (val){
+          validator?.call(val);
+        },
         controller: controller,
-        onChanged: onChanged,
+        onChanged: (val){
+          onChanged?.call(val);
+        },
         decoration: InputDecoration(
             fillColor: Colors.white,
             filled: true,
@@ -35,7 +40,9 @@ class BudgetTextFieldIconButton extends StatelessWidget {
             hintText: hintText,
             hintStyle: const TextStyle(fontStyle: FontStyle.italic),
             suffixIcon: IconButton(
-              onPressed: onPressed,
+              onPressed: (){
+                onPressed?.call();
+              },
               icon: Icon(
                 iconData,
                 color: Colors.purple[800],

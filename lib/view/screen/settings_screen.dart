@@ -1,3 +1,4 @@
+
 import 'package:flutter/material.dart';
 import 'package:mybudget/routes.dart';
 import 'package:mybudget/view/screen/template_screen.dart';
@@ -30,9 +31,11 @@ class SettingsScreen extends TemplateScreen {
   ///
   ///
   Widget _button(String label, Function onPressed) => ElevatedButton(
-      onPressed: onPressed,
+      onPressed: (){
+        onPressed.call();
+      },
       style: ButtonStyle(
-        backgroundColor: MaterialStateProperty.all<Color>(Colors.purple[800]),
+        backgroundColor: MaterialStateProperty.all<Color>(Colors.purple),
         padding:
             MaterialStateProperty.all<EdgeInsets>(const EdgeInsets.all(10)),
         shape: MaterialStateProperty.all<RoundedRectangleBorder>(

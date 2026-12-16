@@ -14,7 +14,7 @@ class UserRepository {
     await _localProvider.upsert<User>(user);
   }
 
-  Future<User> getUser()async{
+  Future<User?> getUser()async{
     return await _localProvider.get<User>();
   }
 }

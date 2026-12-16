@@ -10,7 +10,7 @@ class CurrencyController extends BaseController {
 
   List<Currency> _currencyList = <Currency>[];
 
-  Currency _selectedCurrency;
+  late Currency _selectedCurrency;
 
   @override
   void onInit() {

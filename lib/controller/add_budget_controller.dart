@@ -75,7 +75,7 @@ class AddBudgetController extends BaseController {
   Transaction getSystemGeneratedTransaction(Account account) {
     return Transaction(
       transactionID: randomID(),
-      userID: userProvider?.user?.userId,
+      userID: account.userId,
       accountID: account.accountId,
       remarks: SYSTEM_GEN,
       amount: account.expense,
@@ -96,7 +96,7 @@ class AddBudgetController extends BaseController {
   /// Text form field validator
   ///
   ///
-  String textFieldValidator(String value) {
+  String? textFieldValidator(String? value) {
     if (value == null || value.isEmpty) {
       return 'Empty value is invalid.';
     }
