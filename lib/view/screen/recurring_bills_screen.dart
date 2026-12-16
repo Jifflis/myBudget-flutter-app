@@ -7,6 +7,7 @@ import '../../model/account.dart';
 import '../../model/bill_installment.dart';
 import '../../model/recurring_bill.dart';
 import '../../notification/bill_reminder_service.dart';
+import '../../notification/budget_alert_notification_service.dart';
 import '../../repository/recurring_bill_repository.dart';
 import '../../util/id_util.dart';
 import '../../util/number_util.dart';
@@ -159,8 +160,11 @@ class _BillListState extends State<_BillList> with WidgetsBindingObserver {
       amount: payment.$1,
       paymentDate: payment.$2,
     );
-    if (recorded && Get.isRegistered<HomeController>()) {
-      await Get.find<HomeController>().updateCurrentMonthlyBudgetList();
+    if (recorded) {
+      await budgetAlertNotifications.refresh();
+      if (Get.isRegistered<HomeController>()) {
+        await Get.find<HomeController>().updateCurrentMonthlyBudgetList();
+      }
     }
     if (mounted) {
       _showMessage(recorded

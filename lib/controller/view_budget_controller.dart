@@ -5,6 +5,7 @@ import '../enum/transaction_type.dart';
 import '../model/account.dart';
 import '../model/transaction.dart';
 import '../notification/bill_reminder_service.dart';
+import '../notification/budget_alert_notification_service.dart';
 import '../repository/acount_repository.dart';
 import '../repository/recurring_bill_repository.dart';
 import '../repository/transaction_repository.dart';
@@ -27,6 +28,14 @@ class ViewBudgetController extends BaseController {
   final GlobalKey<FormState> formKey = GlobalKey<FormState>();
   final TextEditingController accountNameController = TextEditingController();
   final TextEditingController budgetAmountController = TextEditingController();
+
+  final TextEditingController alertPercentController = TextEditingController();
+  bool alertsEnabled = false;
+
+  void setAlertsEnabled(bool enabled) {
+    alertsEnabled = enabled;
+    update();
+  }
 
   Account get account => _account;
 
@@ -59,6 +68,9 @@ class ViewBudgetController extends BaseController {
     accountNameController.text = account.title;
     budgetAmountController.text = amountFormatter(account.budget);
     _isAutoDeduct = account.autoDeduct;
+    alertsEnabled = account.budgetAlertPercent != null;
+    alertPercentController.text =
+        (account.budgetAlertPercent ?? Account.defaultAlertPercent).toString();
   }
 
   /// update budget account
@@ -79,6 +91,8 @@ class ViewBudgetController extends BaseController {
     _account.budget =
         double.parse(budgetAmountController.text.replaceAll(',', ''));
     _account.autoDeduct = isAutoDeduct;
+    _account.budgetAlertPercent =
+        alertsEnabled ? int.parse(alertPercentController.text) : null;
 
     if (isAutoDeduct && _account.budget != previousBudget) {
       await _transactionRepository
@@ -97,6 +111,7 @@ class ViewBudgetController extends BaseController {
     _account.balance = _account.budget - _account.expense;
 
     await _accountRepository.upsert(_account);
+    await budgetAlertNotifications.refresh();
 
     isEnabled = !isEnabled;
     return true;
@@ -157,5 +172,6 @@ class ViewBudgetController extends BaseController {
     super.onClose();
     accountNameController.dispose();
     budgetAmountController.dispose();
+    alertPercentController.dispose();
   }
 }

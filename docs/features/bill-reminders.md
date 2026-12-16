@@ -25,6 +25,14 @@ Store the opt-in on the device. Bill data and notification scheduling stay local
 - Pausing a schedule removes notices for projected installments and keeps reminders for existing unpaid installments.
 - Refreshing the same inputs results in the same queue. Denied permission or opt-out leaves the app usable and sends no bill notifications.
 
+- If the saved setting cannot be read, show an error and a Retry action so the control can recover without leaving Settings.
+
+Notification settings are stored in the app’s local database. Existing device preferences are carried over when readable.
+
 ## Verification
 
 The Flutter suite passed with 23 tests, including reminder dates, the daily queue limit, and grouping. The macOS SQLite integration tests verified that projections leave the installment table unchanged and that paying, pausing, and reversing an installment updates reminder eligibility. The macOS build, iOS simulator build, and Android merged-manifest check passed. Timed delivery on a physical device was not exercised.
+
+The Flutter suite passed with 27 tests after adding a widget regression check for a failed settings read, a successful retry, and enabling the switch.
+
+The notification storage change passed the 27-test Flutter suite and three macOS integration tests covering database upgrade and local notification state.

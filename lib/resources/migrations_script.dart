@@ -73,3 +73,12 @@ final List<String> migrationScript4 = <String>[
 const List<String> migrationScript5 = <String>[
   'ALTER TABLE ${DBKey.SETTINGS} ADD ${DBKey.LAST_TRANSACTION_BUDGET} TEXT',
 ];
+
+const List<String> migrationScript7 = <String>[
+  'ALTER TABLE ${DBKey.ACCOUNT} ADD ${DBKey.BUDGET_ALERT_PERCENT} INTEGER '
+      'CHECK (${DBKey.BUDGET_ALERT_PERCENT} BETWEEN 1 AND 100)',
+];
+
+const List<String> migrationScript8 = <String>[
+  'CREATE TABLE notification_preferences (key TEXT PRIMARY KEY, value TEXT NOT NULL)',
+];

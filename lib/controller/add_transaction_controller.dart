@@ -8,6 +8,7 @@ import '../enum/status.dart';
 import '../enum/transaction_type.dart';
 import '../model/account.dart';
 import '../model/transaction.dart';
+import '../notification/budget_alert_notification_service.dart';
 import '../repository/acount_repository.dart';
 import '../repository/transaction_repository.dart';
 import '../util/id_util.dart';
@@ -134,6 +135,7 @@ class AddTransactionController extends BaseController {
       );
       settingsProvider.settings.lastTransactionBudgetSeriesId =
           account.budgetSeriesId;
+      unawaited(budgetAlertNotifications.refresh());
       return true;
     } finally {
       _saving = false;

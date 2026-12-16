@@ -8,6 +8,7 @@ import '../channel/SettingsChannel.dart';
 import '../enum/status.dart';
 import '../model/settings.dart';
 import '../notification/bill_reminder_service.dart';
+import '../notification/budget_alert_notification_service.dart';
 import '../provider/settings_provider.dart';
 import '../repository/recurring_bill_repository.dart';
 import '../repository/settings_repository.dart';
@@ -41,6 +42,7 @@ class MainController extends BaseController with WidgetsBindingObserver {
     if (state == AppLifecycleState.resumed) {
       await localRecurringBills().generateInstallments();
       unawaited(billReminders.refresh());
+      unawaited(budgetAlertNotifications.refresh());
       if (Get.isRegistered<HomeController>()) {
         await Get.find<HomeController>().updateCurrentMonthlyBudgetList();
       }

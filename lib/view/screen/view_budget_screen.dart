@@ -10,6 +10,8 @@ import 'package:mybudget/view/dialog/success_dialog.dart';
 import '../../controller/view_budget_controller.dart';
 import '../../repository/recurring_bill_repository.dart';
 import '../../routes.dart';
+import '../widget/budget_alert_fields.dart';
+import '../widget/budget_alert_indicator.dart';
 import '../widget/budget_button.dart';
 import '../widget/budget_field_label.dart';
 import '../widget/budget_text_button.dart';
@@ -77,6 +79,17 @@ class ViewBudgetScreen extends TemplateScreen {
           const BudgetFieldLabel(label: 'Budget amount'),
           const SizedBox(height: 12),
           _buildAmountField(controller),
+          BudgetAlertIndicator(account: controller.account),
+          const SizedBox(height: 12),
+          if (controller.isEnabled)
+            BudgetAlertFields(
+              enabled: controller.alertsEnabled,
+              onChanged: controller.setAlertsEnabled,
+              percentController: controller.alertPercentController,
+            )
+          else if (controller.account.budgetAlertPercent != null)
+            Text(
+                'Spending alerts at ${controller.account.budgetAlertPercent}%'),
           const SizedBox(height: 24),
           if (controller.account.autoDeduct) ...<Widget>[
             SwitchListTile(

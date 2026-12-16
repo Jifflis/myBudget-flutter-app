@@ -3,7 +3,9 @@ import 'package:mybudget/routes.dart';
 import 'package:mybudget/view/screen/template_screen.dart';
 
 import '../../notification/bill_reminder_service.dart';
-import '../widget/bill_reminders_setting.dart';
+import '../../notification/budget_alert_notification_service.dart';
+import '../../notification/local_notifications.dart';
+import '../widget/notification_setting.dart';
 
 class SettingsScreen extends TemplateScreen {
   @override
@@ -19,8 +21,22 @@ class SettingsScreen extends TemplateScreen {
           clipBehavior: Clip.antiAlias,
           child: Column(
             children: <Widget>[
-              if (billReminders.supported) ...<Widget>[
-                const BillRemindersSetting(),
+              if (localNotifications.supported) ...<Widget>[
+                NotificationSetting(
+                  title: 'Bill reminders',
+                  subtitle:
+                      '7 days before, 3 days before, on the due date, and daily when overdue',
+                  isEnabled: billReminders.isEnabled,
+                  setEnabled: billReminders.setEnabled,
+                ),
+                const Divider(height: 1, indent: 56),
+                NotificationSetting(
+                  title: 'Budget alert notifications',
+                  subtitle:
+                      'Notify when a budget with spending alerts reaches its alert level',
+                  isEnabled: budgetAlertNotifications.isEnabled,
+                  setEnabled: budgetAlertNotifications.setEnabled,
+                ),
                 const Divider(height: 1, indent: 56),
               ],
               const ListTile(
