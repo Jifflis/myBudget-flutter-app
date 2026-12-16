@@ -273,11 +273,14 @@ class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
                         onPressed: _busy ? null : () => _unlock(),
                         child:
                             Text(_recovering ? 'Reset and unlock' : 'Unlock')),
-                    if (!_recovering && (_options?.biometrics ?? false))
+                    if (!_recovering &&
+                        (_options?.biometrics ?? false)) ...<Widget>[
+                      const SizedBox(height: 12),
                       OutlinedButton(
                           onPressed:
                               _busy ? null : () => _unlock(biometric: true),
                           child: const Text('Unlock with biometrics')),
+                    ],
                     TextButton(
                       onPressed: _busy
                           ? null
