@@ -22,7 +22,7 @@ void main() {
         expect(whereArgs[1], '2021-05-01 23:59:59');
         expect(whereArgs[2], '0531');
         expect(generatedFilter['where'],
-            '${DBKey.UPDATED_AT} between ? and ? and ${DBKey.ACCOUNT_ID} = ?');
+            '${DBKey.TRANSACTION_DATE} between ? and ? and ${DBKey.ACCOUNT_ID} = ?');
       });
 
       test('test without filter type day', () {
@@ -43,7 +43,7 @@ void main() {
         expect(whereArgs[3], 'bayad');
 
         expect(generatedFilter['where'],
-            '${DBKey.UPDATED_AT} between ? and ? and ${DBKey.ACCOUNT_ID} = ? and ${DBKey.REMARKS} = ?');
+            '${DBKey.TRANSACTION_DATE} between ? and ? and ${DBKey.ACCOUNT_ID} = ? and ${DBKey.REMARKS} = ?');
       });
     });
   });

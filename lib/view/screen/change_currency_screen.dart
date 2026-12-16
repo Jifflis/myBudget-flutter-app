@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:get/get_state_manager/get_state_manager.dart';
 import 'package:get/instance_manager.dart';
@@ -16,7 +15,8 @@ class ChangeCurrencyScreen extends TemplateScreen {
 
   @override
   Widget getLeading(BuildContext context) => IconButton(
-        icon: const Icon(Icons.arrow_back_ios_rounded),
+        tooltip: 'Back',
+        icon: const Icon(Icons.arrow_back_rounded),
         onPressed: () => Navigator.pop(context),
       );
 
@@ -28,20 +28,19 @@ class ChangeCurrencyScreen extends TemplateScreen {
       ),
     );
 
-    return Container(
-      margin: const EdgeInsets.fromLTRB(40, 5, 40, 80),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: <Widget>[
-          const BudgetFieldLabel(label: 'Set currency'),
-          _buildDropDown((Currency value) {
-            FocusScope.of(context).requestFocus(FocusNode());
-            _controller.selectedCurrency = value;
-          }),
-          BudgetButton(() {}, 'Ok'),
-        ],
-      ),
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
+      children: <Widget>[
+        const BudgetFieldLabel(label: 'Currency'),
+        _buildDropDown((Currency value) {
+          FocusScope.of(context).unfocus();
+          _controller.selectedCurrency = value;
+        }),
+        BudgetButton(() async {
+          await _controller.save();
+          if (context.mounted) Navigator.pop(context);
+        }, 'Save currency'),
+      ],
     );
   }
 
@@ -51,23 +50,20 @@ class ChangeCurrencyScreen extends TemplateScreen {
   Widget _buildDropDown(Function onChanged) {
     return GetBuilder<ChangeCurrencyController>(
       builder: (ChangeCurrencyController controller) => Container(
-        margin: const EdgeInsets.only(bottom: 70, top: 20),
-        decoration: BoxDecoration(color: Colors.white, boxShadow: <BoxShadow>[
-          BoxShadow(
-            color: Colors.grey[300]!.withOpacity(0.5),
-            spreadRadius: 1,
-            blurRadius: 5,
-            offset: const Offset(0, 4), // changes position of shadow
-          ),
-        ]),
-        // margin: EdgeInsets.all(40),
+        margin: const EdgeInsets.only(bottom: 24, top: 12),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: const Color(0xFFD8D2E3)),
+        ),
         padding: const EdgeInsets.only(left: 15, right: 15),
         width: double.infinity,
         child: DropdownButtonHideUnderline(
           child: DropdownButton<Currency>(
+            isExpanded: true,
             value: controller.selectedCurrency,
-            onChanged: (val){
-              onChanged.call(val);
+            onChanged: (val) {
+              if (val != null) onChanged.call(val);
             },
             items: controller.currencyList
                 .map(

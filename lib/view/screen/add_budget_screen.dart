@@ -5,7 +5,6 @@ import 'package:oktoast/oktoast.dart';
 
 import '../../controller/add_budget_controller.dart';
 import '../../repository/acount_repository.dart';
-import '../../repository/transaction_repository.dart';
 import '../dialog/add_account_success_dialog.dart';
 import '../widget/budget_button.dart';
 import '../widget/budget_field_label.dart';
@@ -15,7 +14,8 @@ import 'template_screen.dart';
 class AddBudgetScreen extends TemplateScreen {
   @override
   Widget getLeading(BuildContext context) => IconButton(
-        icon: const Icon(Icons.arrow_back_ios_rounded),
+        tooltip: 'Back',
+        icon: const Icon(Icons.arrow_back_rounded),
         onPressed: () {
           final AddBudgetController controller = Get.find();
           controller.resetFields();
@@ -29,13 +29,10 @@ class AddBudgetScreen extends TemplateScreen {
   @override
   Widget buildBody(BuildContext context) {
     final AddBudgetController controller = Get.put(
-      AddBudgetController(
-        AccountRepository(),
-        TransactionRepository(),
-      ),
+      AddBudgetController(AccountRepository()),
     );
     return Padding(
-      padding: const EdgeInsets.fromLTRB(40, 0.0, 40, 10),
+      padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
       child: SingleChildScrollView(
         child: GetBuilder<AddBudgetController>(
             init: controller,
@@ -54,17 +51,15 @@ class AddBudgetScreen extends TemplateScreen {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          const SizedBox(height: 58),
+          const SizedBox(height: 24),
           const BudgetFieldLabel(label: 'Account name'),
-          const SizedBox(height: 15),
+          const SizedBox(height: 12),
           _buildAccountField(controller),
-          const SizedBox(height: 30),
+          const SizedBox(height: 24),
           const BudgetFieldLabel(label: 'Budget amount'),
-          const SizedBox(height: 15),
+          const SizedBox(height: 12),
           _buildBudgetAmountField(controller),
-          const SizedBox(height: 30),
-          _buildAutoDeductionField(controller),
-          const SizedBox(height: 30),
+          const SizedBox(height: 24),
           _buildButton(context, controller),
         ],
       ),
@@ -93,25 +88,6 @@ class AddBudgetScreen extends TemplateScreen {
     );
   }
 
-  /// Build auto-deduction field
-  ///
-  Widget _buildAutoDeductionField(AddBudgetController controller) {
-    return Row(
-      children: <Widget>[
-        const BudgetFieldLabel(label: 'Auto-deduction'),
-        Checkbox(
-            value: controller.isAutoDeduct,
-            onChanged: (bool? value) {
-
-              if (value != null){
-                controller.isAutoDeduct = value!;
-              }
-
-            }),
-      ],
-    );
-  }
-
   /// Build button
   ///
   Widget _buildButton(BuildContext context, AddBudgetController controller) {
@@ -123,7 +99,7 @@ class AddBudgetScreen extends TemplateScreen {
       }
 
       await controller.save(controller.getAccount()).then((bool result) {
-        if(result){
+        if (result) {
           showAddAccountSuccessDialog(
               context: context,
               close: () {

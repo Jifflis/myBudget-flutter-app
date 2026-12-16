@@ -21,7 +21,8 @@ class SetPasscodeScreen extends TemplateScreen {
         controller.reset();
         Navigator.pop(context);
       },
-      icon: const Icon(Icons.arrow_back_ios_rounded));
+      tooltip: 'Back',
+      icon: const Icon(Icons.arrow_back_rounded));
 
   @override
   Widget buildBody(BuildContext context) {
@@ -40,13 +41,14 @@ class SetPasscodeScreen extends TemplateScreen {
     );
   }
 
-  Widget _buildFillUpPassCode(SetPasscodeController controller) => SingleChildScrollView(
+  Widget _buildFillUpPassCode(SetPasscodeController controller) =>
+      SingleChildScrollView(
         child: Container(
-          margin: const EdgeInsets.fromLTRB(40, 5, 40, 80),
+          margin: const EdgeInsets.fromLTRB(24, 8, 24, 32),
           child: Column(
             children: <Widget>[
               _buildPinContainer(controller),
-              const SizedBox(height: 30),
+              const SizedBox(height: 24),
               _buildRecoveryEmail(controller),
               const SizedBox(height: 40),
               BudgetButton(() {

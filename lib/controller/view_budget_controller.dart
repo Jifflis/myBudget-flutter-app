@@ -5,6 +5,7 @@ import '../enum/transaction_type.dart';
 import '../model/account.dart';
 import '../model/transaction.dart';
 import '../repository/acount_repository.dart';
+import '../repository/recurring_bill_repository.dart';
 import '../repository/transaction_repository.dart';
 import '../util/id_util.dart';
 import '../util/number_util.dart';
@@ -26,7 +27,7 @@ class ViewBudgetController extends BaseController {
   final TextEditingController accountNameController = TextEditingController();
   final TextEditingController budgetAmountController = TextEditingController();
 
-  Account get account =>_account;
+  Account get account => _account;
 
   /// set data [_isFieldEnabled]
   ///
@@ -42,8 +43,7 @@ class ViewBudgetController extends BaseController {
   /// set data [_isAutoDeduct]
   ///
   set isAutoDeduct(bool val) {
-    _isAutoDeduct = val;
-    print(_isAutoDeduct);
+    _isAutoDeduct = _account.autoDeduct && val;
     update();
   }
 
@@ -63,33 +63,27 @@ class ViewBudgetController extends BaseController {
   /// update budget account
   ///
   Future<bool> updateAccount() async {
-    if (!isEnabled && !(formKey.currentState?.validate()??false)) {
+    if (!isEnabled || !(formKey.currentState?.validate() ?? false)) {
       return false;
     }
 
-    final Account currentAccount = Account(
-        accountId: _account.accountId,
-        title: _account.title,
-        summaryId: _account.summaryId,
-        userId: _account.userId,
-        budget: _account.budget,
-        autoDeduct: _account.autoDeduct,
-        expense: _account.expense);
+    if (isAutoDeduct &&
+        await localRecurringBills().conflictsWithAutoDeduction(_account)) {
+      throw const RecurringBillException(
+          'This budget has recurring bills and cannot use auto-deduction.');
+    }
 
+    final double previousBudget = _account.budget;
     _account.title = accountNameController.text;
-    _account.budget = double.parse(budgetAmountController.text);
-    _account.autoDeduct = _isAutoDeduct;
-    _account.balance = _account.budget - _account.expense;
+    _account.budget =
+        double.parse(budgetAmountController.text.replaceAll(',', ''));
+    _account.autoDeduct = isAutoDeduct;
 
-    if (isAutoDeduct) {
-      _account.expense = _account.budget;
-      _account.balance = 0.0;
-
-      // Delete all transaction under this account
-      await _transactionRepository.deleteAll(_account.accountId);
-
-      // Add system generated transaction
-      final Transaction transaction = Transaction(
+    if (isAutoDeduct && _account.budget != previousBudget) {
+      await _transactionRepository
+          .deleteSystemGeneratedTransaction(_account.accountId);
+      _account.expense += _account.budget - previousBudget;
+      await _transactionRepository.upsert(Transaction(
         transactionID: randomID(),
         userID: userProvider.user.userId,
         accountID: _account.accountId,
@@ -97,19 +91,12 @@ class ViewBudgetController extends BaseController {
         amount: _account.budget,
         transactionType: TransactionType.expense.valueString,
         date: DateTime.now(),
-      );
-      _transactionRepository.upsert(transaction);
-    } else {
-      _account.expense = _account.expense -
-          (currentAccount.autoDeduct ? currentAccount.budget : 0);
-      _account.balance = _account.budget - _account.expense;
-      await _transactionRepository
-          .deleteSystemGeneratedTransaction(_account.accountId);
+      ));
     }
+    _account.balance = _account.budget - _account.expense;
 
     await _accountRepository.upsert(_account);
 
-    print('the budget:${_account.budget}');
     isEnabled = !isEnabled;
     return true;
   }
@@ -118,6 +105,9 @@ class ViewBudgetController extends BaseController {
   ///
   ///
   Future<void> edit() async {
+    if (isEnabled) {
+      initAccount(_account);
+    }
     isEnabled = !isEnabled;
   }
 
@@ -137,6 +127,7 @@ class ViewBudgetController extends BaseController {
   ///
   ///
   Future<void> resetPage() async {
+    initAccount(_account);
     isEnabled = false;
   }
 

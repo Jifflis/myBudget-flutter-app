@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter_pin_code_fields/flutter_pin_code_fields.dart';
 
@@ -6,14 +5,13 @@ class SignInScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.purple[600],
+      backgroundColor: const Color(0xFF302453),
       body: SingleChildScrollView(
         child: Container(
           width: double.infinity,
-          height: MediaQuery.of(context).size.height,
           child: Column(
             children: <Widget>[
-              const SizedBox(height: 150),
+              const SizedBox(height: 64),
               //pin
               _pin(onComplete: (String value) {
                 //
@@ -48,7 +46,7 @@ class SignInScreen extends StatelessWidget {
             ),
             const SizedBox(width: 5),
             InkWell(
-              onTap: (){
+              onTap: () {
                 onPressed.call();
               },
               child: const Text(

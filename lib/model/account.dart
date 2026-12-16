@@ -6,6 +6,7 @@ import 'base_model.dart';
 class Account extends BaseModel {
   Account({
     required this.accountId,
+    String? budgetSeriesId,
     required this.title,
     required this.summaryId,
     required this.userId,
@@ -19,7 +20,8 @@ class Account extends BaseModel {
     DateTime? updatedAT,
     Map<String, dynamic>? json,
     List<String>? notIncludeInMapping,
-  }) : super(
+  })  : budgetSeriesId = budgetSeriesId ?? accountId,
+        super(
           notIncludeInMapping: notIncludeInMapping,
           json: json,
           createdAt: createdAt,
@@ -27,6 +29,7 @@ class Account extends BaseModel {
         );
 
   String accountId;
+  String budgetSeriesId;
   String title;
   double budget;
   double expense;
@@ -40,7 +43,8 @@ class Account extends BaseModel {
   @override
   void fromJson(Map<String, dynamic> json) {
     accountId = json[DBKey.ACCOUNT_ID];
-    title = json[DBKey.TITLE]?.toString()??'';
+    budgetSeriesId = json[DBKey.BUDGET_SERIES_ID] as String? ?? accountId;
+    title = json[DBKey.TITLE]?.toString() ?? '';
     budget = json[DBKey.BUDGET];
     expense = json[DBKey.EXPENSE];
     balance = json[DBKey.BALANCE];
@@ -52,10 +56,9 @@ class Account extends BaseModel {
     userId = json[DBKey.USER_ID];
 
     //set income
-    if (json[DBKey.INCOME] == null ||
-        json[DBKey.INCOME].toString().isEmpty) {
+    if (json[DBKey.INCOME] == null || json[DBKey.INCOME].toString().isEmpty) {
       income = 0.0;
-    }else{
+    } else {
       income = json[DBKey.INCOME];
     }
   }
@@ -64,6 +67,7 @@ class Account extends BaseModel {
   Map<String, dynamic> toJson() {
     final Map<String, dynamic> map = <String, dynamic>{};
     map[DBKey.ACCOUNT_ID] = accountId;
+    map[DBKey.BUDGET_SERIES_ID] = budgetSeriesId;
     map[DBKey.TITLE] = title;
     map[DBKey.BUDGET] = budget;
     map[DBKey.EXPENSE] = expense;

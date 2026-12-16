@@ -12,12 +12,45 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return OKToast(
       child: GetMaterialApp(
-        title: 'Flutter Demo',
+        title: 'My Budget',
         theme: ThemeData(
-          // This makes the visual density adapt to the platform that you run
-          // the app on. For desktop platforms, the controls will be smaller and
-          // closer together (more dense) than on mobile platforms.
+          colorScheme: ColorScheme.fromSeed(
+            seedColor: const Color(0xFF6552AC),
+            surface: const Color(0xFFFAF9FD),
+          ),
           visualDensity: VisualDensity.adaptivePlatformDensity,
+          inputDecorationTheme: const InputDecorationTheme(
+            filled: true,
+            fillColor: Colors.white,
+            contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.all(Radius.circular(12)),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.all(Radius.circular(12)),
+              borderSide: BorderSide(color: Color(0xFFD8D2E3)),
+            ),
+          ),
+          filledButtonTheme: FilledButtonThemeData(
+            style: FilledButton.styleFrom(
+              minimumSize: const Size(0, 48),
+              shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12)),
+            ),
+          ),
+          dialogTheme: const DialogThemeData(
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.all(Radius.circular(20)),
+            ),
+          ),
+          navigationRailTheme: const NavigationRailThemeData(
+            backgroundColor: Color(0xFFF0EDF8),
+            useIndicator: true,
+          ),
+          navigationBarTheme: const NavigationBarThemeData(
+            backgroundColor: Color(0xFFF0EDF8),
+            height: 64,
+          ),
         ),
         navigatorKey: Routes.rootNavigatorKey,
         initialRoute: Routes.SCREEN_INITIAL,

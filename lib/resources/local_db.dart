@@ -5,6 +5,7 @@ import 'package:sqflite/sqflite.dart';
 
 import '../constant/db_keys.dart';
 import 'db_migration.dart';
+import 'migrations_script.dart';
 
 class LocalDB {
   ///set singleton instance of this class
@@ -12,7 +13,7 @@ class LocalDB {
   ///
   factory LocalDB() => _instance;
 
- LocalDB._();
+  LocalDB._();
 
   static final LocalDB _instance = LocalDB._();
 
@@ -21,8 +22,9 @@ class LocalDB {
   ///Initialize DB
   ///return true if the database is first created
   ///otherwise false
-  Future<bool> initialize() async {
-    final String path = join(await getDatabasesPath(), 'budget.db');
+  Future<bool> initialize({String? databasePath}) async {
+    final String path =
+        databasePath ?? join(await getDatabasesPath(), 'budget.db');
     final bool isFirstCreated = !File(path).existsSync();
     print(path);
     db = await openDatabase(
@@ -30,23 +32,26 @@ class LocalDB {
       // `path` package is best practice to ensure the path is correctly
       // constructed for each platform.
       path,
-      onCreate: (Database db, int version) {
+      onCreate: (Database db, int version) async {
         // Run the CREATE TABLE statement on the database.
-        _createTableAccount(db);
-        _createTableUser(db);
-        _createTableMonthlySummary(db);
-        _createTableTransaction(db);
-        _createTableSettings(db);
-        _createTableCurrency(db);
+        await _createTableAccount(db);
+        await _createTableUser(db);
+        await _createTableMonthlySummary(db);
+        await _createTableTransaction(db);
+        await _createTableSettings(db);
+        await _createTableCurrency(db);
+        for (final String statement in recurringBillsSchema) {
+          await db.execute(statement);
+        }
       },
       onUpgrade: (Database db, int oldVersion, int newVersion) async {
-        upgrade(db, oldVersion, newVersion);
+        await upgrade(db, oldVersion, newVersion);
       },
       // Set the version. This executes the onCreate function and provides a
       // path to perform database upgrades and downgrades.
       // Refer to db_migration.dart for list of versions
       // Please use db_migration.dart for version declaration.
-      version: VERSION_3,
+      version: VERSION_4,
     );
 
     return isFirstCreated;
@@ -55,11 +60,12 @@ class LocalDB {
   ///Create table account
   ///
   ///
-  void _createTableAccount(Database db) {
-    db.execute(
+  Future<void> _createTableAccount(Database db) {
+    return db.execute(
       'CREATE TABLE ${DBKey.ACCOUNT}('
       'id INTEGER PRIMARY KEY AUTOINCREMENT,'
       '${DBKey.ACCOUNT_ID} TEXT NOT NULL UNIQUE,'
+      '${DBKey.BUDGET_SERIES_ID} TEXT, '
       '${DBKey.MONTHLY_SUMMARY_ID} TEXT,'
       '${DBKey.TITLE} STRING NOT NULL,'
       '${DBKey.BUDGET} REAL DEFAULT 0.0,'
@@ -77,8 +83,8 @@ class LocalDB {
   ///Create table user
   ///
   ///
-  void _createTableUser(Database db) {
-    db.execute(
+  Future<void> _createTableUser(Database db) {
+    return db.execute(
       'CREATE TABLE ${DBKey.USER}('
       'id INTEGER PRIMARY KEY AUTOINCREMENT,'
       '${DBKey.USER_ID} TEXT NOT NULL UNIQUE, '
@@ -93,8 +99,8 @@ class LocalDB {
   ///Create table ledger
   ///
   ///
-  void _createTableMonthlySummary(Database db) {
-    db.execute('CREATE TABLE ${DBKey.MONTHLY_SUMMARY} ('
+  Future<void> _createTableMonthlySummary(Database db) {
+    return db.execute('CREATE TABLE ${DBKey.MONTHLY_SUMMARY} ('
         'id INTEGER PRIMARY KEY AUTOINCREMENT,'
         '${DBKey.MONTHLY_SUMMARY_ID} TEXT NOT NULL UNIQUE,'
         '${DBKey.USER_ID} STRING NOT NULL,'
@@ -112,8 +118,8 @@ class LocalDB {
   ///Create table transaction
   ///
   ///
-  void _createTableTransaction(Database db) {
-    db.execute('CREATE TABLE ${DBKey.TRANSACTION} ('
+  Future<void> _createTableTransaction(Database db) {
+    return db.execute('CREATE TABLE ${DBKey.TRANSACTION} ('
         'id INTEGER PRIMARY KEY AUTOINCREMENT,'
         '${DBKey.TRANSACTION_ID} TEXT NOT NULL UNIQUE,'
         '${DBKey.USER_ID} STRING NOT NULL,'
@@ -129,8 +135,8 @@ class LocalDB {
   ///Create table currency
   ///
   ///
-  void _createTableCurrency(Database db) {
-    db.execute('CREATE TABLE ${DBKey.CURRENCY} ('
+  Future<void> _createTableCurrency(Database db) {
+    return db.execute('CREATE TABLE ${DBKey.CURRENCY} ('
         'id INTEGER PRIMARY KEY AUTOINCREMENT,'
         '${DBKey.CURRENCY_ID} TEXT NOT NULL UNIQUE,'
         '${DBKey.NAME} STRING,'
@@ -140,8 +146,8 @@ class LocalDB {
   ///Create table Settings
   ///
   ///
-  void _createTableSettings(Database db) {
-    db.execute('CREATE TABLE ${DBKey.SETTINGS} ('
+  Future<void> _createTableSettings(Database db) {
+    return db.execute('CREATE TABLE ${DBKey.SETTINGS} ('
         'id INTEGER PRIMARY KEY AUTOINCREMENT,'
         '${DBKey.SETTINGS_ID} TEXT NOT NULL UNIQUE,'
         '${DBKey.USER_ID} STRING NOT NULL,'

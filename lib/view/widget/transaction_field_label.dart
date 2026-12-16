@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import 'budget_field_label.dart';
+
 class TransactionFieldLabel extends StatelessWidget {
   const TransactionFieldLabel({Key? key, required this.label})
       : super(key: key);
@@ -7,14 +9,5 @@ class TransactionFieldLabel extends StatelessWidget {
   final String label;
 
   @override
-  Widget build(BuildContext context) {
-    return Text(
-      label,
-      style: const TextStyle(
-        fontSize: 16,
-        color: Colors.black87,
-        fontWeight: FontWeight.bold,
-      ),
-    );
-  }
+  Widget build(BuildContext context) => BudgetFieldLabel(label: label);
 }

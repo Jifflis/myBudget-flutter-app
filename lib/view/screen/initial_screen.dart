@@ -1,7 +1,6 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/widgets.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:get/get.dart';
 
 import '../../controller/initial_controller.dart';
@@ -17,9 +16,7 @@ class InitialScreen extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.center,
           mainAxisAlignment: MainAxisAlignment.center,
           children: <Widget>[
-            SvgPicture.asset(
-              'images/logo.svg',
-            ),
+            Image.asset('images/my-budget-logo.png', width: 80, height: 80),
             const SizedBox(
               height: 8,
             ),

@@ -23,7 +23,8 @@ import 'template_screen.dart';
 class ViewTransactionScreen extends TemplateScreen {
   @override
   Widget getLeading(BuildContext context) => IconButton(
-      icon: const Icon(Icons.arrow_back_ios_rounded),
+      tooltip: 'Back',
+      icon: const Icon(Icons.arrow_back_rounded),
       onPressed: () {
         final ViewTransactionController controller = Get.find();
         controller.resetFields();
@@ -54,7 +55,7 @@ class ViewTransactionScreen extends TemplateScreen {
   Widget _buildContent(
       ViewTransactionController controller, BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(40, 0.0, 40, 10),
+      padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
       child: SingleChildScrollView(
         child: GetBuilder<ViewTransactionController>(
           init: controller,
@@ -80,25 +81,25 @@ class ViewTransactionScreen extends TemplateScreen {
           const SizedBox(height: 24),
           const BudgetFieldLabel(label: 'Transaction Type', fontSize: 18),
           _buildSwitcherMenu(),
-          const SizedBox(height: 15),
+          const SizedBox(height: 12),
           const BudgetFieldLabel(label: 'Account name'),
-          const SizedBox(height: 15),
+          const SizedBox(height: 12),
           _buildAccountNameField(controller),
-          const SizedBox(height: 30),
+          const SizedBox(height: 24),
           const BudgetFieldLabel(label: 'Transaction Date'),
-          const SizedBox(height: 15),
+          const SizedBox(height: 12),
           _buildDateField(controller),
-          const SizedBox(height: 15),
+          const SizedBox(height: 12),
           const BudgetFieldLabel(label: 'Transaction amount'),
-          const SizedBox(height: 15),
+          const SizedBox(height: 12),
           _buildAmountField(controller),
-          const SizedBox(height: 15),
+          const SizedBox(height: 12),
           const BudgetFieldLabel(label: 'Remarks'),
-          const SizedBox(height: 15),
+          const SizedBox(height: 12),
           _buildRemarkField(controller),
-          const SizedBox(height: 30),
+          const SizedBox(height: 24),
           _buildButton(controller, context),
-          const SizedBox(height: 30),
+          const SizedBox(height: 24),
         ],
       ),
     );
@@ -165,7 +166,7 @@ class ViewTransactionScreen extends TemplateScreen {
                   controller.resetFields();
                 }
               }
-            : (){},
+            : () {},
         'Update');
   }
 
@@ -224,8 +225,9 @@ class ViewTransactionScreen extends TemplateScreen {
               showConfirmationDialog(
                   context: context,
                   message: message,
-                  yes: () {
-                    controller.deleteTransaction();
+                  yes: () async {
+                    await controller.deleteTransaction();
+                    if (!context.mounted) return;
                     controller.resetFields();
                     Navigator.pop(context);
                     Navigator.pop(context);
@@ -255,9 +257,7 @@ class ViewTransactionScreen extends TemplateScreen {
           )
         ],
         border: Border.all(
-            color: controller.isEnabled ?? true
-                ? Colors.purple
-                : Colors.grey),
+            color: controller.isEnabled ?? true ? Colors.purple : Colors.grey),
       ),
       child: BudgetDateSelectorButton(
           firstDate: DateTime(DateTime.now().year, DateTime.now().month, 1),

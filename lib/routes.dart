@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 
 import 'controller/view_budget_controller.dart';
 import 'model/account.dart';
+import 'provider/settings_provider.dart';
 import 'repository/acount_repository.dart';
 import 'repository/transaction_repository.dart';
 import 'view/screen/add_budget_screen.dart';
@@ -13,6 +14,7 @@ import 'view/screen/home_screen.dart';
 import 'view/screen/initial_screen.dart';
 import 'view/screen/introduction_screen.dart';
 import 'view/screen/main_screen.dart';
+import 'view/screen/recurring_bills_screen.dart';
 import 'view/screen/set_passcode_screen.dart';
 import 'view/screen/settings_screen.dart';
 import 'view/screen/sign_in_screen.dart';
@@ -31,6 +33,7 @@ class Routes {
   static const String SCREEN_INTRODUCTION = '/introduction_screen';
   static const String SCREEN_HOME = '/home_screen';
   static const String SCREEN_SETTINGS = '/settings_screen';
+  static const String SCREEN_RECURRING_BILLS = '/recurring_bills';
   static const String SCREEN_TRANSACTIONS = '/transaction_screen';
   static const String SCREEN_ADD_BUDGET = '/add_budget_screen';
   static const String SCREEN_VIEW_BUDGET = '/view_budget_screen';
@@ -48,6 +51,9 @@ class Routes {
       GlobalKey<NavigatorState>();
 
   static final GlobalKey<NavigatorState> homeNavigatorKey =
+      GlobalKey<NavigatorState>();
+
+  static final GlobalKey<NavigatorState> billsNavigatorKey =
       GlobalKey<NavigatorState>();
 
   static final GlobalKey<NavigatorState> settingsNavigatorKey =
@@ -105,6 +111,12 @@ class Routes {
         screen = SettingsScreen();
         break;
 
+      case SCREEN_RECURRING_BILLS:
+        final SettingsProvider provider = Get.find();
+        screen = RecurringBillsScreen(
+            currency: provider.settings.currency?.name ?? 'P');
+        break;
+
       case SCREEN_ADD_BUDGET:
         screen = AddBudgetScreen();
         break;
@@ -147,7 +159,7 @@ class Routes {
       return null;
     }
 
-    if(screen == null) return null;
+    if (screen == null) return null;
 
     return CupertinoPageRoute<Widget>(
       builder: (_) {
@@ -316,6 +328,10 @@ class SubNavigator extends StatelessWidget {
         key: navigatorKey,
         observers: <NavigatorObserver>[_navigatorObserver],
         initialRoute: initialRoute,
+        onGenerateInitialRoutes: (NavigatorState _, String routeName) =>
+            <Route<dynamic>>[
+          Routes.onGenerateRoute(RouteSettings(name: routeName))!,
+        ],
         onGenerateRoute: Routes.onGenerateRoute,
       ),
     );
@@ -350,23 +366,19 @@ class _SubNavigatorObserver extends NavigatorObserver {
     }
   }
 
-
   @override
   void didPop(Route route, Route? previousRoute) {
     _routeNameStack.remove(route.settings.name);
   }
-
 
   @override
   void didRemove(Route route, Route? previousRoute) {
     _routeNameStack.remove(route.settings.name);
   }
 
-
   @override
   void didReplace({Route? newRoute, Route? oldRoute}) {
     _routeNameStack.remove(oldRoute?.settings.name);
     _routeNameStack.add(newRoute?.settings.name ?? '');
   }
-
 }
