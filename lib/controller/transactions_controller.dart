@@ -1,12 +1,12 @@
 import 'dart:collection';
 
 import 'package:flutter/cupertino.dart';
-import 'package:meta/meta.dart';
 
 import '../constant/db_keys.dart';
 import '../enum/status.dart';
 import '../enum/transaction_type.dart';
 import '../enum/transaction_view_type.dart';
+import '../model/budget_cycle.dart';
 import '../model/transaction.dart';
 import '../repository/transaction_repository.dart';
 import '../util/date_util.dart';
@@ -106,10 +106,11 @@ class TransactionsController extends BaseController {
   Future<void> getTransactionList() async {
     status = Status.LOADING;
     transactions = await transactionRepository.getTransactions(
-          where: '${DBKey.TRANSACTION_DATE} between ? and ?',
-          whereArgs: _getWhereArgs(),
-        ) ??
-        <Transaction>[];
+      where:
+          "COALESCE(NULLIF(${DBKey.TRANSACTION_DATE}, ''), ${DBKey.UPDATED_AT}) >= ? "
+          "AND COALESCE(NULLIF(${DBKey.TRANSACTION_DATE}, ''), ${DBKey.UPDATED_AT}) < ?",
+      whereArgs: _getWhereArgs(),
+    );
     status = Status.COMPLETED;
   }
 
@@ -153,7 +154,7 @@ class TransactionsController extends BaseController {
     if (_transactionViewType == TransactionViewType.day) {
       currentDate = DateTime(dateNow.year, dateNow.month, dateNow.day);
     } else {
-      currentDate = DateTime(dateNow.year, dateNow.month, 01);
+      currentDate = budgetCycles.at(dateNow).start;
     }
 
     if (selectedDate.isBefore(currentDate)) {
@@ -197,10 +198,7 @@ class TransactionsController extends BaseController {
         selectedDate.day - 1,
       );
     } else {
-      selectedDate = DateTime(
-        selectedDate.year,
-        selectedDate.month - 1,
-      );
+      selectedDate = dayBefore(budgetCycles.at(selectedDate).start);
     }
   }
 
@@ -215,36 +213,24 @@ class TransactionsController extends BaseController {
         selectedDate.day + 1,
       );
     } else {
-      selectedDate = DateTime(
-        selectedDate.year,
-        selectedDate.month + 1,
-      );
+      selectedDate = budgetCycles.at(selectedDate).end;
     }
   }
 
   /// Generate where args according to [_selectedDate]
   /// and [_transactionViewType]
   ///
-  List<dynamic> _getWhereArgs() {
-    final List<String> whereArgs = <String>[];
-    if (_transactionViewType == TransactionViewType.day) {
-      whereArgs.add('${_selectedDate.year.toString()}'
-          '-${_selectedDate.month.toString().padLeft(2, '0')}'
-          '-${_selectedDate.day.toString().padLeft(2, '0')}'
-          ' 00:00:00');
-      whereArgs.add('${_selectedDate.year.toString()}'
-          '-${_selectedDate.month.toString().padLeft(2, '0')}'
-          '-${_selectedDate.day.toString().padLeft(2, '0')}'
-          ' 23:59:59');
-    } else {
-      whereArgs.add('${_selectedDate.year.toString()}'
-          '-${_selectedDate.month.toString().padLeft(2, '0')}'
-          '-01 00:00:00');
-      whereArgs.add('${_selectedDate.year.toString()}'
-          '-${_selectedDate.month.toString().padLeft(2, '0')}'
-          '-31 23:59:59');
-    }
-    return whereArgs;
+  List<String> _getWhereArgs() {
+    final bool day = _transactionViewType == TransactionViewType.day;
+    final BudgetPeriod period = budgetCycles.at(_selectedDate);
+    final DateTime end = day
+        ? DateTime(
+            _selectedDate.year, _selectedDate.month, _selectedDate.day + 1)
+        : period.end;
+    return <String>[
+      budgetDateKey(day ? _selectedDate : period.start),
+      budgetDateKey(end),
+    ];
   }
 
   /// Update specific transaction from list
@@ -275,7 +261,7 @@ class TransactionsController extends BaseController {
           '${_selectedDate.day.toString().padLeft(2, '0')}, '
           '${selectedDate.year}';
     } else {
-      return '${getFullMonth(_selectedDate.month)}  ${selectedDate.year}';
+      return budgetCycles.at(_selectedDate).label;
     }
   }
 

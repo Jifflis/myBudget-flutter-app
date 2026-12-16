@@ -132,13 +132,25 @@ class ViewTransactionScreen extends TemplateScreen {
                   return false;
                 }
 
-                if (await controller.updateTransaction()) {
+                final bool updated;
+                try {
+                  updated = await controller.updateTransaction();
+                } on MissingCycleBudget catch (error) {
+                  showToast(error.toString());
+                  return false;
+                } catch (_) {
+                  showToast('Could not update the transaction. Try again.');
+                  return false;
+                }
+                if (updated && context.mounted) {
                   const String message = 'Transaction has been updated!';
                   showSuccessDialog(
                       context: context,
                       close: () {
                         Navigator.pop(context);
-                        Routes.pop(navigator: Routes.transactionNavigator);
+                        if (context.mounted) {
+                          Navigator.of(context).pop();
+                        }
                       },
                       message: message);
                   controller.resetFields();

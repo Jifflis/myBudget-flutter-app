@@ -4,6 +4,7 @@ import 'package:path/path.dart';
 import 'package:sqflite/sqflite.dart';
 
 import '../constant/db_keys.dart';
+import '../repository/budget_cycle_repository.dart';
 import 'db_migration.dart';
 import 'migrations_script.dart';
 import 'recurring_installment_migration.dart';
@@ -45,6 +46,7 @@ class LocalDB {
           await db.execute(statement);
         }
         await migrateRecurringInstallments(db);
+        await db.execute(budgetCycleSchema);
         for (final String statement in migrationScript8) {
           await db.execute(statement);
         }
@@ -56,7 +58,7 @@ class LocalDB {
       // path to perform database upgrades and downgrades.
       // Refer to db_migration.dart for list of versions
       // Please use db_migration.dart for version declaration.
-      version: VERSION_8,
+      version: VERSION_9,
     );
 
     return isFirstCreated;

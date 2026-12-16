@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 
 import '../enum/status.dart';
 import '../environment.dart';
+import '../model/budget_cycle.dart';
 import '../model/monthly_summary.dart';
 import '../model/settings.dart';
 import '../model/user.dart';
@@ -14,6 +15,7 @@ import '../provider/settings_provider.dart';
 import '../provider/user_provider.dart';
 import '../repository/recurring_bill_repository.dart';
 import '../repository/acount_repository.dart';
+import '../repository/budget_cycle_repository.dart';
 import '../repository/monthly_repository.dart';
 import '../repository/settings_repository.dart';
 import '../repository/transaction_repository.dart';
@@ -21,7 +23,6 @@ import '../repository/user_repository.dart';
 import '../resources/local_db.dart';
 import '../routes.dart';
 import '../util/date_util.dart';
-import '../util/id_util.dart';
 import '../view/screen/introduction_screen.dart';
 import '../view/screen/main_screen.dart';
 import 'base_controller.dart';
@@ -77,10 +78,7 @@ class InitialController extends BaseController {
     await _initUser();
 
     //initialize monthly summary
-    await _initMonthlySummary();
-
-    //initialize account refresher
-    await initAccountRefresher(DateTime.now(), _settings);
+    await _refreshBudgetPeriods();
     await localRecurringBills().generateInstallments();
     unawaited(billReminders.refresh());
     unawaited(budgetAlertNotifications.refresh());
@@ -97,8 +95,7 @@ class InitialController extends BaseController {
     _isFirstLaunch = false;
     _settings = await _settingsRepository.getSettings();
     await _initUser();
-    await _initMonthlySummary();
-    await initAccountRefresher(DateTime.now(), _settings);
+    await _refreshBudgetPeriods();
     if (Get.isRegistered<SettingsProvider>()) {
       Get.find<SettingsProvider>().settings = _settings ?? Settings();
     }
@@ -162,18 +159,37 @@ class InitialController extends BaseController {
     }
   }
 
+  Future<void> _refreshBudgetPeriods() async {
+    await BudgetCycleRepository().reload();
+    await initAccountRefresher(DateTime.now(), _settings);
+    await _initMonthlySummary();
+  }
+
+  Future<bool> refreshOnResume() async {
+    initRepositories();
+    _settings = await _settingsRepository.getSettings();
+    final DateTime? previousRefresh = _settings?.refreshDate;
+    user = Get.find<UserProvider>().user;
+    await _refreshBudgetPeriods();
+    if (_settings != null && Get.isRegistered<SettingsProvider>()) {
+      Get.find<SettingsProvider>().settings = _settings!;
+    }
+    return previousRefresh != _settings?.refreshDate;
+  }
+
   /// Initialize monthly summary
   ///
   Future<void> _initMonthlySummary() async {
+    final BudgetPeriod period = budgetCycles.at(DateTime.now());
     final MonthlySummary? summary =
         await _monthlyRepository.currentMonthlySummary();
 
     if (summary == null) {
       await _monthlyRepository.upsert(
         MonthlySummary(
-          monthlySummaryId: monthlySummaryID(),
-          month: DateTime.now().month,
-          year: DateTime.now().year,
+          monthlySummaryId: period.id,
+          month: period.start.month,
+          year: period.start.year,
           userId: user.userId,
         ),
       );
@@ -186,15 +202,19 @@ class InitialController extends BaseController {
       return;
     }
 
-    DateTime date = settings.refreshDate ?? DateTime.now();
+    DateTime date =
+        dayBefore(budgetCycles.at(settings.refreshDate ?? currentDate).end);
 
     while (resetTime(currentDate).isAfter(date)) {
-      final DateTime newRefreshDate = getNextMonthLastDate(date);
+      final BudgetPeriod previous = budgetCycles.at(date);
+      final BudgetPeriod next =
+          budgetCycles.at(DateTime(date.year, date.month, date.day + 1));
+      final DateTime newRefreshDate = dayBefore(next.end);
 
       //update account table
       await _accountRepository.monthlyRefresh(
-        monthlySummaryID(date: settings.refreshDate),
-        monthlySummaryID(date: newRefreshDate),
+        previous.id,
+        next.id,
         user,
         _transactionRepository,
       );
@@ -202,14 +222,13 @@ class InitialController extends BaseController {
       //update monthly summary table
       await _monthlyRepository.upsert(
         MonthlySummary(
-          monthlySummaryId: monthlySummaryID(date: newRefreshDate),
-          month: newRefreshDate.month,
-          year: newRefreshDate.year,
+          monthlySummaryId: next.id,
+          month: next.start.month,
+          year: next.start.year,
           userId: user.userId,
         ),
       );
-      await _monthlyRepository
-          .updateMonthlySummary(monthlySummaryID(date: newRefreshDate));
+      await _monthlyRepository.updateMonthlySummary(next.id);
 
       //update settings refresh date
       settings.refreshDate = newRefreshDate;

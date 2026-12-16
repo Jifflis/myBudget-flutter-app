@@ -1,9 +1,9 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 
+import '../model/budget_cycle.dart';
 import '../model/account.dart';
 import '../repository/acount_repository.dart';
-import '../util/id_util.dart';
 import 'local_notifications.dart';
 import 'notification_preferences.dart';
 
@@ -57,7 +57,7 @@ class BudgetAlertNotificationService {
       }
 
       final DateTime now = DateTime.now();
-      final String period = monthlySummaryID(date: now);
+      final String period = budgetCycles.at(now).id;
       final List<String> stored =
           await _preferences.getStringList(_historyKey) ?? <String>[];
       final Set<String> delivered = stored.isNotEmpty && stored.first == period

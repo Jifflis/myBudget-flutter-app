@@ -21,6 +21,8 @@ Read local transactions by recorded date, using the same income and expense clas
 - Select January and check its comparison with December. Verify zero and income-only months and selecting a prior year.
 - Open an account's expenses and edit or delete a transaction. Verify that the report recalculates totals and account spending when returning.
 
+The report follows [custom budget cycle](custom-budget-cycles.md) dates when configured and labels transition periods.
+
 ## Verification
 
 All 27 Flutter unit and widget tests passed. A native macOS integration test opened Reports from Transactions, checked income and spending across two adjacent months, opened a budget expense, deleted it through transaction details, and verified the updated comparison. Mobile layouts and the calendar picker were not manually verified.

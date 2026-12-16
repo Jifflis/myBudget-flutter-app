@@ -7,10 +7,13 @@ import 'package:path_provider/path_provider.dart';
 import 'package:sqflite/sqflite.dart';
 
 import '../constant/db_keys.dart';
+import '../model/budget_cycle.dart';
+import '../repository/budget_cycle_repository.dart';
 import '../resources/local_db.dart';
 import '../resources/recurring_installment_migration.dart';
 
 const Map<String, String> _columns = <String, String>{
+  budgetCycleTable: 'effective_date start_day',
   DBKey.USER: 'id user_id name email created_at updated_at',
   DBKey.CURRENCY: 'id currency_id name symbol',
   DBKey.SETTINGS: 'id settings_id user_id first_install refresh_date '
@@ -41,6 +44,7 @@ const Set<String> _numbers = <String>{
 };
 
 const Set<String> _integers = <String>{
+  'start_day',
   'id',
   'month',
   'year',
@@ -77,7 +81,7 @@ class BudgetBackup {
   Uint8List encode() => Uint8List.fromList(utf8.encode(jsonEncode(
         <String, Object>{
           'format': 'my-budget-backup',
-          'version': 1,
+          'version': 2,
           'createdAt': createdAt.toIso8601String(),
           'tables': _rows,
         },
@@ -137,7 +141,8 @@ class BackupRepository {
         document['format'] != 'my-budget-backup') {
       throw const FormatException('This file is not a My Budget backup.');
     }
-    if (document['version'] != 1) {
+    final bool legacy = document['version'] == 1;
+    if (!legacy && document['version'] != 2) {
       throw const FormatException('This backup version is unsupported.');
     }
     final Object? timestamp = document['createdAt'];
@@ -146,14 +151,16 @@ class BackupRepository {
     final Object? tables = document['tables'];
     if (createdAt == null ||
         tables is! Map<String, dynamic> ||
-        tables.length != _columns.length) {
+        tables.length != _columns.length - (legacy ? 1 : 0)) {
       throw const FormatException('The backup is missing required data.');
     }
 
     final Map<String, List<Map<String, Object?>>> rows =
         <String, List<Map<String, Object?>>>{};
     for (final MapEntry<String, String> table in _columns.entries) {
-      final Object? values = tables[table.key];
+      final Object? values = legacy && table.key == budgetCycleTable
+          ? <dynamic>[]
+          : tables[table.key];
       final List<String> columns = table.value.split(' ');
       if (values is! List<dynamic>) {
         throw const FormatException('The backup is missing required records.');
@@ -172,6 +179,26 @@ class BackupRepository {
       throw const FormatException('The backup must contain one local profile.');
     }
     _validatePayments(rows);
+    final List<CycleChange> changes = <CycleChange>[];
+    final List<Map<String, Object?>> rules = rows[budgetCycleTable]!
+      ..sort((Map<String, Object?> a, Map<String, Object?> b) =>
+          (a['effective_date'] as String? ?? '')
+              .compareTo(b['effective_date'] as String? ?? ''));
+    for (final Map<String, Object?> rule in rules) {
+      final Object? raw = rule['effective_date'];
+      final DateTime? date = raw is String ? DateTime.tryParse(raw) : null;
+      final Object? day = rule['start_day'];
+      if (date == null ||
+          budgetDateKey(date) != raw ||
+          day is! int ||
+          day < 1 ||
+          day > 31 ||
+          BudgetCycleSchedule(changes).at(dayBefore(date)).end != date) {
+        throw const FormatException(
+            'The backup contains an invalid budget cycle.');
+      }
+      changes.add((effective: date, day: day));
+    }
     return BudgetBackup._(createdAt, rows);
   }
 
@@ -202,7 +229,8 @@ class BackupRepository {
         column == 'first_due' ||
         column == 'due_date' ||
         column == 'effective_due_date' ||
-        column == 'generation_month') {
+        column == 'generation_month' ||
+        column == 'effective_date') {
       if (value is String &&
           !(column == DBKey.TRANSACTION_DATE && value.isEmpty) &&
           DateTime.tryParse(value) == null) {

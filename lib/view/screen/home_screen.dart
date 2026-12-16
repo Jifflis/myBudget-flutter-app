@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
-import 'package:mybudget/util/id_util.dart';
 import 'package:oktoast/oktoast.dart';
 
+import '../../model/budget_cycle.dart';
 import '../../controller/home_controller.dart';
 import '../../controller/main_controller.dart';
 import '../../enum/status.dart';
@@ -11,7 +11,6 @@ import '../../model/monthly_summary.dart';
 import '../../model/bill_installment.dart';
 import '../../repository/recurring_bill_repository.dart';
 import '../../routes.dart';
-import '../../util/date_util.dart';
 import '../../util/number_util.dart';
 import '../../view/screen/template_screen.dart';
 import '../widget/budget_alert_indicator.dart';
@@ -45,21 +44,17 @@ class PageViewer extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return PageView(
+    final List<MonthlySummary> cycles = controller.monthlyBudgetList;
+    return PageView.builder(
       controller: controller.pageController,
-      scrollDirection: Axis.horizontal,
       reverse: true,
-      children: <Widget>[
-        ...controller.monthlyBudgetList
-            .map(
-              (MonthlySummary e) => HomePageTemplate(
-                monthlyBudgetModel: e,
-                index: controller.monthlyBudgetList.indexOf(e),
-                pageController: controller.pageController,
-              ),
-            )
-            .toList(),
-      ],
+      itemCount: cycles.length,
+      itemBuilder: (BuildContext context, int index) => HomePageTemplate(
+        monthlyBudgetModel: cycles[index],
+        index: index,
+        hasPreviousCycle: index + 1 < cycles.length,
+        pageController: controller.pageController,
+      ),
     );
   }
 }
@@ -71,6 +66,7 @@ class HomePageTemplate extends TemplateScreen {
   HomePageTemplate({
     required this.monthlyBudgetModel,
     required this.index,
+    required this.hasPreviousCycle,
     required this.pageController,
   });
 
@@ -79,10 +75,25 @@ class HomePageTemplate extends TemplateScreen {
 
   final MonthlySummary monthlyBudgetModel;
   final int index;
+  final bool hasPreviousCycle;
   final PageController pageController;
 
   @override
-  Widget get title => Text(_buildTitle(index, monthlyBudgetModel));
+  Widget get title => Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: <Widget>[
+          Text(_buildTitle(index, monthlyBudgetModel),
+              maxLines: 1, overflow: TextOverflow.ellipsis),
+          if (index == 0 ||
+              budgetCycles
+                  .fromId(monthlyBudgetModel.monthlySummaryId)
+                  .isTransition)
+            Text(budgetCycles.fromId(monthlyBudgetModel.monthlySummaryId).label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 12)),
+        ],
+      );
 
   @override
   Widget? get leading => index == 0 ? super.leading : null;
@@ -92,6 +103,30 @@ class HomePageTemplate extends TemplateScreen {
     final HomeController controller = Get.find();
     final String currency = controller.getCurrency();
     return _buildItems(currency, <Widget>[
+      if (hasPreviousCycle || index > 0)
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+          child: Row(
+            children: <Widget>[
+              Expanded(
+                child: TextButton.icon(
+                  icon: const Icon(Icons.chevron_left),
+                  label: const Text('Previous cycle'),
+                  onPressed:
+                      hasPreviousCycle ? () => _showCycle(index + 1) : null,
+                ),
+              ),
+              Expanded(
+                child: TextButton.icon(
+                  iconAlignment: IconAlignment.end,
+                  icon: const Icon(Icons.chevron_right),
+                  label: const Text('Next cycle'),
+                  onPressed: index > 0 ? () => _showCycle(index - 1) : null,
+                ),
+              ),
+            ],
+          ),
+        ),
       _buildHeader(context, currency),
       if (index == 0) _buildBillShortcut(),
       Padding(
@@ -122,22 +157,30 @@ class HomePageTemplate extends TemplateScreen {
     }
     return <Widget>[
       IconButton(
-        tooltip: 'Current month',
+        tooltip: 'Current cycle',
         icon: const Icon(Icons.calendar_today_outlined),
-        onPressed: () => pageController.animateToPage(
-          0,
-          duration: const Duration(milliseconds: 200),
-          curve: Curves.easeOut,
-        ),
+        onPressed: () => _showCycle(0),
       ),
     ];
+  }
+
+  void _showCycle(int page) {
+    pageController.animateToPage(
+      page,
+      duration: const Duration(milliseconds: 200),
+      curve: Curves.easeOut,
+    );
   }
 
   /// get appbar title
   ///
   ///
   String _buildTitle(int index, MonthlySummary model) {
-    return index == 0 ? 'My Budget' : '${getMonth(model.month)} ${model.year}';
+    if (index == 0) {
+      return 'My Budget';
+    }
+    final BudgetPeriod period = budgetCycles.fromId(model.monthlySummaryId);
+    return period.isTransition ? 'Transition period' : period.label;
   }
 
   ///  divider with drop down shadow
@@ -261,7 +304,8 @@ class HomePageTemplate extends TemplateScreen {
         final int index = position - header.length;
         return InkWell(
           onTap: () {
-            if (monthlyBudgetModel.monthlySummaryId != monthlySummaryID()) {
+            if (monthlyBudgetModel.monthlySummaryId !=
+                budgetCycles.at(DateTime.now()).id) {
               showToast('You must be in current month to do this action!');
               return;
             }

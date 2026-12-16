@@ -1,4 +1,5 @@
 import '../enum/transaction_type.dart';
+import 'budget_cycle.dart';
 import 'transaction.dart';
 
 class SpendingAccount {
@@ -10,10 +11,11 @@ class SpendingAccount {
 }
 
 class MonthlySpendingReport {
-  MonthlySpendingReport(DateTime month, List<Transaction> transactions) {
-    final DateTime start = DateTime(month.year, month.month);
-    final DateTime prior = DateTime(month.year, month.month - 1);
-    final DateTime end = DateTime(month.year, month.month + 1);
+  MonthlySpendingReport(BudgetPeriod period, BudgetPeriod previous,
+      List<Transaction> transactions) {
+    final DateTime start = period.start;
+    final DateTime prior = previous.start;
+    final DateTime end = period.end;
     final Map<String, SpendingAccount> byAccount = <String, SpendingAccount>{};
 
     for (final Transaction entry in transactions) {

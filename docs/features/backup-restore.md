@@ -22,6 +22,8 @@ Include the local profile, monthly budget history, transactions, currency and pr
 - Verify malformed, unsupported, and inconsistent files cannot replace existing data. Verify failure to write the recovery copy blocks replacement.
 - Restore the recovery copy and confirm the previous dataset is available again.
 
+Format version 2 includes [custom cycle history](custom-budget-cycles.md). Version 1 backups restore the default calendar-month schedule.
+
 ## Verification
 
 All 27 Flutter tests passed. The macOS integration test verified a round trip into a fresh database with an initialized local profile, password exclusion and device credential preservation, recurrence links, invalid and unsupported input, recovery write failure, and restoring the recovery copy. Native picker interactions and mobile builds were not verified.

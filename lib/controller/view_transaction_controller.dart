@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../controller/base_controller.dart';
 import '../enum/transaction_type.dart';
 import '../model/account.dart';
+import '../model/budget_cycle.dart';
 import '../model/transaction.dart';
 import '../notification/bill_reminder_service.dart';
 import '../notification/budget_alert_notification_service.dart';
@@ -100,6 +101,25 @@ class ViewTransactionController extends BaseController {
         !amount.isFinite ||
         amount <= 0) {
       return false;
+    }
+
+    if (budgetCycles.changeAt(DateTime.now()) != null &&
+        budgetCycles.at(selectedDate).id !=
+            budgetCycles.at(_transaction.date ?? DateTime.now()).id) {
+      final Transaction edited = Transaction(
+        transactionID: _transaction.transactionID,
+        userID: _transaction.userID,
+        accountID: account.accountId,
+        remarks: remarksController.text,
+        amount: amount,
+        transactionType: _transactionType.valueString,
+        date: selectedDate,
+        createdAt: _transaction.createdAt,
+        updatedAT: DateTime.now(),
+      );
+      await transactionRepository.moveEntry(edited, account);
+      await budgetAlertNotifications.refresh();
+      return true;
     }
 
     final double difference = amount - _transaction.amount;

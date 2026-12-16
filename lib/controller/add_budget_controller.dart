@@ -1,5 +1,6 @@
 import 'package:flutter/cupertino.dart';
 
+import '../model/budget_cycle.dart';
 import '../exception/failure.dart';
 import '../model/account.dart';
 import '../repository/acount_repository.dart';
@@ -39,7 +40,7 @@ class AddBudgetController extends BaseController {
   ///
   Account getAccount() {
     return Account(
-        summaryId: monthlySummaryID(),
+        summaryId: budgetCycles.at(DateTime.now()).id,
         accountId: randomID(),
         title: accountController.text,
         budget: double.parse(amountController.text),

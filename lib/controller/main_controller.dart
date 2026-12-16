@@ -18,6 +18,7 @@ import '../view/dialog/budget_dialog.dart';
 import 'base_controller.dart';
 import 'error_date_dialog_controller.dart';
 import 'home_controller.dart';
+import 'initial_controller.dart';
 
 enum MainTab { home, transactions, bills, settings }
 
@@ -35,16 +36,31 @@ class MainController extends BaseController with WidgetsBindingObserver {
   StreamController<int> onTabPageChange = StreamController<int>.broadcast();
   SettingsRepository settingsRepository;
 
+  bool _refreshing = false;
+
   @override
   Future<void> didChangeAppLifecycleState(final AppLifecycleState state) async {
     checkTime();
 
-    if (state == AppLifecycleState.resumed) {
-      await localRecurringBills().generateInstallments();
-      unawaited(billReminders.refresh());
-      unawaited(budgetAlertNotifications.refresh());
-      if (Get.isRegistered<HomeController>()) {
-        await Get.find<HomeController>().updateCurrentMonthlyBudgetList();
+    if (state == AppLifecycleState.resumed && !_refreshing) {
+      _refreshing = true;
+      try {
+        final bool rolledOver = await InitialController().refreshOnResume();
+        await localRecurringBills().generateInstallments();
+        unawaited(billReminders.refresh());
+        unawaited(budgetAlertNotifications.refresh());
+        if (Get.isRegistered<HomeController>()) {
+          final HomeController home = Get.find<HomeController>();
+          if (rolledOver) {
+            await home.reloadMonthlySummaries();
+          } else {
+            await home.updateCurrentMonthlyBudgetList();
+          }
+        }
+      } catch (_) {
+        debugPrint('Could not refresh budget periods.');
+      } finally {
+        _refreshing = false;
       }
     }
 
