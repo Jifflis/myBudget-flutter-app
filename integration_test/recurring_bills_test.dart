@@ -40,6 +40,18 @@ void main() {
           ${DBKey.AUTO_DEDUCT} INTEGER
         )
         ''');
+      await db
+          .execute('CREATE TABLE ${DBKey.SETTINGS} (id INTEGER PRIMARY KEY)');
+      await db.execute('''
+        CREATE TABLE ${DBKey.TRANSACTION} (
+          ${DBKey.TRANSACTION_ID} TEXT PRIMARY KEY,
+          ${DBKey.ACCOUNT_ID} TEXT,
+          ${DBKey.TRANSACTION_TYPE} TEXT,
+          ${DBKey.AMOUNT} REAL,
+          ${DBKey.TRANSACTION_DATE} TEXT,
+          ${DBKey.UPDATED_AT} TEXT
+        )
+        ''');
       await db.insert(DBKey.ACCOUNT, <String, Object>{
         DBKey.ACCOUNT_ID: 'existing',
         DBKey.MONTHLY_SUMMARY_ID: monthlySummaryID(),
@@ -149,11 +161,16 @@ void main() {
     await tester.tap(find.text('Paid'));
     await tester.pumpAndSettle();
     expect(find.text('Rent'), findsOneWidget);
+    await tester.ensureVisible(find.text('Schedules'));
+    await tester.tap(find.text('Schedules'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Pause'));
     await tester.pumpAndSettle();
     expect((await bills.list()).single.paused, isTrue);
-    expect(find.text('Rent'), findsNothing);
-    expect(find.text('No bills paid for this month.'), findsOneWidget);
+    await tester.tap(find.text('Paid'));
+    await tester.pumpAndSettle();
+    expect(find.text('Rent'), findsOneWidget);
+    await tester.ensureVisible(find.text('Paused'));
     await tester.tap(find.text('Paused'));
     await tester.pumpAndSettle();
     expect(find.text('Rent'), findsOneWidget);
@@ -231,7 +248,8 @@ void main() {
     await tester.tap(find.text('Upcoming'));
     await tester.pumpAndSettle();
     expect(find.text('Rent'), findsNothing);
-    expect(find.text('Internet'), findsNothing);
+    expect(
+        find.text('Internet'), today.day == 1 ? findsOneWidget : findsNothing);
     await tester.tap(find.text('Paid'));
     await tester.pumpAndSettle();
     expect(find.text('Rent'), findsOneWidget);

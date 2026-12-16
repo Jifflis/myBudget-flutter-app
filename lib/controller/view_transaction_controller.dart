@@ -4,6 +4,7 @@ import '../controller/base_controller.dart';
 import '../enum/transaction_type.dart';
 import '../model/account.dart';
 import '../model/transaction.dart';
+import '../notification/bill_reminder_service.dart';
 import '../repository/acount_repository.dart';
 import '../repository/transaction_repository.dart';
 import '../util/number_util.dart';
@@ -92,7 +93,11 @@ class ViewTransactionController extends BaseController {
   Future<bool> updateTransaction() async {
     final Account? account = _transaction.account;
     final double? amount = double.tryParse(amountController.text);
-    if (account == null || amount == null || !amount.isFinite || amount <= 0) {
+    if (_transaction.isBillPayment ||
+        account == null ||
+        amount == null ||
+        !amount.isFinite ||
+        amount <= 0) {
       return false;
     }
 
@@ -154,7 +159,7 @@ class ViewTransactionController extends BaseController {
   Future<void> deleteTransaction() async {
     final Account? account = _transaction.account;
 
-    if (account != null) {
+    if (account != null && !_transaction.isBillPayment) {
       if (_transaction.transactionType == TransactionType.income.valueString) {
         account.income -= _transaction.amount;
       } else {
@@ -164,6 +169,9 @@ class ViewTransactionController extends BaseController {
       await accountRepository.upsert(account);
     }
     await transactionRepository.delete(_transaction.transactionID);
+    if (_transaction.isBillPayment) {
+      await billReminders.refresh();
+    }
   }
 
   /// Text form field validator

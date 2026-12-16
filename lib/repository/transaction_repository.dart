@@ -1,6 +1,10 @@
+import 'package:sqflite/sqflite.dart' as sqlite;
+
 import 'package:mybudget/constant/general.dart';
 
 import '../constant/db_keys.dart';
+import '../enum/transaction_type.dart';
+import '../model/account.dart';
 import '../model/filter.dart';
 import '../model/transaction.dart';
 import '../resources/local_provider.dart';
@@ -38,6 +42,50 @@ class TransactionRepository {
 
   Future<void> upsert(Transaction transaction) async {
     await _localProvider.upsert<Transaction>(transaction);
+  }
+
+  Future<void> recordEntry(
+      Transaction entry, Account account, String? settingsId) {
+    return _localProvider.db.transaction((sqlite.Transaction database) async {
+      final List<Map<String, Object?>> rows = await database.query(
+        DBKey.ACCOUNT,
+        columns: <String>[DBKey.BUDGET, DBKey.EXPENSE, DBKey.INCOME],
+        where: '${DBKey.ACCOUNT_ID} = ?',
+        whereArgs: <String>[account.accountId],
+        limit: 1,
+      );
+      if (rows.isEmpty) {
+        throw StateError('The budget account no longer exists.');
+      }
+      final Map<String, Object?> current = rows.single;
+      final bool isExpense =
+          entry.transactionType == TransactionType.expense.valueString;
+      final double expense = (current[DBKey.EXPENSE] as num?)?.toDouble() ?? 0;
+      final double income = (current[DBKey.INCOME] as num?)?.toDouble() ?? 0;
+      final double budget = (current[DBKey.BUDGET] as num?)?.toDouble() ?? 0;
+      await database.insert(DBKey.TRANSACTION, entry.toJson());
+      await database.update(
+        DBKey.ACCOUNT,
+        <String, Object>{
+          if (isExpense) DBKey.EXPENSE: expense + entry.amount,
+          if (isExpense) DBKey.BALANCE: budget - expense - entry.amount,
+          if (!isExpense) DBKey.INCOME: income + entry.amount,
+          DBKey.UPDATED_AT: DateTime.now().toString(),
+        },
+        where: '${DBKey.ACCOUNT_ID} = ?',
+        whereArgs: <String>[account.accountId],
+      );
+      if (settingsId != null) {
+        await database.update(
+          DBKey.SETTINGS,
+          <String, Object>{
+            DBKey.LAST_TRANSACTION_BUDGET: account.budgetSeriesId
+          },
+          where: '${DBKey.SETTINGS_ID} = ?',
+          whereArgs: <String>[settingsId],
+        );
+      }
+    });
   }
 
   Future<Transaction?> getTransaction(String transactionID) async {

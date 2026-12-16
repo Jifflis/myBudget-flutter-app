@@ -69,3 +69,7 @@ final List<String> migrationScript4 = <String>[
   'UPDATE ${DBKey.ACCOUNT} SET ${DBKey.BUDGET_SERIES_ID} = ${DBKey.ACCOUNT_ID}',
   ...recurringBillsSchema,
 ];
+
+const List<String> migrationScript5 = <String>[
+  'ALTER TABLE ${DBKey.SETTINGS} ADD ${DBKey.LAST_TRANSACTION_BUDGET} TEXT',
+];

@@ -1,0 +1,266 @@
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:integration_test/integration_test.dart';
+import 'package:mybudget/constant/db_keys.dart';
+import 'package:mybudget/model/account.dart';
+import 'package:mybudget/model/bill_installment.dart';
+import 'package:mybudget/model/recurring_bill.dart';
+import 'package:mybudget/model/transaction.dart' as model;
+import 'package:mybudget/repository/acount_repository.dart';
+import 'package:mybudget/repository/recurring_bill_repository.dart';
+import 'package:mybudget/repository/transaction_repository.dart';
+import 'package:mybudget/resources/local_db.dart';
+import 'package:mybudget/resources/migrations_script.dart';
+import 'package:mybudget/resources/recurring_installment_migration.dart';
+import 'package:mybudget/util/id_util.dart';
+import 'package:sqflite/sqflite.dart';
+
+void main() {
+  IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets(
+      'migrate linked history and the known obligation without inferring gaps',
+      (WidgetTester tester) async {
+    final Directory directory =
+        await Directory.systemTemp.createTemp('legacy_installments');
+    final String path = '${directory.path}/budget.db';
+    final Database legacy = await openDatabase(path, version: 5,
+        onCreate: (Database db, int version) async {
+      await db.execute('''
+        CREATE TABLE ${DBKey.ACCOUNT} (
+          ${DBKey.ACCOUNT_ID} TEXT PRIMARY KEY,
+          ${DBKey.TITLE} TEXT,
+          ${DBKey.MONTHLY_SUMMARY_ID} TEXT,
+          ${DBKey.AUTO_DEDUCT} INTEGER,
+          ${DBKey.EXPENSE} REAL,
+          ${DBKey.BUDGET} REAL,
+          ${DBKey.BALANCE} REAL,
+          ${DBKey.UPDATED_AT} TEXT
+        )
+        ''');
+      await db.execute('''
+        CREATE TABLE ${DBKey.TRANSACTION} (
+          ${DBKey.TRANSACTION_ID} TEXT PRIMARY KEY,
+          ${DBKey.ACCOUNT_ID} TEXT,
+          ${DBKey.TRANSACTION_TYPE} TEXT,
+          ${DBKey.AMOUNT} REAL,
+          ${DBKey.TRANSACTION_DATE} TEXT,
+          ${DBKey.UPDATED_AT} TEXT
+        )
+        ''');
+      for (final String statement in migrationScript4) {
+        await db.execute(statement);
+      }
+      await db.insert(DBKey.ACCOUNT, <String, Object>{
+        DBKey.ACCOUNT_ID: 'historical-housing',
+        DBKey.BUDGET_SERIES_ID: 'housing',
+        DBKey.TITLE: 'Housing',
+        DBKey.MONTHLY_SUMMARY_ID: '3-2024',
+        DBKey.AUTO_DEDUCT: 0,
+        DBKey.BUDGET: 300,
+        DBKey.EXPENSE: 110,
+        DBKey.BALANCE: 190,
+      });
+      await db.insert('recurring_bills', <String, Object>{
+        'bill_id': 'legacy-rent',
+        'budget_series_id': 'housing',
+        'name': 'Rent',
+        'amount': 100,
+        'first_due': '2024-01-31',
+        'paused': 1,
+      });
+      await db.insert('recurring_bills', <String, Object>{
+        'bill_id': 'legacy-active',
+        'budget_series_id': 'housing',
+        'name': 'Active bill',
+        'amount': 25,
+        'first_due': '2024-01-15',
+        'paused': 0,
+      });
+      await db.insert(DBKey.TRANSACTION, <String, Object>{
+        DBKey.TRANSACTION_ID: 'known',
+        DBKey.ACCOUNT_ID: 'historical-housing',
+        DBKey.TRANSACTION_TYPE: 'expense',
+        DBKey.AMOUNT: 110,
+        DBKey.TRANSACTION_DATE: '2024-03-31 12:00:00',
+      });
+      for (final (String month, String id) in <(String, String)>[
+        ('2024-01', 'missing'),
+        ('2024-03', 'known'),
+      ]) {
+        await db.insert('recurring_bill_payments', <String, Object>{
+          'bill_id': 'legacy-rent',
+          'due_month': month,
+          'transaction_id': id,
+          'account_id': 'historical-housing',
+        });
+      }
+    });
+    await legacy.close();
+
+    final LocalDB local = LocalDB();
+    await local.initialize(databasePath: path);
+    addTearDown(() async {
+      await local.db.close();
+      await directory.delete(recursive: true);
+    });
+    final List<BillInstallment> all =
+        await localRecurringBills().installments();
+    final List<BillInstallment> items = all
+        .where((BillInstallment item) => item.bill.id == 'legacy-rent')
+        .toList();
+    final DateTime now = DateTime.now();
+    expect(
+      all
+          .where((BillInstallment item) => item.bill.id == 'legacy-active')
+          .map((BillInstallment item) => item.dueDate),
+      <DateTime>[DateTime(2024, 1, 15), DateTime(now.year, now.month, 15)],
+    );
+    expect(items.map((BillInstallment item) => item.dueDate), <DateTime>[
+      DateTime(2024, 1, 31),
+      DateTime(2024, 3, 31),
+      DateTime(2024, 4, 30),
+    ]);
+    expect(items.map((BillInstallment item) => item.paid),
+        <bool>[true, true, false]);
+    expect(items.first.paymentDate, isNull);
+    expect(items[1].paidAmount, 110);
+    expect((await local.db.query(DBKey.ACCOUNT)).single[DBKey.BALANCE], 190);
+    expect(await local.db.query(DBKey.TRANSACTION), hasLength(1));
+    await local.db.close();
+    await local.initialize(databasePath: path);
+    expect(await localRecurringBills().installments(), hasLength(5));
+  });
+
+  testWidgets(
+      'catch up installments, pay ahead, edit amounts, pause and reverse',
+      (WidgetTester tester) async {
+    final Directory directory =
+        await Directory.systemTemp.createTemp('installments');
+    final LocalDB local = LocalDB();
+    await local.initialize(databasePath: '${directory.path}/budget.db');
+    addTearDown(() async {
+      await local.db.close();
+      await directory.delete(recursive: true);
+    });
+
+    final DateTime today = DateTime.now();
+    DateTime due(int offset) => DateTime(today.year, today.month + offset, 1);
+    final AccountRepository accounts = AccountRepository();
+    final RecurringBillRepository bills = localRecurringBills();
+    final TransactionRepository transactions = TransactionRepository();
+
+    Account budget(DateTime date) => Account(
+          accountId: 'rent-${monthlySummaryID(date: date)}',
+          budgetSeriesId: 'housing',
+          title: 'Housing',
+          summaryId: monthlySummaryID(date: date),
+          userId: 'local',
+          budget: 1000,
+          balance: 1000,
+        );
+    final Account current = budget(today);
+    await accounts.upsert(current);
+    await accounts.upsert(budget(due(3)));
+
+    final RecurringBill bill = RecurringBill(
+      id: 'rent',
+      budgetSeriesId: current.budgetSeriesId,
+      name: 'Rent',
+      amount: 100,
+      firstDue: due(-2),
+    );
+    await bills.save(bill);
+    await bills.generateInstallments();
+    List<BillInstallment> items = await bills.installments();
+    expect(items.map((BillInstallment item) => item.dueDate), <DateTime>[
+      due(-2),
+      due(-1),
+      due(0),
+    ]);
+
+    Future<List<DateTime>> reminderDates() => bills.unpaidReminderDates(
+          today: today,
+          through: DateTime(today.year, today.month + 4),
+        );
+
+    final List<DateTime> projected = await reminderDates();
+    expect(projected, containsAll(<DateTime>[due(0), due(1), due(2)]));
+    expect(await bills.installments(), hasLength(3));
+    final BillInstallment advance = await bills.advanceDraft(bill, due(1));
+    expect(await bills.installments(), hasLength(3));
+    expect(
+        await bills.recordPayment(
+          billId: bill.id,
+          due: advance.dueDate,
+          amount: 90,
+          paymentDate: today,
+        ),
+        isTrue);
+    expect(
+        await bills.recordPayment(
+          billId: bill.id,
+          due: advance.dueDate,
+          amount: 90,
+          paymentDate: today,
+        ),
+        isFalse);
+    items = await bills.installments();
+    expect(items.where((BillInstallment item) => item.paid).single.dueDate,
+        due(1));
+    expect(await reminderDates(), isNot(contains(due(1))));
+    expect(items.first.paid, isFalse);
+    expect((await accounts.getAccount(current.accountId))!.balance, 910);
+    final model.Transaction payment =
+        (await transactions.getTransactions()).single;
+    expect(payment.isBillPayment, isTrue);
+    expect(payment.accountID, current.accountId);
+    expect(monthlySummaryID(date: payment.date), monthlySummaryID(date: today));
+
+    await bills.editAmount(items.first, 105, future: false);
+    expect((await bills.installments())[1].amount, 100);
+    await bills.editAmount(items[2], 120, future: true);
+    items = await bills.installments();
+    expect(items.map((BillInstallment item) => item.amount),
+        <double>[105, 100, 120, 100]);
+
+    await bills.pause(bill.id);
+    expect(await reminderDates(), contains(due(-1)));
+    expect(await reminderDates(), isNot(contains(due(2))));
+    expect(await bills.installments(through: due(2)), hasLength(4));
+    await bills.resume(bill.id, at: due(3));
+    items = await bills.installments(through: due(3));
+    expect(items.map((BillInstallment item) => item.dueDate), <DateTime>[
+      due(-2),
+      due(-1),
+      due(0),
+      due(1),
+      due(3),
+    ]);
+    expect(items.last.amount, 120);
+
+    await transactions.delete(payment.transactionID);
+    await transactions.delete(payment.transactionID);
+    expect(await reminderDates(), contains(due(1)));
+    expect((await accounts.getAccount(current.accountId))!.balance, 1000);
+    items = await bills.installments();
+    expect(
+        items
+            .singleWhere((BillInstallment item) => item.dueDate == due(1))
+            .paid,
+        isFalse);
+    final List<Map<String, Object?>> history =
+        await local.db.query(installmentPaymentsTable);
+    expect(history.single['reversed_at'], isNotNull);
+    expect(
+        await bills.recordPayment(
+          billId: bill.id,
+          due: due(1),
+          amount: 95,
+          paymentDate: today,
+        ),
+        isTrue);
+    expect((await accounts.getAccount(current.accountId))!.balance, 905);
+  });
+}

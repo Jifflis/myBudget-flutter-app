@@ -11,7 +11,7 @@ class AddTransactionDropdown<T> extends StatelessWidget {
 
   final Function(T) onChange;
   final List<T> list;
-  final T selected;
+  final T? selected;
   @override
   Widget build(BuildContext context) {
     return Container(
@@ -26,6 +26,7 @@ class AddTransactionDropdown<T> extends StatelessWidget {
         child: DropdownButton<T>(
           isExpanded: true,
           value: selected,
+          hint: const Text('Choose a budget account'),
           onChanged: (val) {
             if (val == null) return;
             onChange.call(val);

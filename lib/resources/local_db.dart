@@ -6,6 +6,7 @@ import 'package:sqflite/sqflite.dart';
 import '../constant/db_keys.dart';
 import 'db_migration.dart';
 import 'migrations_script.dart';
+import 'recurring_installment_migration.dart';
 
 class LocalDB {
   ///set singleton instance of this class
@@ -43,6 +44,7 @@ class LocalDB {
         for (final String statement in recurringBillsSchema) {
           await db.execute(statement);
         }
+        await migrateRecurringInstallments(db);
       },
       onUpgrade: (Database db, int oldVersion, int newVersion) async {
         await upgrade(db, oldVersion, newVersion);
@@ -51,7 +53,7 @@ class LocalDB {
       // path to perform database upgrades and downgrades.
       // Refer to db_migration.dart for list of versions
       // Please use db_migration.dart for version declaration.
-      version: VERSION_4,
+      version: VERSION_6,
     );
 
     return isFirstCreated;
@@ -154,6 +156,7 @@ class LocalDB {
         '${DBKey.FIRST_INSTALL} NUMERIC,'
         '${DBKey.REFRESH_DATE} STRING,'
         '${DBKey.CURRENCY_ID} STRING,'
+        '${DBKey.LAST_TRANSACTION_BUDGET} TEXT,'
         '${DBKey.CREATED_AT} STRING,'
         '${DBKey.UPDATED_AT} STRING)');
   }

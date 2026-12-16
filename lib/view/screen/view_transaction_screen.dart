@@ -4,6 +4,8 @@ import 'package:get/get.dart';
 import 'package:mybudget/constant/general.dart';
 import 'package:oktoast/oktoast.dart';
 
+import '../../controller/home_controller.dart';
+import '../../controller/transactions_controller.dart';
 import '../../controller/view_transaction_controller.dart';
 import '../../enum/transaction_type.dart';
 import '../../model/transaction.dart';
@@ -21,47 +23,33 @@ import '../widget/radio_label.dart';
 import 'template_screen.dart';
 
 class ViewTransactionScreen extends TemplateScreen {
+  ViewTransactionScreen({required this.transaction});
+
+  final Transaction transaction;
+
+  late final ViewTransactionController _controller = ViewTransactionController(
+    transactionRepository: TransactionRepository(),
+    accountRepository: AccountRepository(),
+  )..getParams(transaction);
+
   @override
-  Widget getLeading(BuildContext context) => IconButton(
-      tooltip: 'Back',
-      icon: const Icon(Icons.arrow_back_rounded),
-      onPressed: () {
-        final ViewTransactionController controller = Get.find();
-        controller.resetFields();
-        Navigator.pop(context);
-      });
+  Widget getLeading(BuildContext context) => const BackButton();
 
   @override
   Widget get title => const Text('View Transaction');
 
   @override
   Widget buildBody(BuildContext context) {
-    final Transaction transaction =
-        ModalRoute.of(context)!.settings.arguments as Transaction;
-
-    final ViewTransactionController controller =
-        Get.put(ViewTransactionController(
-      transactionRepository: TransactionRepository(),
-      accountRepository: AccountRepository(),
-    ));
-
-    controller.getParams(transaction);
-
-    return _buildContent(controller, context);
-  }
-
-  /// Build content
-  ///
-  Widget _buildContent(
-      ViewTransactionController controller, BuildContext context) {
     return Padding(
       padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
       child: SingleChildScrollView(
         child: GetBuilder<ViewTransactionController>(
-          init: controller,
-          builder: (_) {
-            return _buildForm(controller, context);
-          },
+          global: false,
+          autoRemove: false,
+          init: _controller,
+          dispose: (_) => _controller.onDelete(),
+          builder: (ViewTransactionController controller) =>
+              _buildForm(controller, context),
         ),
       ),
     );
@@ -78,9 +66,15 @@ class ViewTransactionScreen extends TemplateScreen {
         children: <Widget>[
           const SizedBox(height: 28),
           _buildMenuButton(controller, context),
+          if (controller.transaction.isBillPayment)
+            const Padding(
+              padding: EdgeInsets.only(top: 8),
+              child: Text(
+                  'To correct this payment, delete it and record it again in Bills.'),
+            ),
           const SizedBox(height: 24),
           const BudgetFieldLabel(label: 'Transaction Type', fontSize: 18),
-          _buildSwitcherMenu(),
+          _buildSwitcherMenu(controller),
           const SizedBox(height: 12),
           const BudgetFieldLabel(label: 'Account name'),
           const SizedBox(height: 12),
@@ -107,35 +101,19 @@ class ViewTransactionScreen extends TemplateScreen {
 
   /// Build transaction type section
   ///
-  Widget _buildSwitcherMenu() => GetBuilder<ViewTransactionController>(
-        builder: (ViewTransactionController controller) => Container(
-          margin: const EdgeInsets.only(right: 12),
-          child: Row(
-            children: <Widget>[
-              RadioLabel<TransactionType>(
-                label: 'Expense',
-                alignTop: 2,
-                value: TransactionType.expense,
-                groupValue: controller.transactionType,
-                onChange: (TransactionType value) {
-                  controller.transactionType = TransactionType.expense;
-                },
-              ),
-              const SizedBox(
-                width: 12,
-              ),
-              RadioLabel<TransactionType>(
-                label: 'Income',
-                alignTop: 2,
-                value: TransactionType.income,
-                groupValue: controller.transactionType,
-                onChange: (TransactionType value) {
-                  controller.transactionType = TransactionType.income;
-                },
-              ),
-            ],
-          ),
-        ),
+  Widget _buildSwitcherMenu(ViewTransactionController controller) => Wrap(
+        spacing: 12,
+        children: <Widget>[
+          for (final TransactionType type in TransactionType.values)
+            RadioLabel<TransactionType>(
+              label: type == TransactionType.expense ? 'Expense' : 'Income',
+              alignTop: 2,
+              value: type,
+              groupValue: controller.transactionType,
+              onChange: (TransactionType value) =>
+                  controller.transactionType = value,
+            ),
+        ],
       );
 
   /// Build button
@@ -209,32 +187,63 @@ class ViewTransactionScreen extends TemplateScreen {
 
   /// Build menu button
   ///
-  Row _buildMenuButton(
+  Widget _buildMenuButton(
       ViewTransactionController controller, BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.end,
-      children: <Widget>[
-        BudgetTextButton(
-            label: controller.isEnabled ? 'Cancel' : 'Edit',
-            onPressed: () => controller.isEnabled = !controller.isEnabled),
-        const SizedBox(width: 10),
-        BudgetTextButton(
-            label: 'Delete',
-            onPressed: () {
-              const String message = 'Are you sure you want to delete?';
-              showConfirmationDialog(
-                  context: context,
-                  message: message,
-                  yes: () async {
-                    await controller.deleteTransaction();
-                    if (!context.mounted) return;
-                    controller.resetFields();
-                    Navigator.pop(context);
-                    Navigator.pop(context);
-                  },
-                  cancel: () => Navigator.pop(context));
-            }),
-      ],
+    return Align(
+      alignment: Alignment.centerRight,
+      child: Wrap(
+        spacing: 12,
+        runSpacing: 8,
+        children: <Widget>[
+          if (!controller.transaction.isBillPayment)
+            BudgetTextButton(
+                label: controller.isEnabled ? 'Cancel' : 'Edit',
+                onPressed: () => controller.isEnabled = !controller.isEnabled),
+          if (!controller.isEnabled)
+            BudgetTextButton(
+              label: 'Duplicate',
+              onPressed: () async {
+                await Navigator.of(context).pushNamed(
+                  Routes.SCREEN_ADD_TRANSACTION,
+                  arguments: controller.transaction,
+                );
+                if (!context.mounted) return;
+                final Transaction? original = await TransactionRepository()
+                    .getTransaction(controller.transaction.transactionID);
+                if (!context.mounted) return;
+                if (original != null) {
+                  controller.getParams(original);
+                  controller.update();
+                }
+                if (Get.isRegistered<TransactionsController>()) {
+                  await Get.find<TransactionsController>().getTransactionList();
+                }
+                if (Get.isRegistered<HomeController>()) {
+                  await Get.find<HomeController>()
+                      .updateCurrentMonthlyBudgetList();
+                }
+              },
+            ),
+          BudgetTextButton(
+              label: 'Delete',
+              onPressed: () {
+                final String message = controller.transaction.isBillPayment
+                    ? 'Delete this payment? The bill installment will be reopened.'
+                    : 'Are you sure you want to delete?';
+                showConfirmationDialog(
+                    context: context,
+                    message: message,
+                    yes: () async {
+                      await controller.deleteTransaction();
+                      if (!context.mounted) return;
+                      controller.resetFields();
+                      Navigator.pop(context);
+                      Navigator.pop(context);
+                    },
+                    cancel: () => Navigator.pop(context));
+              }),
+        ],
+      ),
     );
   }
 

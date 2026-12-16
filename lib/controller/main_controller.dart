@@ -7,13 +7,16 @@ import 'package:get/get.dart';
 import '../channel/SettingsChannel.dart';
 import '../enum/status.dart';
 import '../model/settings.dart';
+import '../notification/bill_reminder_service.dart';
 import '../provider/settings_provider.dart';
+import '../repository/recurring_bill_repository.dart';
 import '../repository/settings_repository.dart';
 import '../routes.dart';
 import '../util/maintenance_util.dart';
 import '../view/dialog/budget_dialog.dart';
 import 'base_controller.dart';
 import 'error_date_dialog_controller.dart';
+import 'home_controller.dart';
 
 enum MainTab { home, transactions, bills, settings }
 
@@ -34,6 +37,14 @@ class MainController extends BaseController with WidgetsBindingObserver {
   @override
   Future<void> didChangeAppLifecycleState(final AppLifecycleState state) async {
     checkTime();
+
+    if (state == AppLifecycleState.resumed) {
+      await localRecurringBills().generateInstallments();
+      unawaited(billReminders.refresh());
+      if (Get.isRegistered<HomeController>()) {
+        await Get.find<HomeController>().updateCurrentMonthlyBudgetList();
+      }
+    }
 
     if (state == AppLifecycleState.resumed &&
         MaintenanceUtil.isAbleToRequest(DateTime.now())) {

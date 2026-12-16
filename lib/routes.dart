@@ -4,6 +4,7 @@ import 'package:get/get.dart';
 
 import 'controller/view_budget_controller.dart';
 import 'model/account.dart';
+import 'model/transaction.dart';
 import 'provider/settings_provider.dart';
 import 'repository/acount_repository.dart';
 import 'repository/transaction_repository.dart';
@@ -134,11 +135,16 @@ class Routes {
         break;
 
       case SCREEN_ADD_TRANSACTION:
-        screen = AddTransactionScreen();
+        final Object? draft = settings.arguments;
+        screen = AddTransactionScreen(
+          preferredBudget: draft is Account ? draft : null,
+          duplicate: draft is Transaction ? draft : null,
+        );
         break;
 
       case SCREEN_VIEW_TRANSACTION:
-        screen = ViewTransactionScreen();
+        screen = ViewTransactionScreen(
+            transaction: settings.arguments as Transaction);
         break;
 
       case SCREEN_CHANGE_CURRENCY:

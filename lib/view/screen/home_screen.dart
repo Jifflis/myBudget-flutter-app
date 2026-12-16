@@ -8,7 +8,7 @@ import '../../controller/main_controller.dart';
 import '../../enum/status.dart';
 import '../../model/account.dart';
 import '../../model/monthly_summary.dart';
-import '../../model/recurring_bill.dart';
+import '../../model/bill_installment.dart';
 import '../../repository/recurring_bill_repository.dart';
 import '../../routes.dart';
 import '../../util/date_util.dart';
@@ -200,21 +200,21 @@ class HomePageTemplate extends TemplateScreen {
   Widget _buildBillShortcut() {
     final DateTime today = DateUtils.dateOnly(DateTime.now());
     final DateTime weekEnd = DateTime(today.year, today.month, today.day + 6);
-    return FutureBuilder<List<RecurringBill>>(
-      future: localRecurringBills().list(),
-      builder:
-          (BuildContext context, AsyncSnapshot<List<RecurringBill>> snapshot) {
-        final List<RecurringBill> bills = snapshot.data ?? <RecurringBill>[];
+    return FutureBuilder<List<BillInstallment>>(
+      future: localRecurringBills().installments(),
+      builder: (BuildContext context,
+          AsyncSnapshot<List<BillInstallment>> snapshot) {
+        final List<BillInstallment> bills =
+            snapshot.data ?? <BillInstallment>[];
         final int overdue = bills
-            .where((RecurringBill bill) =>
-                !bill.paused && bill.nextDue.isBefore(today))
+            .where((BillInstallment item) =>
+                !item.paid && item.dueDate.isBefore(today))
             .length;
         final int dueSoon = bills
-            .where((RecurringBill bill) =>
-                !bill.paused &&
-                !bill.isPaidForMonth(today) &&
-                !bill.nextDue.isBefore(today) &&
-                !bill.nextDue.isAfter(weekEnd))
+            .where((BillInstallment item) =>
+                !item.paid &&
+                !item.dueDate.isBefore(today) &&
+                !item.dueDate.isAfter(weekEnd))
             .length;
         if (overdue + dueSoon == 0) {
           return const SizedBox.shrink();

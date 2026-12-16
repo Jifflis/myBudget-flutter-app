@@ -8,8 +8,10 @@ import '../../controller/add_transaction_controller.dart';
 import '../../enum/status.dart';
 import '../../enum/transaction_type.dart';
 import '../../model/account.dart';
+import '../../model/transaction.dart';
 import '../../repository/acount_repository.dart';
 import '../../repository/transaction_repository.dart';
+import '../../routes.dart';
 import '../dialog/add_transaction_success_dialog.dart';
 import '../widget/add_transaction_dropdown.dart';
 import '../widget/budget_button.dart';
@@ -20,6 +22,18 @@ import '../widget/radio_label.dart';
 import 'template_screen.dart';
 
 class AddTransactionScreen extends TemplateScreen {
+  AddTransactionScreen({this.preferredBudget, this.duplicate});
+
+  final Account? preferredBudget;
+  final Transaction? duplicate;
+
+  late final AddTransactionController _controller = AddTransactionController(
+    transactionRepository: TransactionRepository(),
+    accountRepository: AccountRepository(),
+    preferredBudget: preferredBudget,
+    duplicate: duplicate,
+  );
+
   @override
   Widget getLeading(BuildContext context) => IconButton(
         tooltip: 'Back',
@@ -28,38 +42,49 @@ class AddTransactionScreen extends TemplateScreen {
       );
 
   @override
-  Widget get title => const Text('Add Transaction');
+  Widget get title =>
+      Text(duplicate == null ? 'Add Transaction' : 'Duplicate Transaction');
 
   @override
   Widget buildBody(BuildContext context) {
-    final Account? account =
-        ModalRoute.of(context)?.settings.arguments as Account?;
-
-    final AddTransactionController controller = Get.put(
-      AddTransactionController(
-        transactionRepository: TransactionRepository(),
-        accountRepository: AccountRepository(),
-      ),
-    );
-    controller.getParams(account);
-
     return GetBuilder<AddTransactionController>(
-        init: controller,
-        builder: (_) {
-          if (controller.status == Status.LOADING) {
-            return const Center(child: CircularProgressIndicator());
-          }
-          if (controller.selectedAccount == null) {
-            return const Center(
-              child: Padding(
-                padding: EdgeInsets.all(24),
-                child: Text(
-                    'Add a budget account before recording a transaction.'),
-              ),
-            );
-          }
-          return _buildContent(controller, context);
-        });
+      global: false,
+      autoRemove: false,
+      init: _controller,
+      dispose: (_) => _controller.onDelete(),
+      builder: (AddTransactionController controller) {
+        if (controller.status == Status.LOADING) {
+          return const Center(child: CircularProgressIndicator());
+        }
+        if (controller.status == Status.ERROR) {
+          return Center(
+            child: TextButton(
+              onPressed: () =>
+                  controller.getParams(preferredBudget ?? duplicate?.account),
+              child: const Text('Could not load budget accounts. Try again'),
+            ),
+          );
+        }
+        if (controller.accountList.isEmpty) {
+          return ListView(
+            padding: const EdgeInsets.all(24),
+            children: <Widget>[
+              const Text(
+                  'Add a budget account before recording a transaction.'),
+              const SizedBox(height: 16),
+              BudgetButton(() async {
+                await Navigator.of(context).pushNamed(Routes.SCREEN_ADD_BUDGET);
+                if (context.mounted) {
+                  await controller
+                      .getParams(preferredBudget ?? duplicate?.account);
+                }
+              }, 'Add budget account'),
+            ],
+          );
+        }
+        return _buildContent(controller, context);
+      },
+    );
   }
 
   /// Build Content
@@ -78,7 +103,7 @@ class AddTransactionScreen extends TemplateScreen {
               _buildDatefield(controller),
               const SizedBox(height: 24),
               const BudgetFieldLabel(label: 'Transaction Type', fontSize: 18),
-              _buildSwitcherMenu(),
+              _buildSwitcherMenu(controller),
               const SizedBox(height: 12),
               const BudgetFieldLabel(label: 'Budget Account'),
               const SizedBox(height: 12),
@@ -111,62 +136,60 @@ class AddTransactionScreen extends TemplateScreen {
 
   /// Build transaction type section
   ///
-  Widget _buildSwitcherMenu() => GetBuilder<AddTransactionController>(
-        builder: (AddTransactionController controller) => Container(
-          margin: const EdgeInsets.only(right: 12),
-          child: Row(
-            children: <Widget>[
-              RadioLabel<TransactionType>(
-                label: 'Expense',
-                alignTop: 2,
-                value: TransactionType.expense,
-                groupValue: controller.transactionType,
-                onChange: (TransactionType value) {
-                  controller.transactionType = TransactionType.expense;
-                },
-              ),
-              const SizedBox(
-                width: 12,
-              ),
-              RadioLabel<TransactionType>(
-                label: 'Income',
-                alignTop: 2,
-                value: TransactionType.income,
-                groupValue: controller.transactionType,
-                onChange: (TransactionType value) {
-                  controller.transactionType = TransactionType.income;
-                },
-              ),
-            ],
-          ),
-        ),
+  Widget _buildSwitcherMenu(AddTransactionController controller) => Wrap(
+        spacing: 12,
+        children: <Widget>[
+          for (final TransactionType type in TransactionType.values)
+            RadioLabel<TransactionType>(
+              label: type == TransactionType.expense ? 'Expense' : 'Income',
+              alignTop: 2,
+              value: type,
+              groupValue: controller.transactionType,
+              onChange: (TransactionType value) =>
+                  controller.transactionType = value,
+            ),
+        ],
       );
 
   /// Build Button
   ///
   BudgetButton _buildButton(
       AddTransactionController controller, BuildContext context) {
+    if (controller.saving || controller.selectedAccount == null) {
+      return const BudgetButton(null, 'Save');
+    }
     return BudgetButton(() async {
       if (!(controller.formKey.currentState?.validate() ?? false)) {
-        return false;
+        return;
       }
       if (controller.remarksController.text == SYSTEM_GEN) {
         showToast('Invalid remarks!');
-        return false;
+        return;
       }
-      if (await controller.save()) {
-        showAddTransactionSuccessDialog(
-            context: context,
-            close: () {
-              Navigator.of(context, rootNavigator: true).pop();
-              Navigator.pop(context);
-            },
-            addAnother: () => Navigator.of(context, rootNavigator: true).pop(),
-            title: controller.selectedAccount!.title,
-            amount: controller.amountController.text,
-            remarks: controller.remarksController.text);
-        controller.resetFields();
+      final bool saved;
+      try {
+        saved = await controller.save();
+      } catch (_) {
+        if (context.mounted) {
+          showToast('Could not save the transaction. Try again.');
+        }
+        return;
       }
+      if (!saved || !context.mounted) {
+        return;
+      }
+      showAddTransactionSuccessDialog(
+        context: context,
+        close: () {
+          Navigator.of(context, rootNavigator: true).pop();
+          Navigator.pop(context);
+        },
+        addAnother: () => Navigator.of(context, rootNavigator: true).pop(),
+        title: controller.selectedAccount!.title,
+        amount: controller.amountController.text,
+        remarks: controller.remarksController.text,
+      );
+      controller.resetFields();
     }, 'Save');
   }
 
@@ -190,7 +213,7 @@ class AddTransactionScreen extends TemplateScreen {
       AddTransactionController controller) {
     return AddTransactionDropdown<Account>(
       list: controller.accountList,
-      selected: controller.selectedAccount!,
+      selected: controller.selectedAccount,
       onChange: (Account value) {
         controller.selectedAccount = value;
       },

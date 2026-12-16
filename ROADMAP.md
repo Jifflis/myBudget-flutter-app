@@ -12,7 +12,37 @@ Implement the features in order, one at a time. Each feature is complete when it
 
 **Acceptance check** — Set up a monthly rent bill, see when it is due, record a payment, and confirm that the next due date appears. Repeated taps and app restarts leave one transaction for that bill occurrence.
 
+### Follow-up — Independent installments and more schedules
+
+[Feature specification](docs/features/recurring-bill-installments.md)
+
+The initial release supports monthly bills, shows one unpaid installment per schedule, and blocks payments before the installment’s month. The follow-up will give each installment its own due date and payment status.
+
+- **Unpaid installments.** If June rent is unpaid on July 1, June stays in **Overdue** while July appears in **Upcoming**. Paying either installment changes only that installment’s status.
+- **Advance payments.** Let the user select a specific future installment and enter the actual payment date. If the user pays July rent in June, the July installment moves to **Paid** and stays out of Upcoming. The expense appears in June Transactions and counts against June’s budget.
+- **Shorter months.** Preserve the existing month-end rule. If a schedule’s preferred due day is missing, use that month’s last day and retain the preferred day for later months. A schedule anchored on March 31 is due April 30 and then May 31.
+- **Other schedules.** Weekly bills repeat every seven days on the original weekday. Quarterly bills repeat every three calendar months from the original due date. Yearly bills repeat in the original month on the original day. Apply the shorter-month rule to quarterly and yearly schedules, including yearly bills due on February 29.
+
+**Phase 1 implemented** — Independent monthly installments, multiple overdue installments, advance payments, scoped amount edits, schedule deactivation, payment reversal, and migration. Generate tracked missing installments through the current month and generate future installments on demand. Enforce one installment per schedule and due date. Preserve existing transactions and known obligations without inferring older missing payments.
+
+[Bill reminders feature specification](docs/features/bill-reminders.md) covers opt-in local notices 7 days and 3 days before a bill is due, on the due date, and daily when overdue.
+
+**Phase 2** — Add weekly, quarterly, and yearly schedules and the ability to skip an installment.
+
+**Phase 3** — Add partial payments and automatic payment recording.
+
+**Acceptance checks**
+
+- Leave June rent unpaid and open the app on July 1. Confirm both installments are visible in their respective tabs. Pay July and verify June remains overdue.
+- Pay a July installment in June. Confirm July stays out of Upcoming and exactly one expense appears in June Transactions and June’s budget.
+- Verify that March 31 advances to April 30 and then May 31. Verify both leap-year and non-leap-year February dates.
+- Check a weekly schedule across a month boundary, a quarterly schedule anchored on January 31, and a yearly schedule anchored on February 29. Confirm the original weekday or preferred calendar day is retained after shorter periods.
+
 ## 2. Faster transaction entry
+
+[Feature specification](docs/features/faster-transaction-entry.md)
+
+**Initial implementation** — Transaction details offer Duplicate, and Add Transaction remembers the last saved budget across launches. Drafts use the current month's budget accounts, with a shortcut to create one when the list is empty.
 
 - Remember the last-used budget account when entry starts from Transactions. Entry from a specific budget opens with that budget selected.
 - Add **Duplicate** to transaction details. Open an editable draft with the original account, type, amount, and remarks, using today's date.
