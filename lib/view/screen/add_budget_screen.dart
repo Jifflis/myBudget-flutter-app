@@ -6,6 +6,7 @@ import 'package:oktoast/oktoast.dart';
 import '../../controller/add_budget_controller.dart';
 import '../../repository/acount_repository.dart';
 import '../dialog/add_account_success_dialog.dart';
+import '../widget/budget_alert_fields.dart';
 import '../widget/budget_button.dart';
 import '../widget/budget_field_label.dart';
 import '../widget/budget_text_field.dart';
@@ -59,6 +60,12 @@ class AddBudgetScreen extends TemplateScreen {
           const BudgetFieldLabel(label: 'Budget amount'),
           const SizedBox(height: 12),
           _buildBudgetAmountField(controller),
+          const SizedBox(height: 12),
+          BudgetAlertFields(
+            enabled: controller.alertsEnabled,
+            onChanged: controller.setAlertsEnabled,
+            percentController: controller.alertPercentController,
+          ),
           const SizedBox(height: 24),
           _buildButton(context, controller),
         ],
@@ -99,7 +106,7 @@ class AddBudgetScreen extends TemplateScreen {
       }
 
       await controller.save(controller.getAccount()).then((bool result) {
-        if (result) {
+        if (result && context.mounted) {
           showAddAccountSuccessDialog(
               context: context,
               close: () {

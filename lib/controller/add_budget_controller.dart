@@ -14,6 +14,14 @@ class AddBudgetController extends BaseController {
   final GlobalKey<FormState> formKey = GlobalKey<FormState>();
   TextEditingController accountController = TextEditingController();
   TextEditingController amountController = TextEditingController();
+  final TextEditingController alertPercentController =
+      TextEditingController(text: Account.defaultAlertPercent.toString());
+  bool alertsEnabled = false;
+
+  void setAlertsEnabled(bool enabled) {
+    alertsEnabled = enabled;
+    update();
+  }
 
   /// Save account
   ///
@@ -36,6 +44,8 @@ class AddBudgetController extends BaseController {
         title: accountController.text,
         budget: double.parse(amountController.text),
         balance: double.parse(amountController.text),
+        budgetAlertPercent:
+            alertsEnabled ? int.parse(alertPercentController.text) : null,
         userId: userProvider.user.userId);
   }
 
@@ -45,6 +55,8 @@ class AddBudgetController extends BaseController {
   void resetFields() {
     accountController.clear();
     amountController.clear();
+    alertPercentController.text = Account.defaultAlertPercent.toString();
+    setAlertsEnabled(false);
   }
 
   /// Text form field validator
@@ -55,5 +67,13 @@ class AddBudgetController extends BaseController {
       return 'Empty value is invalid.';
     }
     return null;
+  }
+
+  @override
+  void onClose() {
+    accountController.dispose();
+    amountController.dispose();
+    alertPercentController.dispose();
+    super.onClose();
   }
 }

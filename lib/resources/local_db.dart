@@ -45,6 +45,9 @@ class LocalDB {
           await db.execute(statement);
         }
         await migrateRecurringInstallments(db);
+        for (final String statement in migrationScript8) {
+          await db.execute(statement);
+        }
       },
       onUpgrade: (Database db, int oldVersion, int newVersion) async {
         await upgrade(db, oldVersion, newVersion);
@@ -53,7 +56,7 @@ class LocalDB {
       // path to perform database upgrades and downgrades.
       // Refer to db_migration.dart for list of versions
       // Please use db_migration.dart for version declaration.
-      version: VERSION_6,
+      version: VERSION_8,
     );
 
     return isFirstCreated;
@@ -76,6 +79,7 @@ class LocalDB {
       '${DBKey.ADJUSTED} REAL DEFAULT 0.0,'
       '${DBKey.INCOME} REAL DEFAULT 0.0,'
       '${DBKey.AUTO_DEDUCT} NUMERIC,'
+      '${DBKey.BUDGET_ALERT_PERCENT} INTEGER CHECK (${DBKey.BUDGET_ALERT_PERCENT} BETWEEN 1 AND 100),'
       '${DBKey.CREATED_AT} STRING,'
       '${DBKey.UPDATED_AT} STRING,'
       '${DBKey.USER_ID} STRING NOT NULL)',

@@ -1,9 +1,11 @@
-import 'package:flutter/material.dart';
-
 import '../constant/db_keys.dart';
 import 'base_model.dart';
 
+enum BudgetAlertStatus { approachingLimit, overBudget }
+
 class Account extends BaseModel {
+  static const int defaultAlertPercent = 80;
+
   Account({
     required this.accountId,
     String? budgetSeriesId,
@@ -16,6 +18,7 @@ class Account extends BaseModel {
     this.income = 0.0,
     this.adjusted,
     this.autoDeduct = false,
+    this.budgetAlertPercent,
     DateTime? createdAt,
     DateTime? updatedAT,
     Map<String, dynamic>? json,
@@ -37,8 +40,25 @@ class Account extends BaseModel {
   double? adjusted;
   double income;
   bool autoDeduct;
+  int? budgetAlertPercent;
   String userId;
   String summaryId;
+
+  BudgetAlertStatus? get budgetAlertStatus {
+    final int? threshold = budgetAlertPercent;
+    if (threshold == null || !expense.isFinite || !budget.isFinite) {
+      return null;
+    }
+    final double spent = (expense * 100).roundToDouble();
+    final double limit = (budget * 100).roundToDouble();
+    if (spent > limit) {
+      return BudgetAlertStatus.overBudget;
+    }
+    if (limit > 0 && spent * 100 >= limit * threshold) {
+      return BudgetAlertStatus.approachingLimit;
+    }
+    return null;
+  }
 
   @override
   void fromJson(Map<String, dynamic> json) {
@@ -49,6 +69,7 @@ class Account extends BaseModel {
     expense = json[DBKey.EXPENSE];
     balance = json[DBKey.BALANCE];
     autoDeduct = json[DBKey.AUTO_DEDUCT] != 0;
+    budgetAlertPercent = (json[DBKey.BUDGET_ALERT_PERCENT] as num?)?.toInt();
     adjusted = json[DBKey.ADJUSTED];
     createdAt = DateTime.parse(json[DBKey.CREATED_AT]);
     updatedAT = DateTime.parse(json[DBKey.UPDATED_AT]);
@@ -75,6 +96,7 @@ class Account extends BaseModel {
     map[DBKey.ADJUSTED] = adjusted;
     map[DBKey.INCOME] = income;
     map[DBKey.AUTO_DEDUCT] = autoDeduct ? 1 : 0;
+    map[DBKey.BUDGET_ALERT_PERCENT] = budgetAlertPercent;
     map[DBKey.CREATED_AT] = createdAt.toString();
     map[DBKey.UPDATED_AT] = updatedAT.toString();
     map[DBKey.USER_ID] = userId;

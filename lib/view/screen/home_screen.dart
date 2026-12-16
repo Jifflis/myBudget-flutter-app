@@ -14,6 +14,7 @@ import '../../routes.dart';
 import '../../util/date_util.dart';
 import '../../util/number_util.dart';
 import '../../view/screen/template_screen.dart';
+import '../widget/budget_alert_indicator.dart';
 import '../widget/summary_totals.dart';
 
 class HomeScreen extends StatelessWidget {
@@ -342,6 +343,7 @@ class BudgetItem extends StatelessWidget {
                               style: detailStyle),
                         ],
                       ),
+                      BudgetAlertIndicator(account: budget),
                     ],
                   ),
                 ),

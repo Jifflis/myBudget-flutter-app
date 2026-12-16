@@ -52,8 +52,10 @@ The initial release supports monthly bills, shows one unpaid installment per sch
 
 ## 3. Budget alerts
 
+[Feature specification](docs/features/budget-alerts.md)
+
 - Add an optional warning threshold per budget, defaulting to 80% spent when enabled.
-- Show **Approaching limit** and **Over budget** on Home and in budget details. Start with in-app alerts.
+- Show **Approaching limit** and **Over budget** on Home and in budget details. Offer opt-in local notifications when spending reaches either alert level.
 - Recalculate the status when transactions are added, edited, or deleted. Start each new period with its own alert status.
 
 **Acceptance check** — Record an expense that crosses the threshold. Verify that the warning appears and clears after editing or deleting the expense when spending falls below the threshold.

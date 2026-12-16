@@ -14,6 +14,8 @@ const int VERSION_3 = 3;
 const int VERSION_4 = 4;
 const int VERSION_5 = 5;
 const int VERSION_6 = 6;
+const int VERSION_7 = 7;
+const int VERSION_8 = 8;
 
 /// List of migrations script
 ///
@@ -27,6 +29,8 @@ final Map<int, List<String>> _migrationScript = <int, List<String>>{
   VERSION_3: migrationScript3,
   VERSION_4: migrationScript4,
   VERSION_5: migrationScript5,
+  VERSION_7: migrationScript7,
+  VERSION_8: migrationScript8,
 };
 
 /// A logic for updating the database schema.

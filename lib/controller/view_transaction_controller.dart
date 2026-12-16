@@ -5,6 +5,7 @@ import '../enum/transaction_type.dart';
 import '../model/account.dart';
 import '../model/transaction.dart';
 import '../notification/bill_reminder_service.dart';
+import '../notification/budget_alert_notification_service.dart';
 import '../repository/acount_repository.dart';
 import '../repository/transaction_repository.dart';
 import '../util/number_util.dart';
@@ -149,6 +150,7 @@ class ViewTransactionController extends BaseController {
     }
     account.balance = account.budget - account.expense;
     await accountRepository.upsert(account);
+    await budgetAlertNotifications.refresh();
 
     return true;
   }
