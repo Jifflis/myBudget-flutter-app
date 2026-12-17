@@ -118,7 +118,17 @@ jobs:
         env:
           BUILD_NAME: ${{ steps.version.outputs.name }}
           BUILD_NUMBER: ${{ steps.version.outputs.code }}
-        run: flutter build appbundle --release --build-name="$BUILD_NAME" --build-number="$BUILD_NUMBER"
+          APP_LOGGER_API_KEY: ${{ secrets.APP_LOGGER_API_KEY }}
+        run: |
+          if [[ -z "${APP_LOGGER_API_KEY//[[:space:]]/}" ]]; then
+            echo "::error::Missing APP_LOGGER_API_KEY GitHub Actions secret."
+            exit 1
+          fi
+
+          flutter build appbundle --release \
+            --build-name="$BUILD_NAME" \
+            --build-number="$BUILD_NUMBER" \
+            --dart-define="APP_LOGGER_API_KEY=$APP_LOGGER_API_KEY"
 
       - name: Publish to Google Play Internal testing
         uses: r0adkll/upload-google-play@eb49699984a39f23558439581660aa6f088acfd6 # v1
