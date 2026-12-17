@@ -47,6 +47,7 @@ class Routes {
   static const String SCREEN_SET_PASSCODE = '/set_passcode_screen';
   static const String SCREEN_BUDGET_TRANSACTIONS = '/budget_transactions';
   static const String SCREEN_BACKUP = '/backup';
+  static const String SCREEN_FUNCTIONAL_GUIDE = '/functional_guide';
   static const String SCREEN_BUDGET_CYCLE = '/budget_cycle';
 
   //navigator key ------------------------------------------------------------

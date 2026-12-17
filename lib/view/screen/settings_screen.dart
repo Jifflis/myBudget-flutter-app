@@ -12,6 +12,7 @@ import '../../repository/upcoming_bill_preferences.dart';
 import '../widget/notification_setting.dart';
 import 'backup_screen.dart';
 import 'budget_cycle_screen.dart';
+import 'functional_guide_screen.dart';
 
 class SettingsScreen extends TemplateScreen {
   @override
@@ -108,6 +109,19 @@ class SettingsScreen extends TemplateScreen {
                 title: const Text('Change currency'),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => Routes.pushNamed(Routes.SCREEN_CHANGE_CURRENCY),
+              ),
+              const Divider(height: 1, indent: 56),
+              ListTile(
+                leading: const Icon(Icons.menu_book_outlined),
+                title: const Text('My Budget guide'),
+                trailing: const Icon(Icons.chevron_right),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute<void>(
+                    settings: const RouteSettings(
+                        name: Routes.SCREEN_FUNCTIONAL_GUIDE),
+                    builder: (_) => FunctionalGuideScreen(),
+                  ),
+                ),
               ),
               if (AppLock.supported) ...<Widget>[
                 const Divider(height: 1, indent: 56),

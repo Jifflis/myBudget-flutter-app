@@ -26,7 +26,7 @@ My Budget keeps budget accounts, transactions, bills, and reports on the device.
 | Home | Review cycle totals and budget accounts, search accounts, and open bills that need attention. |
 | Transactions | Record and review transactions, search and filter, open Reports, and export CSV. |
 | Bills | Manage recurring schedules and track individual installments and payments. |
-| Settings | Change the upcoming bill window, notifications, backup and restore, budget cycle, currency, and App Lock. |
+| Settings | Change the upcoming bill window, notifications, backup and restore, budget cycle, currency, App Lock, and the My Budget guide. |
 
 [Onboarding](features/onboarding-design.md) · [Biometric setup](features/onboarding-biometrics.md) · [Startup screen](features/startup-splash.md)
 
