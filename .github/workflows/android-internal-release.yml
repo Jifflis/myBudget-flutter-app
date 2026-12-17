@@ -72,7 +72,7 @@ jobs:
           PY
 
       - name: Install Android SDK and NDK
-        run: sdkmanager "platforms;android-36" "ndk;27.0.12077973"
+        run: '"${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "ndk;27.0.12077973"'
 
       - name: Configure Android release signing
         env:
