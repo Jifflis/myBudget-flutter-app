@@ -88,6 +88,7 @@ void main() {
       'bill_id': 'schedule',
       'budget_series_id': 'rent-series',
       'name': 'Rent',
+      'frequency': 'quarterly',
       'amount': 150,
       'first_due': '2026-12-01',
       'paused': 0,
@@ -96,6 +97,12 @@ void main() {
       'recurring_bill_id': 'schedule',
       'due_date': '2026-12-01',
       'amount': 150,
+    });
+    await source.insert(billInstallmentsTable, <String, Object>{
+      'recurring_bill_id': 'schedule',
+      'due_date': '2027-03-01',
+      'amount': 150,
+      'skipped': 1,
     });
     await source.insert(installmentPaymentsTable, <String, Object>{
       'recurring_bill_id': 'schedule',
@@ -134,7 +141,7 @@ void main() {
       1,
       1,
       1,
-      1
+      2
     ));
     expect(await target.query(DBKey.ACCOUNT), isEmpty);
 
@@ -144,28 +151,37 @@ void main() {
     await corrupt.writeAsString(
         jsonEncode(<String, dynamic>{...document, 'version': 999}));
     await expectLater(repository.read(corrupt), throwsFormatException);
-    final Map<String, dynamic> legacyTables = <String, dynamic>{
-      ...document['tables'] as Map<String, dynamic>,
-      DBKey.TRANSACTION: <Map<String, dynamic>>[
-        for (final dynamic row in document['tables'][DBKey.TRANSACTION])
-          <String, dynamic>{...row as Map<String, dynamic>}
-            ..remove(DBKey.CATEGORY)
-            ..remove(DBKey.TAGS),
-      ],
-    };
-    await corrupt.writeAsString(jsonEncode(<String, dynamic>{
-      ...document,
-      'version': 2,
-      'tables': legacyTables,
-    }));
-    expect((await repository.read(corrupt)).transactions, 1);
-    legacyTables.remove('budget_cycle_changes');
-    await corrupt.writeAsString(jsonEncode(<String, dynamic>{
-      ...document,
-      'version': 1,
-      'tables': legacyTables,
-    }));
-    expect((await repository.read(corrupt)).transactions, 1);
+    final Map<String, dynamic> currentTables =
+        document['tables'] as Map<String, dynamic>;
+    List<Map<String, dynamic>> omit(String table, List<String> keys) => [
+          for (final dynamic row in currentTables[table] as List<dynamic>)
+            <String, dynamic>{...row as Map<String, dynamic>}
+              ..removeWhere((String key, _) => keys.contains(key)),
+        ];
+    for (final int version in <int>[3, 2, 1]) {
+      final Map<String, dynamic> legacyTables = <String, dynamic>{
+        ...currentTables,
+        'recurring_bills': omit('recurring_bills', <String>['frequency']),
+        billInstallmentsTable: omit(billInstallmentsTable, <String>['skipped']),
+        if (version < 3)
+          DBKey.TRANSACTION:
+              omit(DBKey.TRANSACTION, <String>[DBKey.CATEGORY, DBKey.TAGS]),
+      };
+      if (version == 1) legacyTables.remove('budget_cycle_changes');
+      await corrupt.writeAsString(jsonEncode(<String, dynamic>{
+        ...document,
+        'version': version,
+        'tables': legacyTables,
+      }));
+      final BudgetBackup legacy = await repository.read(corrupt);
+      expect(legacy.transactions, 1);
+      final Map<String, dynamic> upgraded =
+          jsonDecode(utf8.decode(legacy.encode())) as Map<String, dynamic>;
+      final Map<String, dynamic> upgradedTables =
+          upgraded['tables'] as Map<String, dynamic>;
+      expect(upgradedTables['recurring_bills'].single['frequency'], 'monthly');
+      expect(upgradedTables[billInstallmentsTable].last['skipped'], 0);
+    }
     final Map<String, dynamic> tables =
         document['tables'] as Map<String, dynamic>;
     final List<dynamic> schedules = tables['recurring_bills'] as List<dynamic>;

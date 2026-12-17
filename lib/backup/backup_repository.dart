@@ -27,9 +27,9 @@ const Map<String, String> _columns = <String, String>{
   DBKey.TRANSACTION: 'id transaction_id user_id account_id amount remarks '
       'transaction_date transaction_type created_at updated_at category tags',
   'recurring_bills':
-      'bill_id budget_series_id name amount first_due paused generation_month',
+      'bill_id budget_series_id name amount first_due paused generation_month frequency',
   'recurring_bill_payments': 'bill_id due_month transaction_id account_id',
-  billInstallmentsTable: 'recurring_bill_id due_date amount',
+  billInstallmentsTable: 'recurring_bill_id due_date amount skipped',
   billAmountsTable: 'recurring_bill_id effective_due_date amount',
   installmentPaymentsTable:
       'recurring_bill_id due_date transaction_id account_id reversed_at',
@@ -52,6 +52,7 @@ const Set<String> _integers = <String>{
   'first_install',
   'auto_deduct',
   'paused',
+  'skipped',
   'budget_alert_percent',
 };
 
@@ -66,6 +67,8 @@ const Map<String, Set<String>> _modelRequired = <String, Set<String>>{
   DBKey.CURRENCY: <String>{'name', 'symbol'},
   DBKey.ACCOUNT: <String>{'monthly_summary_id', 'budget', 'expense', 'balance'},
   DBKey.TRANSACTION: <String>{'account_id', 'amount'},
+  'recurring_bills': <String>{'frequency'},
+  billInstallmentsTable: <String>{'skipped'},
 };
 
 class BudgetBackup {
@@ -82,7 +85,7 @@ class BudgetBackup {
   Uint8List encode() => Uint8List.fromList(utf8.encode(jsonEncode(
         <String, Object>{
           'format': 'my-budget-backup',
-          'version': 3,
+          'version': 4,
           'createdAt': createdAt.toIso8601String(),
           'tables': _rows,
         },
@@ -143,7 +146,7 @@ class BackupRepository {
       throw const FormatException('This file is not a My Budget backup.');
     }
     final Object? version = document['version'];
-    if (version != 1 && version != 2 && version != 3) {
+    if (version != 1 && version != 2 && version != 3 && version != 4) {
       throw const FormatException('This backup version is unsupported.');
     }
     final bool legacy = version == 1;
@@ -164,9 +167,13 @@ class BackupRepository {
           ? <dynamic>[]
           : tables[table.key];
       final List<String> columns = table.value.split(' ');
-      if (version != 3 && table.key == DBKey.TRANSACTION) {
+      if ((version == 1 || version == 2) && table.key == DBKey.TRANSACTION) {
         columns.removeWhere((String column) =>
             column == DBKey.CATEGORY || column == DBKey.TAGS);
+      }
+      if (version != 4) {
+        if (table.key == 'recurring_bills') columns.remove('frequency');
+        if (table.key == billInstallmentsTable) columns.remove('skipped');
       }
       if (values is! List<dynamic>) {
         throw const FormatException('The backup is missing required records.');
@@ -178,6 +185,14 @@ class BackupRepository {
         return <String, Object?>{
           for (final String column in columns)
             column: _validateValue(column, value, table.key),
+          if (!columns.contains(DBKey.CATEGORY) &&
+              table.key == DBKey.TRANSACTION)
+            DBKey.CATEGORY: null,
+          if (!columns.contains(DBKey.TAGS) && table.key == DBKey.TRANSACTION)
+            DBKey.TAGS: null,
+          if (version != 4 && table.key == 'recurring_bills')
+            'frequency': 'monthly',
+          if (version != 4 && table.key == billInstallmentsTable) 'skipped': 0,
         };
       }).toList();
     }
@@ -261,6 +276,10 @@ class BackupRepository {
         .map((Map<String, Object?> row) =>
             (row['recurring_bill_id'], row['due_date']))
         .toSet();
+    final Set<(Object?, Object?)> skipped = rows[billInstallmentsTable]!
+        .where((row) => row['skipped'] == 1)
+        .map((row) => (row['recurring_bill_id'], row['due_date']))
+        .toSet();
     final Map<Object?, Map<String, Object?>> transactions =
         <Object?, Map<String, Object?>>{
       for (final Map<String, Object?> row in rows[DBKey.TRANSACTION]!)
@@ -282,6 +301,8 @@ class BackupRepository {
       final Object? transactionId = row['transaction_id'];
       final Map<String, Object?>? entry = transactions[transactionId];
       if (!installments.contains((row['recurring_bill_id'], row['due_date'])) ||
+          (row['reversed_at'] == null &&
+              skipped.contains((row['recurring_bill_id'], row['due_date']))) ||
           (row['reversed_at'] == null &&
               transactionId != null &&
               (entry == null ||

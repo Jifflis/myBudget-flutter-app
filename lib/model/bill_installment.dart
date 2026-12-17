@@ -6,6 +6,7 @@ class BillInstallment {
     required this.dueDate,
     required this.amount,
     this.paid = false,
+    this.skipped = false,
     this.paidAmount,
     this.paymentDate,
   });
@@ -14,6 +15,9 @@ class BillInstallment {
   final DateTime dueDate;
   final double amount;
   final bool paid;
+  final bool skipped;
+
+  bool get isOpen => !paid && !skipped;
   final double? paidAmount;
   final DateTime? paymentDate;
 }

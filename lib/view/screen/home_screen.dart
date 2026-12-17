@@ -298,11 +298,11 @@ class HomePageTemplate extends TemplateScreen {
             snapshot.data ?? <BillInstallment>[];
         final int overdue = bills
             .where((BillInstallment item) =>
-                !item.paid && item.dueDate.isBefore(today))
+                item.isOpen && item.dueDate.isBefore(today))
             .length;
         final int dueSoon = bills
             .where((BillInstallment item) =>
-                !item.paid &&
+                item.isOpen &&
                 !item.dueDate.isBefore(today) &&
                 !item.dueDate.isAfter(weekEnd))
             .length;

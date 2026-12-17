@@ -7,6 +7,13 @@ const String billInstallmentsTable = 'recurring_bill_installments';
 const String installmentPaymentsTable = 'recurring_installment_payments';
 const String billAmountsTable = 'recurring_bill_amounts';
 
+const List<String> flexibleBillSchema = <String>[
+  "ALTER TABLE recurring_bills ADD frequency TEXT NOT NULL DEFAULT 'monthly' "
+      "CHECK (frequency IN ('weekly', 'monthly', 'quarterly', 'yearly'))",
+  'ALTER TABLE $billInstallmentsTable ADD skipped INTEGER NOT NULL DEFAULT 0 '
+      'CHECK (skipped IN (0, 1))',
+];
+
 String billDateKey(DateTime date) => date.toIso8601String().split('T').first;
 
 Future<void> migrateRecurringInstallments(Database db) async {
