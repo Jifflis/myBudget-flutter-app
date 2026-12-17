@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mybudget/util/app_logger.dart';
 
 import '../../app_lock/app_lock.dart';
 import '../../app_lock/app_lock_gate.dart';
@@ -66,6 +67,7 @@ class _LockSettingsState extends State<_LockSettings> {
         });
       }
     } catch (_) {
+      AppLogger.error('App lock settings load failed');
       if (mounted) {
         setState(() => _error = 'Could not read App Lock settings.');
       }
@@ -105,6 +107,7 @@ class _LockSettingsState extends State<_LockSettings> {
       false;
 
   Future<void> _save({bool remove = false}) async {
+    AppLogger.info('Save app lock settings');
     final String current = _current.text;
     final String replacement = _new.text;
     if (_enabled && !AppLock.validPasscode(current)) {
@@ -165,11 +168,13 @@ class _LockSettingsState extends State<_LockSettings> {
         ));
       }
     } on LockAttemptException catch (error) {
+      AppLogger.error('App lock settings change rejected');
       if (mounted) {
         _current.clear();
         setState(() => _error = error.message);
       }
     } catch (_) {
+      AppLogger.error('App lock settings save failed');
       if (mounted) {
         setState(() => _error = 'Could not save App Lock settings.');
       }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:mybudget/util/app_logger.dart';
 
 import '../../export/transaction_csv.dart';
 import '../../model/budget_cycle.dart';
@@ -28,14 +29,18 @@ class _TransactionCsvDialogState extends State<TransactionCsvDialog> {
   bool _saving = false;
   bool _saveFailed = false;
 
-  Future<TransactionCsv> _load() => TransactionCsv.load(
-        widget.repository,
-        start: _range.start,
-        end: _range.end,
-        currency: widget.currency,
+  Future<TransactionCsv> _load() => AppLogger.load(
+        'Transaction CSV data could not be loaded',
+        () => TransactionCsv.load(
+          widget.repository,
+          start: _range.start,
+          end: _range.end,
+          currency: widget.currency,
+        ),
       );
 
   Future<void> _chooseRange() async {
+    AppLogger.info('Choose CSV export dates');
     final DateTimeRange<DateTime>? range = await showDateRangePicker(
       context: context,
       firstDate: DateTime(1900),
@@ -54,6 +59,7 @@ class _TransactionCsvDialogState extends State<TransactionCsvDialog> {
   }
 
   Future<void> _save(TransactionCsv data) async {
+    AppLogger.info('Save transaction CSV');
     if (_saving) return;
     setState(() {
       _saving = true;
@@ -69,6 +75,7 @@ class _TransactionCsvDialogState extends State<TransactionCsvDialog> {
         Navigator.of(context).pop(true);
       }
     } catch (_) {
+      AppLogger.error('Transaction CSV save failed');
       if (mounted) setState(() => _saveFailed = true);
     } finally {
       if (mounted) setState(() => _saving = false);

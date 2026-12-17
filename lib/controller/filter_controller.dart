@@ -1,6 +1,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
+import 'package:mybudget/util/app_logger.dart';
 
 import '../enum/filter_type.dart';
 import '../model/filter.dart';
@@ -66,6 +67,7 @@ class FilterController extends GetxController {
   /// it will update all listeners of this controller
   ///
   void removeFilter(Filter filter) {
+    AppLogger.info('Remove filter');
     _filters.remove(filter);
     update();
   }
@@ -76,6 +78,7 @@ class FilterController extends GetxController {
   /// it will update all listeners of this controller
   ///
   void addFilter(Filter filter) {
+    AppLogger.info('Apply filter');
     _filters.add(filter);
     _filters.sort();
     filterSuggestions.clear();

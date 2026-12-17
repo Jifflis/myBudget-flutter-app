@@ -210,6 +210,9 @@ class _AppLockSetupOptionState extends State<_AppLockSetupOption> {
                       final bool? enabled =
                           await Navigator.of(context).push<bool>(
                         MaterialPageRoute<bool>(
+                          settings: const RouteSettings(
+                            name: Routes.SCREEN_SET_PASSCODE,
+                          ),
                           builder: (_) =>
                               AppLockSettingsScreen(fromOnboarding: true),
                         ),

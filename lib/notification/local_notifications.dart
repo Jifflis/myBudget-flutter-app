@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:mybudget/util/app_logger.dart';
 import 'package:timezone/data/latest.dart' as tz_data;
 
 import 'notification_preferences.dart';
@@ -57,6 +58,7 @@ class LocalNotifications {
     try {
       await (_initialization ??= _initialize());
     } catch (_) {
+      AppLogger.error('Local notification initialization failed');
       _initialization = null;
       rethrow;
     }

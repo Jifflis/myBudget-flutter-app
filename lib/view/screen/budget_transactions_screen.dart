@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
+import 'package:mybudget/util/app_logger.dart';
 
 import '../../enum/transaction_type.dart';
 import '../../model/account.dart';
@@ -54,12 +55,15 @@ class _BudgetTransactionsState extends State<_BudgetTransactions> {
 
   Future<List<Transaction>> _load() {
     final DateTimeRange<DateTime>? range = _dateRange;
-    return TransactionRepository().getBudgetTransactions(
-      widget.budget,
-      start: range?.start ?? _period.start,
-      endExclusive: range == null
-          ? _period.end
-          : DateTime(range.end.year, range.end.month, range.end.day + 1),
+    return AppLogger.load(
+      'Budget transactions could not be loaded',
+      () => TransactionRepository().getBudgetTransactions(
+        widget.budget,
+        start: range?.start ?? _period.start,
+        endExclusive: range == null
+            ? _period.end
+            : DateTime(range.end.year, range.end.month, range.end.day + 1),
+      ),
     );
   }
 
@@ -73,6 +77,7 @@ class _BudgetTransactionsState extends State<_BudgetTransactions> {
   }
 
   Future<void> _pickRange() async {
+    AppLogger.info('Open budget transaction date picker');
     final DateTime today = DateUtils.dateOnly(DateTime.now());
     final DateTime cycleEnd = dayBefore(_period.end);
     final DateTimeRange<DateTime>? range = await showDateRangePicker(
@@ -96,6 +101,7 @@ class _BudgetTransactionsState extends State<_BudgetTransactions> {
   }
 
   void _selectPreset(_RangePreset preset) {
+    AppLogger.info('Choose budget transaction date preset');
     final DateTime today = DateUtils.dateOnly(DateTime.now());
     final BudgetPeriod previous = budgetCycles.at(dayBefore(_period.start));
     final DateTimeRange<DateTime>? range = switch (preset) {

@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:mybudget/util/app_logger.dart';
 import 'package:path/path.dart' as path;
 import 'package:path_provider/path_provider.dart';
 import 'package:sqflite/sqflite.dart';
@@ -334,6 +335,7 @@ class BackupRepository {
         (Transaction transaction) => _insert(transaction, backup),
       );
     } on DatabaseException {
+      AppLogger.error('Backup database operation failed');
       throw const FormatException(
           'The backup contains conflicting or incomplete records.');
     } finally {
@@ -387,5 +389,6 @@ class BackupRepository {
       }
       await _insert(transaction, backup, password: password);
     });
+    AppLogger.info('Backup restored', action: 'restore_backup');
   }
 }

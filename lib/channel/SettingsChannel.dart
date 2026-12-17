@@ -1,4 +1,5 @@
 import 'package:flutter/services.dart';
+import 'package:mybudget/util/app_logger.dart';
 
 class SettingsChannel{
   factory SettingsChannel() =>_instance;
@@ -17,6 +18,7 @@ class SettingsChannel{
     try{
       result = await _platform.invokeMethod(ACTION_TO_CHECK_DATE_SETTINGS);
     }on PlatformException{
+      AppLogger.error('System settings could not be opened');
       result =  1;
     }
     return result;
@@ -26,6 +28,7 @@ class SettingsChannel{
     try{
       await _platform.invokeMethod(ACTION_TO_GO_TO_SETTINGS);
     }catch(e){
+      AppLogger.error('System settings operation failed');
       print(e.toString());
     }
   }

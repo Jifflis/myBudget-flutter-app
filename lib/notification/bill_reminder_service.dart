@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:mybudget/util/app_logger.dart';
 import 'package:timezone/timezone.dart' as tz;
 
 import '../repository/recurring_bill_repository.dart';
@@ -37,6 +38,7 @@ class BillReminderService {
         try {
           await _reconcile(enabled: value);
         } catch (_) {
+          AppLogger.error('Bill reminder setting reconciliation failed');
           if (value) {
             await _preferences.setBool(_preference, false);
             await _reconcile(enabled: false);
@@ -55,6 +57,7 @@ class BillReminderService {
           await _reconcile(
               enabled: await localNotifications.permission(request: false));
         } catch (_) {
+          AppLogger.error('Bill reminder refresh failed');
           debugPrint('Could not refresh bill reminders.');
         }
       });

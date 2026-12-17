@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get_state_manager/get_state_manager.dart';
 import 'package:get/instance_manager.dart';
+import 'package:mybudget/util/app_logger.dart';
 import 'package:mybudget/view/dialog/budget_dialog.dart';
 import 'package:mybudget/view/dialog/confirmation_dialog.dart';
 import 'package:mybudget/view/dialog/success_dialog.dart';
@@ -215,6 +216,7 @@ class ViewBudgetScreen extends TemplateScreen {
     try {
       updated = await controller.updateAccount();
     } on RecurringBillException catch (error) {
+      AppLogger.error('Budget update rejected');
       if (context.mounted) {
         showBudgetDialog(
           context: context,

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mybudget/util/app_logger.dart';
 
 import '../constant/general.dart';
 import '../enum/transaction_type.dart';
@@ -33,6 +34,7 @@ class ViewBudgetController extends BaseController {
   bool alertsEnabled = false;
 
   void setAlertsEnabled(bool enabled) {
+    AppLogger.info('Change budget alerts');
     alertsEnabled = enabled;
     update();
   }
@@ -53,6 +55,7 @@ class ViewBudgetController extends BaseController {
   /// set data [_isAutoDeduct]
   ///
   set isAutoDeduct(bool val) {
+    AppLogger.info('Change budget auto-deduction');
     _isAutoDeduct = _account.autoDeduct && val;
     update();
   }
@@ -76,7 +79,9 @@ class ViewBudgetController extends BaseController {
   /// update budget account
   ///
   Future<bool> updateAccount() async {
+    AppLogger.info('Update budget');
     if (!isEnabled || !(formKey.currentState?.validate() ?? false)) {
+      AppLogger.error('Budget edit form validation failed');
       return false;
     }
 
@@ -111,6 +116,7 @@ class ViewBudgetController extends BaseController {
     _account.balance = _account.budget - _account.expense;
 
     await _accountRepository.upsert(_account);
+    AppLogger.info('Budget updated', action: 'update_account');
     await budgetAlertNotifications.refresh();
 
     isEnabled = !isEnabled;
@@ -121,6 +127,7 @@ class ViewBudgetController extends BaseController {
   ///
   ///
   Future<void> edit() async {
+    AppLogger.info('Edit budget');
     if (isEnabled) {
       initAccount(_account);
     }
@@ -151,6 +158,7 @@ class ViewBudgetController extends BaseController {
   ///
   ///
   Future<void> deleteAccount() async {
+    AppLogger.info('Delete budget');
     await _accountRepository.delete(_account.accountId);
     await _transactionRepository.deleteAll(_account.accountId);
     await billReminders.refresh();

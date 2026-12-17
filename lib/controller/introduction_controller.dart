@@ -1,3 +1,5 @@
+import 'package:mybudget/util/app_logger.dart';
+
 import '../enum/status.dart';
 import '../model/settings.dart';
 import '../model/user.dart';
@@ -18,11 +20,13 @@ class IntroductionController extends CurrencyController {
   /// It will create a default user
   ///
   Future<Status> save() async {
+    AppLogger.info('Save onboarding settings');
     status = Status.LOADING;
     try {
       await _saveSettings(userProvider.user);
       status = Status.COMPLETED;
     } catch (_) {
+      AppLogger.error('Onboarding settings save failed');
       status = Status.ERROR;
     }
     return status;

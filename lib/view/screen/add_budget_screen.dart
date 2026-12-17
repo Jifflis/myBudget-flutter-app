@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import 'package:mybudget/util/app_logger.dart';
 import 'package:oktoast/oktoast.dart';
 
 import '../../controller/add_budget_controller.dart';
@@ -101,6 +102,7 @@ class AddBudgetScreen extends TemplateScreen {
       FocusScope.of(context).unfocus();
 
       if (!controller.formKey.currentState!.validate()) {
+        AppLogger.error('New budget form validation failed');
         return false;
       }
 
@@ -113,6 +115,7 @@ class AddBudgetScreen extends TemplateScreen {
           Navigator.pop(context);
         }
       } catch (error) {
+        AppLogger.error('Budget creation failed');
         showToast(error.toString());
       }
     }, 'Save');

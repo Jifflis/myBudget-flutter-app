@@ -112,12 +112,14 @@ class InitialController extends BaseController {
     if (_settings == null || (_settings?.firstInstall ?? true)) {
       Routes.rootNavigator?.pushReplacement(
         MaterialPageRoute<Widget>(
+          settings: const RouteSettings(name: Routes.SCREEN_INTRODUCTION),
           builder: (_) => IntroductionScreen(),
         ),
       );
     } else {
       Routes.rootNavigator?.pushReplacement(
         MaterialPageRoute<Widget>(
+          settings: const RouteSettings(name: Routes.SCREEN_MAIN),
           builder: (_) => MainScreen(),
         ),
       );

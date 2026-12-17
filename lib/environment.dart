@@ -14,7 +14,7 @@ class Env {
 
 
   static Future<void> init() async{
-    final Map<String,dynamic> env = json.decode(await rootBundle.loadString('.env'));
+    final Map<String,dynamic> env = json.decode(await rootBundle.loadString('environment.json'));
     final String flavor = DartDefines.flavor;
     _env = env[flavor];
     print('the env');
@@ -22,7 +22,7 @@ class Env {
   }
 
   static Future<void> initEnv() async {
-    _env = json.decode(await rootBundle.loadString('.env'));
+    _env = json.decode(await rootBundle.loadString('environment.json'));
     _envType = _env['environment'];
     await init();
   }
