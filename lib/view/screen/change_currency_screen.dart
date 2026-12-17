@@ -7,7 +7,7 @@ import '../../model/currency.dart';
 import '../../repository/currency_repository.dart';
 import '../../view/screen/template_screen.dart';
 import '../../view/widget/budget_button.dart';
-import '../../view/widget/budget_field_label.dart';
+import '../widget/currency_picker.dart';
 
 class ChangeCurrencyScreen extends TemplateScreen {
   @override
@@ -22,7 +22,7 @@ class ChangeCurrencyScreen extends TemplateScreen {
 
   @override
   Widget buildBody(BuildContext context) {
-    final ChangeCurrencyController _controller = Get.put(
+    final ChangeCurrencyController controller = Get.put(
       ChangeCurrencyController(
         CurrencyRepository(),
       ),
@@ -31,51 +31,22 @@ class ChangeCurrencyScreen extends TemplateScreen {
     return ListView(
       padding: const EdgeInsets.fromLTRB(24, 24, 24, 32),
       children: <Widget>[
-        const BudgetFieldLabel(label: 'Currency'),
-        _buildDropDown((Currency value) {
-          FocusScope.of(context).unfocus();
-          _controller.selectedCurrency = value;
-        }),
-        BudgetButton(() async {
-          await _controller.save();
-          if (context.mounted) Navigator.pop(context);
-        }, 'Save currency'),
-      ],
-    );
-  }
-
-  /// Build dropdown widget
-  ///
-  ///
-  Widget _buildDropDown(Function onChanged) {
-    return GetBuilder<ChangeCurrencyController>(
-      builder: (ChangeCurrencyController controller) => Container(
-        margin: const EdgeInsets.only(bottom: 24, top: 12),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: const Color(0xFFD8D2E3)),
-        ),
-        padding: const EdgeInsets.only(left: 15, right: 15),
-        width: double.infinity,
-        child: DropdownButtonHideUnderline(
-          child: DropdownButton<Currency>(
-            isExpanded: true,
-            value: controller.selectedCurrency,
-            onChanged: (val) {
-              if (val != null) onChanged.call(val);
-            },
-            items: controller.currencyList
-                .map(
-                  (Currency currency) => DropdownMenuItem<Currency>(
-                    value: currency,
-                    child: Text(currency.name),
-                  ),
-                )
-                .toList(),
+        GetBuilder<ChangeCurrencyController>(
+          builder: (ChangeCurrencyController controller) => CurrencyPicker(
+            currencies: controller.currencyList,
+            selected: controller.selectedCurrency,
+            onChanged: (Currency currency) =>
+                controller.selectedCurrency = currency,
           ),
         ),
-      ),
+        const SizedBox(height: 24),
+        BudgetButton(() async {
+          await controller.save();
+          if (context.mounted) {
+            Navigator.pop(context);
+          }
+        }, 'Save currency'),
+      ],
     );
   }
 }

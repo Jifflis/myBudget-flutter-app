@@ -48,11 +48,35 @@ void main() {
     final IntroductionController controller = Get.put(
       IntroductionController(TestCurrencyRepository(), settings),
     );
-    controller.selectedCurrency = controller.currencyList
-        .firstWhere((Currency currency) => currency.name == 'USD');
 
     await tester.pumpWidget(MaterialApp(home: IntroductionScreen()));
     await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Currency'));
+    await tester.pumpAndSettle();
+    final Finder search = find.widgetWithText(TextField, 'Search currencies');
+    await tester.enterText(search, 'nonexistent currency');
+    await tester.pumpAndSettle();
+    expect(find.text('No matching currencies.'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Clear search'));
+    await tester.pumpAndSettle();
+    expect(find.text('Philippine Peso'), findsOneWidget);
+    await tester.enterText(search, ' Us DoL ');
+    await tester.pumpAndSettle();
+    expect(find.text('Philippine Peso'), findsNothing);
+    expect(find.text('US Dollar'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(controller.selectedCurrency.currencyID, 'PHP');
+
+    await tester.tap(find.text('Currency'));
+    await tester.pumpAndSettle();
+    await tester.enterText(search, 'usd');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('US Dollar'));
+    await tester.pumpAndSettle();
+    expect(controller.selectedCurrency.currencyID, 'USD');
 
     final Finder appLockRow = find.widgetWithText(
       ListTile,
