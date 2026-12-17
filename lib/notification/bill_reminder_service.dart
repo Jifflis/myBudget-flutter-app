@@ -17,7 +17,7 @@ class BillReminderService {
   bool get supported => localNotifications.supported;
 
   Future<bool> isEnabled() async =>
-      supported && (await _preferences.getBool(_preference) ?? false);
+      supported && (await _preferences.getBool(_preference) ?? true);
 
   Future<T> _serialize<T>(Future<T> Function() action) {
     final Future<T> result = _queue.then((_) => action());

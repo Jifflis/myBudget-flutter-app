@@ -82,6 +82,18 @@ void main() {
     repository.requests.single.complete(<Transaction>[groceries, salary]);
     await tester.pumpAndSettle();
 
+    final Finder export = find.descendant(
+      of: find.byType(AppBar),
+      matching: find.byTooltip('Export CSV'),
+    );
+    await tester.tap(export);
+    await tester.pump();
+    repository.requests.last.complete(<Transaction>[groceries, salary]);
+    await tester.pumpAndSettle();
+    expect(find.text('Export transactions'), findsOneWidget);
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
+
     await tester.tap(find.byTooltip('Search transactions'));
     await tester.pumpAndSettle();
     final Finder search = find.descendant(

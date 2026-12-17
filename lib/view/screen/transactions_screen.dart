@@ -81,6 +81,11 @@ class TransactionsScreen extends TemplateScreen {
           }
         },
       ),
+      IconButton(
+        tooltip: 'Export CSV',
+        icon: const Icon(Icons.download_outlined),
+        onPressed: () => _exportCsv(context, controller),
+      ),
       buildAddAction(
         context,
         label: 'Add transaction',
@@ -201,11 +206,6 @@ class TransactionsScreen extends TemplateScreen {
                   );
                   if (date != null) controller.selectedDate = date;
                 },
-              ),
-              TextButton.icon(
-                onPressed: () => _exportCsv(context, controller),
-                icon: const Icon(Icons.download_outlined, size: 18),
-                label: const Text('Export CSV'),
               ),
               TransactionLabelFilter(
                 options: controller.labelOptions,

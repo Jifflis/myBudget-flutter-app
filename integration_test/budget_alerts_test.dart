@@ -14,7 +14,9 @@ import 'package:mybudget/model/account.dart';
 import 'package:mybudget/model/settings.dart';
 import 'package:mybudget/model/transaction.dart' as model;
 import 'package:mybudget/model/user.dart';
+import 'package:mybudget/notification/bill_reminder_service.dart';
 import 'package:mybudget/notification/budget_alert_notification_service.dart';
+import 'package:mybudget/notification/local_notifications.dart';
 import 'package:mybudget/notification/notification_preferences.dart';
 import 'package:mybudget/provider/settings_provider.dart';
 import 'package:mybudget/provider/user_provider.dart';
@@ -22,6 +24,7 @@ import 'package:mybudget/repository/acount_repository.dart';
 import 'package:mybudget/repository/transaction_repository.dart';
 import 'package:mybudget/resources/local_db.dart';
 import 'package:mybudget/resources/local_provider.dart';
+import 'package:mybudget/resources/recurring_installment_migration.dart';
 import 'package:mybudget/util/id_util.dart';
 import 'package:mybudget/view/screen/add_budget_screen.dart';
 import 'package:mybudget/view/screen/home_screen.dart';
@@ -42,6 +45,13 @@ void main() {
       await db.execute('CREATE TABLE ${DBKey.ACCOUNT} ('
           '${DBKey.ACCOUNT_ID} TEXT PRIMARY KEY, ${DBKey.EXPENSE} REAL, '
           '${DBKey.BALANCE} REAL)');
+      // Include the tables present in version 6 that later migrations alter.
+      await db.execute(
+          'CREATE TABLE ${DBKey.TRANSACTION} (id INTEGER PRIMARY KEY)');
+      await db
+          .execute('CREATE TABLE recurring_bills (bill_id TEXT PRIMARY KEY)');
+      await db.execute('CREATE TABLE $billInstallmentsTable ('
+          'recurring_bill_id TEXT, due_date TEXT)');
       await db.insert(DBKey.ACCOUNT, <String, Object>{
         DBKey.ACCOUNT_ID: 'existing',
         DBKey.EXPENSE: 80.0,
@@ -82,13 +92,24 @@ void main() {
     final AccountRepository accounts = AccountRepository();
     final TransactionRepository transactions = TransactionRepository();
 
-    await tester.pumpWidget(GetMaterialApp(home: AddBudgetScreen()));
+    await tester.pumpWidget(GetMaterialApp(
+      home: Scaffold(
+        body: Builder(
+          builder: (BuildContext context) => TextButton(
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(builder: (_) => AddBudgetScreen()),
+            ),
+            child: const Text('Open Add Budget'),
+          ),
+        ),
+      ),
+    ));
+    await tester.tap(find.text('Open Add Budget'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField).at(0), 'Groceries');
     await tester.enterText(find.byType(TextFormField).at(1), '100');
     await tester.ensureVisible(find.byType(Switch));
-    await tester.tap(find.byType(Switch));
-    await tester.pumpAndSettle();
+    expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
     expect(find.text('80'), findsOneWidget);
     final AddBudgetController add = Get.find();
     await tester.enterText(find.byType(TextFormField).last, '0');
@@ -103,15 +124,8 @@ void main() {
     await tester.ensureVisible(save);
     await tester.pumpAndSettle();
     await tester.tap(save);
-    final Finder success = find.text('Budget added');
-    for (int attempt = 0;
-        attempt < 20 && success.evaluate().isEmpty;
-        attempt++) {
-      await tester.pump(const Duration(milliseconds: 50));
-    }
-    expect(success, findsOneWidget);
-    await tester.tap(find.text('Add another'));
     await tester.pumpAndSettle();
+    expect(find.text('Open Add Budget'), findsOneWidget);
 
     final Account created = (await accounts.getAccounts()).single;
     expect(created.budgetAlertPercent, 80);
@@ -213,6 +227,7 @@ void main() {
         tester.binding.defaultBinaryMessenger;
     final List<MethodCall> shown = <MethodCall>[];
     bool allowed = false;
+    int permissionRequests = 0;
     messenger.setMockMethodCallHandler(channel, (MethodCall call) async {
       switch (call.method) {
         case 'initialize':
@@ -220,8 +235,10 @@ void main() {
         case 'checkPermissions':
           return <String, bool>{'isEnabled': allowed};
         case 'areNotificationsEnabled':
+          return allowed;
         case 'requestNotificationsPermission':
         case 'requestPermissions':
+          permissionRequests++;
           return allowed;
         case 'show':
           shown.add(call);
@@ -261,6 +278,21 @@ void main() {
     await accounts.upsert(account);
     final BudgetAlertNotificationService service =
         BudgetAlertNotificationService();
+    final NotificationPreferences localPreferences = NotificationPreferences();
+    await local.db.insert(NotificationPreferences.table, <String, Object>{
+      'key': 'bill_reminders_enabled',
+      'value': 'null',
+    });
+    expect(await service.isEnabled(), isTrue);
+    expect(await billReminders.isEnabled(), isTrue);
+    await localPreferences.setBool('bill_reminders_enabled', false);
+    expect(await BillReminderService().isEnabled(), isFalse);
+    await Future.wait(<Future<void>>[
+      localNotifications.requestStartupPermission(),
+      localNotifications.requestStartupPermission(),
+    ]);
+    await LocalNotifications().requestStartupPermission();
+    expect(permissionRequests, 1);
     await service.refresh();
     expect(await service.setEnabled(true), isFalse);
     expect(shown, isEmpty);
@@ -291,6 +323,7 @@ void main() {
     expect(shown, hasLength(3));
 
     expect(await service.setEnabled(false), isFalse);
+    expect(await BudgetAlertNotificationService().isEnabled(), isFalse);
     await service.refresh();
     expect(shown, hasLength(3));
   }, skip: !Platform.isMacOS && !Platform.isIOS && !Platform.isAndroid);
