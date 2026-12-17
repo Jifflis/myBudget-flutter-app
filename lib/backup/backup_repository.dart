@@ -28,7 +28,8 @@ const Map<String, String> _columns = <String, String>{
   DBKey.TRANSACTION: 'id transaction_id user_id account_id amount remarks '
       'transaction_date transaction_type created_at updated_at category tags',
   'recurring_bills':
-      'bill_id budget_series_id name amount first_due paused generation_month frequency',
+      'bill_id budget_series_id name amount first_due paused generation_month '
+          'frequency $billAutopayColumn',
   'recurring_bill_payments': 'bill_id due_month transaction_id account_id',
   billInstallmentsTable: 'recurring_bill_id due_date amount skipped',
   billAmountsTable: 'recurring_bill_id effective_due_date amount',
@@ -86,7 +87,7 @@ class BudgetBackup {
   Uint8List encode() => Uint8List.fromList(utf8.encode(jsonEncode(
         <String, Object>{
           'format': 'my-budget-backup',
-          'version': 4,
+          'version': 5,
           'createdAt': createdAt.toIso8601String(),
           'tables': _rows,
         },
@@ -147,7 +148,7 @@ class BackupRepository {
       throw const FormatException('This file is not a My Budget backup.');
     }
     final Object? version = document['version'];
-    if (version != 1 && version != 2 && version != 3 && version != 4) {
+    if (version is! int || version < 1 || version > 5) {
       throw const FormatException('This backup version is unsupported.');
     }
     final bool legacy = version == 1;
@@ -172,9 +173,16 @@ class BackupRepository {
         columns.removeWhere((String column) =>
             column == DBKey.CATEGORY || column == DBKey.TAGS);
       }
-      if (version != 4) {
-        if (table.key == 'recurring_bills') columns.remove('frequency');
-        if (table.key == billInstallmentsTable) columns.remove('skipped');
+      if (version < 4) {
+        if (table.key == 'recurring_bills') {
+          columns.remove('frequency');
+        }
+        if (table.key == billInstallmentsTable) {
+          columns.remove('skipped');
+        }
+      }
+      if (version < 5 && table.key == 'recurring_bills') {
+        columns.remove(billAutopayColumn);
       }
       if (values is! List<dynamic>) {
         throw const FormatException('The backup is missing required records.');
@@ -191,9 +199,11 @@ class BackupRepository {
             DBKey.CATEGORY: null,
           if (!columns.contains(DBKey.TAGS) && table.key == DBKey.TRANSACTION)
             DBKey.TAGS: null,
-          if (version != 4 && table.key == 'recurring_bills')
+          if (version < 4 && table.key == 'recurring_bills')
             'frequency': 'monthly',
-          if (version != 4 && table.key == billInstallmentsTable) 'skipped': 0,
+          if (version < 4 && table.key == billInstallmentsTable) 'skipped': 0,
+          if (version < 5 && table.key == 'recurring_bills')
+            billAutopayColumn: null,
         };
       }).toList();
     }
@@ -242,6 +252,13 @@ class BackupRepository {
 
     if (table == DBKey.TRANSACTION && column == DBKey.TAGS) {
       decodeTransactionTags(value as String?);
+    }
+    if (column == billAutopayColumn && value is String) {
+      final DateTime? date = DateTime.tryParse(value);
+      if (date == null || billDateKey(date) != value) {
+        throw const FormatException(
+            'The backup contains an invalid autopay date.');
+      }
     }
 
     final bool requiresTimestamp =

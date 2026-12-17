@@ -33,8 +33,10 @@ class HomeController extends BaseController {
   /// Initialize [_monthlyBudgetList] data
   ///
   ///
-  Future<void> reloadMonthlySummaries() async {
-    status = Status.LOADING;
+  Future<void> reloadMonthlySummaries({bool showLoading = true}) async {
+    if (showLoading) {
+      status = Status.LOADING;
+    }
     await _monthlySummaryRepository
         .updateMonthlySummary(budgetCycles.at(DateTime.now()).id);
     _monthlyBudgetList =

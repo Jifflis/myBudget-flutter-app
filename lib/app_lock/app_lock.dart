@@ -103,9 +103,20 @@ class AppLock {
 
   Future<bool> authenticateBiometrics() async {
     try {
-      return await _localAuth.authenticate(
+      return await _localAuth
+          .authenticate(
         localizedReason: 'Unlock or enable biometric access to My Budget',
         options: const AuthenticationOptions(biometricOnly: true),
+      )
+          .timeout(
+        const Duration(seconds: 60),
+        onTimeout: () async {
+          AppLogger.error('Biometric authentication timed out');
+          await _localAuth.stopAuthentication().timeout(
+                const Duration(seconds: 2),
+              );
+          return false;
+        },
       );
     } catch (_) {
       AppLogger.error('Biometric authentication failed');

@@ -20,6 +20,8 @@ const int VERSION_8 = 8;
 const int VERSION_9 = 9;
 const int VERSION_10 = 10;
 const int VERSION_11 = 11;
+const int VERSION_12 = 12;
+const int VERSION_13 = 13;
 
 /// List of migrations script
 ///
@@ -38,6 +40,8 @@ final Map<int, List<String>> _migrationScript = <int, List<String>>{
   VERSION_9: <String>[budgetCycleSchema],
   VERSION_10: migrationScript10,
   VERSION_11: flexibleBillSchema,
+  VERSION_12: <String>[billAutopaySchema],
+  VERSION_13: billAutopayIndexes,
 };
 
 /// A logic for updating the database schema.

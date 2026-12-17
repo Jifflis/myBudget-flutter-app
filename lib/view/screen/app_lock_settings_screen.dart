@@ -125,11 +125,13 @@ class _LockSettingsState extends State<_LockSettings> {
       _busy = true;
       _error = null;
     });
+    final LockOptions? options =
+        remove ? null : (secondsAway: _seconds, biometrics: _biometrics);
     try {
-      if (remove) {
+      if (options == null) {
         await appLock.remove(current);
       } else {
-        if (_biometrics &&
+        if (options.biometrics &&
             !_savedBiometrics &&
             !await appLock.authenticateBiometrics()) {
           if (mounted) {
@@ -138,8 +140,9 @@ class _LockSettingsState extends State<_LockSettings> {
           }
           return;
         }
-        final LockOptions options =
-            (secondsAway: _seconds, biometrics: _biometrics);
+        if (!mounted || ModalRoute.of(context)?.isCurrent != true) {
+          return;
+        }
         if (_enabled) {
           await appLock.update(current, options,
               newPasscode: replacement.isEmpty ? null : replacement);
@@ -150,18 +153,23 @@ class _LockSettingsState extends State<_LockSettings> {
           }
           await appLock.enable(replacement, recovery, options);
         }
-        if (widget.fromOnboarding && mounted) {
+        if (widget.fromOnboarding &&
+            mounted &&
+            ModalRoute.of(context)?.isCurrent == true) {
           Navigator.of(context).pop(options.biometrics);
           return;
         }
       }
-      if (mounted) {
+      if (mounted && ModalRoute.of(context)?.isCurrent == true) {
         _current.clear();
         _new.clear();
         _confirm.clear();
-        await _load();
-      }
-      if (mounted) {
+        setState(() {
+          _enabled = options != null;
+          _seconds = options?.secondsAway ?? _defaultSecondsAway;
+          _savedBiometrics = options?.biometrics ?? false;
+          _biometrics = _savedBiometrics;
+        });
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text(
               remove ? 'App Lock turned off.' : 'App Lock settings saved.'),
@@ -194,81 +202,79 @@ class _LockSettingsState extends State<_LockSettings> {
             : TextButton(onPressed: _load, child: Text('$_error Retry')),
       );
     }
-    return PopScope(
-      canPop: !_busy,
-      child: ListView(
-        padding: const EdgeInsets.all(24),
-        children: <Widget>[
-          Text(_enabled
-              ? 'Enter your current passcode to edit App Lock settings.'
-              : 'Set a six-digit passcode to lock My Budget when you reopen it.'),
-          const SizedBox(height: 16),
-          if (_enabled) ...<Widget>[
-            PasscodeField(
-                label: 'Current passcode',
-                controller: _current,
-                enabled: !_busy),
-            const SizedBox(height: 12),
-          ],
+    return ListView(
+      padding: const EdgeInsets.all(24),
+      children: <Widget>[
+        Text(_enabled
+            ? 'Enter your current passcode to edit App Lock settings.'
+            : 'Set a six-digit passcode to lock My Budget when you reopen it.'),
+        const SizedBox(height: 16),
+        if (_enabled) ...<Widget>[
           PasscodeField(
-              label: _enabled ? 'New passcode (optional)' : 'New passcode',
-              controller: _new,
-              enabled: !_busy),
+              label: 'Current passcode', controller: _current, enabled: !_busy),
           const SizedBox(height: 12),
-          PasscodeField(
-              label: 'Confirm new passcode',
-              controller: _confirm,
-              enabled: !_busy),
-          const SizedBox(height: 16),
-          DropdownButtonFormField<int>(
-            key: ValueKey<int>(_seconds),
-            initialValue: _seconds,
-            decoration:
-                const InputDecoration(labelText: 'Lock after time away'),
-            items: const <DropdownMenuItem<int>>[
-              DropdownMenuItem<int>(value: 0, child: Text('Immediately')),
-              DropdownMenuItem<int>(value: 60, child: Text('1 minute')),
-              DropdownMenuItem<int>(
-                value: _defaultSecondsAway,
-                child: Text('5 minutes'),
-              ),
-            ],
+        ],
+        PasscodeField(
+            label: _enabled ? 'New passcode (optional)' : 'New passcode',
+            controller: _new,
+            enabled: !_busy),
+        const SizedBox(height: 12),
+        PasscodeField(
+            label: 'Confirm new passcode',
+            controller: _confirm,
+            enabled: !_busy),
+        const SizedBox(height: 16),
+        DropdownButtonFormField<int>(
+          key: ValueKey<int>(_seconds),
+          initialValue: _seconds,
+          decoration: const InputDecoration(labelText: 'Lock after time away'),
+          items: const <DropdownMenuItem<int>>[
+            DropdownMenuItem<int>(value: 0, child: Text('Immediately')),
+            DropdownMenuItem<int>(value: 60, child: Text('1 minute')),
+            DropdownMenuItem<int>(
+              value: _defaultSecondsAway,
+              child: Text('5 minutes'),
+            ),
+          ],
+          onChanged: _busy
+              ? null
+              : (int? value) {
+                  if (value != null) {
+                    setState(() => _seconds = value);
+                  }
+                },
+        ),
+        if (_available || _savedBiometrics)
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Unlock with biometrics'),
+            value: _biometrics,
             onChanged: _busy
                 ? null
-                : (int? value) {
-                    if (value != null) {
-                      setState(() => _seconds = value);
-                    }
-                  },
+                : (bool value) => setState(() => _biometrics = value),
           ),
-          if (_available || _savedBiometrics)
-            SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Unlock with biometrics'),
-              value: _biometrics,
-              onChanged: _busy
-                  ? null
-                  : (bool value) => setState(() => _biometrics = value),
-            ),
-          if (_error != null) ...<Widget>[
-            const SizedBox(height: 12),
-            Semantics(
-                liveRegion: true,
-                child: Text(_error!,
-                    style:
-                        TextStyle(color: Theme.of(context).colorScheme.error))),
-          ],
-          const SizedBox(height: 20),
-          FilledButton(
-            onPressed: _busy ? null : () => _save(),
-            child: Text(_enabled ? 'Save changes' : 'Enable App Lock'),
-          ),
-          if (_enabled)
-            TextButton(
-                onPressed: _busy ? null : () => _save(remove: true),
-                child: const Text('Turn off App Lock')),
+        if (_error != null) ...<Widget>[
+          const SizedBox(height: 12),
+          Semantics(
+              liveRegion: true,
+              child: Text(_error!,
+                  style:
+                      TextStyle(color: Theme.of(context).colorScheme.error))),
         ],
-      ),
+        const SizedBox(height: 20),
+        FilledButton(
+          onPressed: _busy ? null : () => _save(),
+          child: Text(_busy
+              ? 'Saving…'
+              : _enabled
+                  ? 'Save changes'
+                  : 'Enable App Lock'),
+        ),
+        if (_enabled)
+          TextButton(
+              onPressed: _busy ? null : () => _save(remove: true),
+              child: const Text('Turn off App Lock')),
+      ],
     );
   }
 

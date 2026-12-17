@@ -1,0 +1,141 @@
+name: Android internal release
+
+on:
+  push:
+    branches:
+      - internal
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-internal-release
+  queue: max
+
+jobs:
+  release:
+    name: Test, build, and publish Android internal release
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.47.5'
+          cache: true
+
+      - name: Install Flutter dependencies
+        run: flutter pub get
+
+      - name: Run Flutter tests
+        run: flutter test
+
+      - name: Set Android version
+        id: version
+        env:
+          VERSION_CODE_BASE: ${{ vars.ANDROID_VERSION_CODE_BASE }}
+        run: |
+          python3 - <<'PY'
+          import os
+          import re
+          from pathlib import Path
+
+          pubspec = Path("pubspec.yaml").read_text()
+          match = re.search(r"^version:\s*([^+\s]+)(?:\+(\d+))?\s*$", pubspec, re.M)
+          if match is None:
+              raise SystemExit("Set a valid version in pubspec.yaml.")
+
+          name, build = match.groups()
+          base = os.environ["VERSION_CODE_BASE"] or build or "0"
+          if not re.fullmatch(r"[0-9]+", base):
+              raise SystemExit("ANDROID_VERSION_CODE_BASE must be a non-negative integer.")
+
+          code = max(int(base), int(build or "0")) + int(os.environ["GITHUB_RUN_NUMBER"])
+          if not 1 <= code <= 2_100_000_000:
+              raise SystemExit("The Android version code is outside Google Play's allowed range.")
+
+          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              print(f"name={name}", file=output)
+              print(f"code={code}", file=output)
+          PY
+
+      - name: Install Android SDK and NDK
+        run: '"${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "ndk;27.0.12077973"'
+
+      - name: Configure Android release signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          umask 077
+          python3 - <<'PY'
+          import base64
+          import binascii
+          import os
+          from pathlib import Path
+
+          keys = ("KEYSTORE_BASE64", "KEYSTORE_PASSWORD", "KEY_ALIAS", "KEY_PASSWORD")
+          missing = [key for key in keys if not os.environ[key]]
+          if missing:
+              raise SystemExit(f"Missing Android signing secrets: {', '.join(missing)}")
+
+          try:
+              keystore = base64.b64decode("".join(os.environ["KEYSTORE_BASE64"].split()), validate=True)
+          except binascii.Error:
+              raise SystemExit("KEYSTORE_BASE64 is not valid base64.") from None
+
+          def java_property(value):
+              encoded = value.encode("utf-16-be")
+              return "".join(f"\\u{encoded[i:i+2].hex()}" for i in range(0, len(encoded), 2))
+
+          Path("android/app/upload-keystore.jks").write_bytes(keystore)
+          properties = {
+              "storeFile": "upload-keystore.jks",
+              "storePassword": os.environ["KEYSTORE_PASSWORD"],
+              "keyAlias": os.environ["KEY_ALIAS"],
+              "keyPassword": os.environ["KEY_PASSWORD"],
+          }
+          Path("android/key.properties").write_text(
+              "".join(f"{key}={java_property(value)}\n" for key, value in properties.items())
+          )
+          PY
+
+      - name: Build signed Android App Bundle
+        env:
+          BUILD_NAME: ${{ steps.version.outputs.name }}
+          BUILD_NUMBER: ${{ steps.version.outputs.code }}
+          APP_LOGGER_API_KEY: ${{ secrets.APP_LOGGER_API_KEY }}
+        run: |
+          if [[ -z "${APP_LOGGER_API_KEY//[[:space:]]/}" ]]; then
+            echo "::error::Missing APP_LOGGER_API_KEY GitHub Actions secret."
+            exit 1
+          fi
+
+          flutter build appbundle --release \
+            --build-name="$BUILD_NAME" \
+            --build-number="$BUILD_NUMBER" \
+            --dart-define="APP_LOGGER_API_KEY=$APP_LOGGER_API_KEY"
+
+      - name: Publish to Google Play Internal testing
+        uses: r0adkll/upload-google-play@eb49699984a39f23558439581660aa6f088acfd6 # v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: com.sakayta.mybudget
+          releaseFiles: build/app/outputs/bundle/release/app-release.aab
+          tracks: internal
+          status: completed
+          releaseName: v${{ steps.version.outputs.name }} (${{ steps.version.outputs.code }})

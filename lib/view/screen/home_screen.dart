@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:mybudget/util/app_logger.dart';
@@ -10,11 +12,15 @@ import '../../enum/status.dart';
 import '../../model/account.dart';
 import '../../model/monthly_summary.dart';
 import '../../model/bill_installment.dart';
+import '../../notification/budget_alert_notification_service.dart';
+import '../../repository/acount_repository.dart';
 import '../../repository/recurring_bill_repository.dart';
+import '../../repository/upcoming_bill_preferences.dart';
 import '../../routes.dart';
 import '../../util/number_util.dart';
 import '../../view/screen/template_screen.dart';
 import '../widget/app_bar_search_field.dart';
+import '../widget/budget_alert_fields.dart';
 import '../widget/budget_alert_indicator.dart';
 import '../widget/summary_totals.dart';
 import 'budget_transactions_screen.dart';
@@ -298,16 +304,28 @@ class HomePageTemplate extends TemplateScreen {
 
   Widget _buildBillShortcut() {
     final DateTime today = DateUtils.dateOnly(DateTime.now());
-    final DateTime weekEnd = DateTime(today.year, today.month, today.day + 6);
-    return FutureBuilder<List<BillInstallment>>(
+    return FutureBuilder<({int days, List<BillInstallment> bills})>(
       future: AppLogger.load(
         'Upcoming bills could not be loaded',
-        () => localRecurringBills().installments(),
+        () async {
+          final int days = await UpcomingBillPreferences().readDays();
+          return (
+            days: days,
+            bills: await localRecurringBills().installments(
+              through: today,
+              upcomingThrough: UpcomingBillPreferences.endDate(today, days),
+            ),
+          );
+        },
       ),
       builder: (BuildContext context,
-          AsyncSnapshot<List<BillInstallment>> snapshot) {
-        final List<BillInstallment> bills =
-            snapshot.data ?? <BillInstallment>[];
+          AsyncSnapshot<({int days, List<BillInstallment> bills})> snapshot) {
+        final ({int days, List<BillInstallment> bills})? data = snapshot.data;
+        if (data == null) {
+          return const SizedBox.shrink();
+        }
+        final List<BillInstallment> bills = data.bills;
+        final DateTime end = UpcomingBillPreferences.endDate(today, data.days);
         final int overdue = bills
             .where((BillInstallment item) =>
                 item.isOpen && item.dueDate.isBefore(today))
@@ -316,14 +334,19 @@ class HomePageTemplate extends TemplateScreen {
             .where((BillInstallment item) =>
                 item.isOpen &&
                 !item.dueDate.isBefore(today) &&
-                !item.dueDate.isAfter(weekEnd))
+                !item.dueDate.isAfter(end))
             .length;
         if (overdue + dueSoon == 0) {
           return const SizedBox.shrink();
         }
+        final String when = switch (data.days) {
+          0 => 'today',
+          1 => 'through tomorrow',
+          _ => 'within ${data.days} days',
+        };
         final String label = switch ((overdue, dueSoon)) {
-          (0, 1) => '1 bill due in the next 7 days',
-          (0, _) => '$dueSoon bills due in the next 7 days',
+          (0, 1) => '1 bill due $when',
+          (0, _) => '$dueSoon bills due $when',
           (1, 0) => '1 overdue bill',
           (_, 0) => '$overdue overdue bills',
           _ => '${overdue + dueSoon} bills need attention',
@@ -430,6 +453,42 @@ class BudgetItem extends StatelessWidget {
   final String currency;
   final bool showActions;
 
+  Color _balanceColor(ColorScheme colors) {
+    final double remaining = (budget.balance * 100).roundToDouble();
+    final double limit = (budget.budget * 100).roundToDouble();
+    if (remaining <= 0) {
+      return colors.error;
+    }
+    if (limit > 0 && remaining * 5 <= limit) {
+      return colors.brightness == Brightness.dark
+          ? Colors.orange.shade300
+          : Colors.orange.shade900;
+    }
+    return colors.primary;
+  }
+
+  Future<void> _editSpendingAlert(BuildContext context) async {
+    await showDialog<void>(
+      context: context,
+      builder: (_) => BudgetAlertDialog(
+        account: budget,
+        save: (int? percent) async {
+          final bool saved = await AccountRepository()
+              .updateSpendingAlert(budget.accountId, percent);
+          if (saved) {
+            budget.budgetAlertPercent = percent;
+            AppLogger.info('Account spending alert updated');
+            unawaited(budgetAlertNotifications.refresh());
+            if (Get.isRegistered<HomeController>()) {
+              Get.find<HomeController>().update();
+            }
+          }
+          return saved;
+        },
+      ),
+    );
+  }
+
   Future<void> _openAction(BuildContext context, _BudgetAction action) async {
     AppLogger.info('Choose budget menu option ${action.name}');
     final NavigatorState navigator = Navigator.of(context);
@@ -454,6 +513,7 @@ class BudgetItem extends StatelessWidget {
     final ColorScheme colors = theme.colorScheme;
     final TextStyle? detailStyle =
         theme.textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant);
+    final int? alertPercent = budget.budgetAlertPercent;
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Column(
@@ -477,9 +537,7 @@ class BudgetItem extends StatelessWidget {
                       Text(
                         '$currency ${amountFormatter(budget.balance)} remaining',
                         style: theme.textTheme.bodyMedium?.copyWith(
-                          color: budget.balance < 0
-                              ? colors.error
-                              : colors.primary,
+                          color: _balanceColor(colors),
                           fontWeight: FontWeight.w600,
                         ),
                       ),
@@ -500,7 +558,16 @@ class BudgetItem extends StatelessWidget {
                     ],
                   ),
                 ),
-                if (showActions)
+                if (showActions) ...<Widget>[
+                  IconButton(
+                    tooltip: alertPercent == null
+                        ? 'Set spending alert'
+                        : 'Edit spending alert at $alertPercent% spent',
+                    onPressed: () => _editSpendingAlert(context),
+                    icon: Icon(alertPercent == null
+                        ? Icons.notifications_none_outlined
+                        : Icons.notifications_active_outlined),
+                  ),
                   PopupMenuButton<_BudgetAction>(
                     tooltip: 'Budget account actions',
                     icon: const Icon(Icons.more_vert),
@@ -516,8 +583,8 @@ class BudgetItem extends StatelessWidget {
                         child: Text('View transactions'),
                       ),
                     ],
-                  )
-                else
+                  ),
+                ] else
                   IconButton(
                     tooltip: 'View budget',
                     icon: const Icon(Icons.chevron_right),

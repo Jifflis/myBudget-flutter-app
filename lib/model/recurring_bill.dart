@@ -18,6 +18,7 @@ class RecurringBill {
     required this.firstDue,
     this.frequency = BillFrequency.monthly,
     this.paused = false,
+    this.autopay = false,
     this.lastPaidMonth,
     this.lastPaidDate,
     this.budgetName,
@@ -30,6 +31,7 @@ class RecurringBill {
   final DateTime firstDue;
   final BillFrequency frequency;
   final bool paused;
+  final bool autopay;
   final DateTime? lastPaidMonth;
   final DateTime? lastPaidDate;
   final String? budgetName;

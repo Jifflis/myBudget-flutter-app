@@ -18,6 +18,14 @@ Help users see which budget accounts are approaching their spending limit before
 
 Store a nullable warning percentage with each budget account. A missing value means alerts are off, including for accounts migrated from older databases. Monthly rollover copies the setting to the new budget and starts it with the new period’s spending, including any expense automatically recorded for an existing auto-deduction budget. Past periods keep their original setting when the current budget is edited. Notification preferences and current-month delivery history are stored on the device. Alerts work offline and require no server.
 
+## Account list balance colors
+
+Home account rows show the remaining balance in orange when it is positive and at most 20% of a positive budget, and in red at zero or below. Other balances use the theme’s primary color. This display uses the account’s existing balance, works offline for existing and new accounts, and is independent of spending alert preferences. For a budget of 100, verify the colors at 20.01, 20, 0, and −0.01.
+
+## Account list alert shortcut
+
+Each current account row has a bell icon immediately before its three-dot menu. The icon indicates whether the alert is enabled and opens the existing alert controls for that account. Saving updates only its alert threshold and checks whether a notification is due under the existing permissions and delivery rules. This uses the existing account data offline. Historical accounts retain their saved alerts. Verify enabling, changing, disabling, and canceling from the bell.
+
 ## Acceptance checks
 
 - Enable alerts at 80% on a budget of 100. At 79.99, no alert appears. At 80, both Home and budget details show Approaching limit. At 100.01, both show Over budget.

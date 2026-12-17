@@ -25,6 +25,16 @@ class AccountRepository {
     await _localProvider.upsert<Account>(account);
   }
 
+  Future<bool> updateSpendingAlert(String accountId, int? percent) async {
+    final int updated = await _localProvider.db.update(
+      DBKey.ACCOUNT,
+      <String, Object?>{DBKey.BUDGET_ALERT_PERCENT: percent},
+      where: '${DBKey.ACCOUNT_ID} = ? AND ${DBKey.MONTHLY_SUMMARY_ID} = ?',
+      whereArgs: <String>[accountId, budgetCycles.at(DateTime.now()).id],
+    );
+    return updated == 1;
+  }
+
   Future<void> delete(String accountID) async {
     await _localProvider.delete<Account>(
         where: '${DBKey.ACCOUNT_ID}=?', whereArgs: <dynamic>[accountID]);

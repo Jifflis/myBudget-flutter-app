@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -9,11 +7,8 @@ import '../model/budget_cycle.dart';
 import '../model/monthly_summary.dart';
 import '../model/settings.dart';
 import '../model/user.dart';
-import '../notification/bill_reminder_service.dart';
-import '../notification/budget_alert_notification_service.dart';
 import '../provider/settings_provider.dart';
 import '../provider/user_provider.dart';
-import '../repository/recurring_bill_repository.dart';
 import '../repository/acount_repository.dart';
 import '../repository/budget_cycle_repository.dart';
 import '../repository/monthly_repository.dart';
@@ -27,6 +22,7 @@ import '../view/screen/introduction_screen.dart';
 import '../view/screen/main_screen.dart';
 import 'base_controller.dart';
 import 'home_controller.dart';
+import 'main_controller.dart';
 
 class InitialController extends BaseController {
   InitialController()
@@ -79,7 +75,6 @@ class InitialController extends BaseController {
 
     //initialize monthly summary
     await _refreshBudgetPeriods();
-    await localRecurringBills().generateInstallments();
 
     //set complete status
     status = Status.COMPLETED;
@@ -100,9 +95,9 @@ class InitialController extends BaseController {
     if (Get.isRegistered<HomeController>()) {
       await Get.find<HomeController>().reloadMonthlySummaries();
     }
-    await localRecurringBills().generateInstallments();
-    unawaited(billReminders.refresh());
-    unawaited(budgetAlertNotifications.refresh());
+    if (Get.isRegistered<MainController>()) {
+      Get.find<MainController>().requestAutopay();
+    }
   }
 
   /// Navigate to screen destination

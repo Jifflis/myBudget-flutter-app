@@ -136,10 +136,12 @@ class TransactionsController extends BaseController {
   UnmodifiableListView<Transaction> get filteredTransaction =>
       UnmodifiableListView<Transaction>(_filteredTransactions);
 
-  Future<void> getTransactionList() async {
+  Future<void> getTransactionList({bool showLoading = true}) async {
     final int loadId = ++_loadId;
     final List<String> whereArgs = _getWhereArgs();
-    status = Status.LOADING;
+    if (showLoading) {
+      status = Status.LOADING;
+    }
     try {
       final List<Transaction> transactions =
           await transactionRepository.getTransactions(
