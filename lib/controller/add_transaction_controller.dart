@@ -146,6 +146,7 @@ class AddTransactionController extends BaseController {
         account,
         settingsProvider.settings.settingsId,
       );
+      AppLogger.info('Transaction created', action: 'add_transaction');
       settingsProvider.settings.lastTransactionBudgetSeriesId =
           account.budgetSeriesId;
       unawaited(budgetAlertNotifications.refresh());

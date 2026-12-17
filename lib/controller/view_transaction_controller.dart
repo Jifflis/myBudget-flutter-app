@@ -127,6 +127,7 @@ class ViewTransactionController extends BaseController {
         updatedAT: DateTime.now(),
       );
       await transactionRepository.moveEntry(edited, account);
+      AppLogger.info('Transaction updated', action: 'update_transaction');
       await budgetAlertNotifications.refresh();
       return true;
     }
@@ -181,6 +182,7 @@ class ViewTransactionController extends BaseController {
     }
     account.balance = account.budget - account.expense;
     await accountRepository.upsert(account);
+    AppLogger.info('Transaction updated', action: 'update_transaction');
     await budgetAlertNotifications.refresh();
 
     return true;

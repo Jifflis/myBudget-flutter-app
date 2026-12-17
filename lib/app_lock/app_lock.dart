@@ -131,6 +131,7 @@ class AppLock {
           'failures': 0,
           'retryAt': 0,
         }));
+        AppLogger.info('App lock enabled', action: 'enable_applock');
       });
 
   Future<void> unlock(String passcode) => _authenticate(passcode);

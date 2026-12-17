@@ -88,6 +88,7 @@ class _BackupActionsState extends State<_BackupActions> {
       bytes: bytes,
     );
     if (selected != null) {
+      AppLogger.info('Backup exported', action: 'export_backup');
       _showMessage('Backup saved.');
     }
   }

@@ -22,9 +22,9 @@ abstract final class AppLogger {
     }
   }
 
-  static void info(String message) {
+  static void info(String message, {String action = ''}) {
     if (_enabled) {
-      unawaited(_write(() => SimpleAppLogger.info(message)));
+      unawaited(_write(() => SimpleAppLogger.info(message, action: action)));
     } else {
       developer.log(message, name: 'My Budget');
     }

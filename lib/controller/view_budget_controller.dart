@@ -116,6 +116,7 @@ class ViewBudgetController extends BaseController {
     _account.balance = _account.budget - _account.expense;
 
     await _accountRepository.upsert(_account);
+    AppLogger.info('Budget updated', action: 'update_account');
     await budgetAlertNotifications.refresh();
 
     isEnabled = !isEnabled;

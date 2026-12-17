@@ -3,6 +3,7 @@ import 'dart:typed_data';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:intl/intl.dart';
+import 'package:mybudget/util/app_logger.dart';
 
 import '../constant/db_keys.dart';
 import '../model/budget_cycle.dart';
@@ -80,14 +81,19 @@ class TransactionCsv {
 
   int count(String? accountId) => _matching(accountId).length;
 
-  Future<String?> save({required String fileName, String? accountId}) =>
-      FilePicker.platform.saveFile(
-        dialogTitle: 'Save transaction CSV',
-        fileName: fileName,
-        type: FileType.custom,
-        allowedExtensions: const <String>['csv'],
-        bytes: encode(accountId: accountId),
-      );
+  Future<String?> save({required String fileName, String? accountId}) async {
+    final String? path = await FilePicker.platform.saveFile(
+      dialogTitle: 'Save transaction CSV',
+      fileName: fileName,
+      type: FileType.custom,
+      allowedExtensions: const <String>['csv'],
+      bytes: encode(accountId: accountId),
+    );
+    if (path != null) {
+      AppLogger.info('Transactions exported', action: 'export_transaction');
+    }
+    return path;
+  }
 
   Uint8List encode({String? accountId}) {
     final StringBuffer csv = StringBuffer(

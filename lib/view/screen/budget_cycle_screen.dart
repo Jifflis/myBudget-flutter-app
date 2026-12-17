@@ -34,6 +34,7 @@ class _CycleSettingsState extends State<_CycleSettings> {
     setState(() => _saving = true);
     try {
       await BudgetCycleRepository().schedule(DateTime.now(), day);
+      AppLogger.info('Budget cycle saved', action: 'save_budget_cycle');
       if (mounted) {
         setState(() => _day = day);
         ScaffoldMessenger.of(context).showSnackBar(

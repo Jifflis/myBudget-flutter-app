@@ -36,6 +36,7 @@ class AddBudgetController extends BaseController {
     }
 
     await _accountRepository.upsert(account);
+    AppLogger.info('Budget created', action: 'add_account');
     return true;
   }
 

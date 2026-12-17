@@ -28,9 +28,13 @@ class ChangeCurrencyController extends CurrencyController {
     AppLogger.info('Save currency preference');
     final Settings settings = Get.find<SettingsProvider>().settings;
     final Currency? previousCurrency = settings.currency;
-    settings.currency = selectedCurrency;
+    final Currency currency = selectedCurrency;
+    settings.currency = currency;
     try {
       await SettingsRepository().upsert(settings);
+      if (previousCurrency?.currencyID != currency.currencyID) {
+        AppLogger.info('Currency preference saved', action: 'change_currency');
+      }
     } catch (_) {
       AppLogger.error('Currency preference save failed');
       settings.currency = previousCurrency;

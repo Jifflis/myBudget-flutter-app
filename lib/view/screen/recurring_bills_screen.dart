@@ -161,10 +161,13 @@ class _BillListState extends State<_BillList> with WidgetsBindingObserver {
           _showMessage('Restore this installment before recording a payment.');
           return;
         }
-        await _recordPayment(draft);
+        await _recordPayment(draft, advance: true);
       });
 
-  Future<void> _recordPayment(BillInstallment installment) async {
+  Future<void> _recordPayment(
+    BillInstallment installment, {
+    bool advance = false,
+  }) async {
     AppLogger.info('Start bill payment');
     final (double, DateTime)? payment = await showDialog<(double, DateTime)>(
       context: context,
@@ -180,6 +183,9 @@ class _BillListState extends State<_BillList> with WidgetsBindingObserver {
       paymentDate: payment.$2,
     );
     if (recorded) {
+      if (advance) {
+        AppLogger.info('Advance payment recorded', action: 'advance_payment');
+      }
       await budgetAlertNotifications.refresh();
       if (Get.isRegistered<HomeController>()) {
         await Get.find<HomeController>().updateCurrentMonthlyBudgetList();

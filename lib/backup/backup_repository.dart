@@ -389,5 +389,6 @@ class BackupRepository {
       }
       await _insert(transaction, backup, password: password);
     });
+    AppLogger.info('Backup restored', action: 'restore_backup');
   }
 }
