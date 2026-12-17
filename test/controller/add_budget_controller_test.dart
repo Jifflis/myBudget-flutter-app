@@ -11,6 +11,21 @@ import 'mock_object.dart';
 
 @GenerateMocks(<Type>[AccountRepository, TransactionRepository])
 Future<void> main() async {
+  test('spending alerts re-enable at 80 percent for a new budget draft', () {
+    final AddBudgetController controller =
+        AddBudgetController(MockAccountRepository());
+    addTearDown(controller.onClose);
+
+    expect(controller.alertsEnabled, isTrue);
+    expect(controller.alertPercentController.text, '80');
+    controller.setAlertsEnabled(false);
+    controller.alertPercentController.text = '55';
+
+    controller.resetFields();
+    expect(controller.alertsEnabled, isTrue);
+    expect(controller.alertPercentController.text, '80');
+  });
+
   test('save a new budget without recording an expense', () async {
     final MockAccountRepository repository = MockAccountRepository();
     final AddBudgetController controller = AddBudgetController(repository);

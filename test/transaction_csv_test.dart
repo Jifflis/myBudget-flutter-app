@@ -9,6 +9,7 @@ import 'package:mybudget/model/account.dart';
 import 'package:mybudget/model/transaction.dart';
 import 'package:mybudget/repository/transaction_repository.dart';
 import 'package:mybudget/view/dialog/transaction_csv_dialog.dart';
+import 'package:mybudget/view/widget/transaction_csv_button.dart';
 
 class ExportTestRepository extends Fake implements TransactionRepository {
   ExportTestRepository(this.entries);
@@ -164,5 +165,40 @@ void main() {
     final String saved = utf8.decode(picker.savedBytes!);
     expect(saved, contains(',Food,'));
     expect(saved, isNot(contains(',Rent,')));
+  });
+  testWidgets('contextual export saves the supplied transaction only',
+      (WidgetTester tester) async {
+    final ExportTestFilePicker picker = ExportTestFilePicker()..attempts = 2;
+    FilePicker.platform = picker;
+    final Transaction entry = _entry(
+      'single',
+      DateTime(2026, 1, 3),
+      'food',
+      'Food',
+      remarks: 'The open transaction',
+    );
+
+    await tester.pumpWidget(MaterialApp(
+      home: Scaffold(
+        appBar: AppBar(
+          actions: <Widget>[
+            TransactionCsvButton(
+              loadEntries: () => <Transaction>[entry],
+              currency: 'PHP',
+              fileName: 'my-budget-transaction-2026-01-03.csv',
+            ),
+          ],
+        ),
+      ),
+    ));
+    await tester.tap(find.byTooltip('Export CSV'));
+    await tester.pumpAndSettle();
+
+    final String saved = utf8.decode(picker.savedBytes!);
+    expect(saved.split('\r\n').where((String line) => line.isNotEmpty),
+        hasLength(2));
+    expect(saved, contains(',Food,expense,12.5,PHP,The open transaction,'));
+    expect(picker.savedFileName, 'my-budget-transaction-2026-01-03.csv');
+    expect(find.text('CSV saved.'), findsOneWidget);
   });
 }

@@ -36,7 +36,7 @@ The initial release supports monthly bills, shows one unpaid installment per sch
 
 **Phase 1 implemented** — Independent monthly installments, multiple overdue installments, advance payments, scoped amount edits, schedule deactivation, payment reversal, and migration. Generate tracked missing installments through the current month and generate future installments on demand. Enforce one installment per schedule and due date. Preserve existing transactions and known obligations without inferring older missing payments.
 
-[Bill reminders feature specification](docs/features/bill-reminders.md) covers opt-in local notices 7 days and 3 days before a bill is due, on the due date, and daily when overdue.
+[Bill reminders feature specification](docs/features/bill-reminders.md) covers local notices enabled by default 7 days and 3 days before a bill is due, on the due date, and daily when overdue.
 
 **Phase 2 implemented** — Weekly, quarterly, and yearly schedules, plus skipping and restoring individual installments. See [Flexible recurring bills](#11-flexible-recurring-bills) for scope and acceptance checks.
 
@@ -66,7 +66,7 @@ The initial release supports monthly bills, shows one unpaid installment per sch
 [Feature specification](docs/features/budget-alerts.md)
 
 - Add an optional warning threshold per budget, defaulting to 80% spent when enabled.
-- Show **Approaching limit** and **Over budget** on Home and in budget details. Offer opt-in local notifications when spending reaches either alert level.
+- Show **Approaching limit** and **Over budget** on Home and in budget details. Offer local notifications when spending reaches either alert level, enabled by default with a Settings switch.
 - Recalculate the status when transactions are added, edited, or deleted. Start each new period with its own alert status.
 
 **Acceptance check** — Record an expense that crosses the threshold. Verify that the warning appears and clears after editing or deleting the expense when spending falls below the threshold.

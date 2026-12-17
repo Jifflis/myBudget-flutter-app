@@ -9,6 +9,7 @@ import '../enum/status.dart';
 import '../model/settings.dart';
 import '../notification/bill_reminder_service.dart';
 import '../notification/budget_alert_notification_service.dart';
+import '../notification/local_notifications.dart';
 import '../provider/settings_provider.dart';
 import '../repository/recurring_bill_repository.dart';
 import '../repository/settings_repository.dart';
@@ -81,6 +82,28 @@ class MainController extends BaseController with WidgetsBindingObserver {
     status = Status.COMPLETED;
     checkTime();
     super.onInit();
+  }
+
+  @override
+  void onReady() {
+    super.onReady();
+    unawaited(_startNotifications());
+  }
+
+  Future<void> _startNotifications() async {
+    try {
+      if (!await billReminders.isEnabled() &&
+          !await budgetAlertNotifications.isEnabled()) {
+        return;
+      }
+      await localNotifications.requestStartupPermission();
+      await Future.wait(<Future<void>>[
+        billReminders.refresh(),
+        budgetAlertNotifications.refresh(),
+      ]);
+    } catch (_) {
+      debugPrint('Could not start notifications.');
+    }
   }
 
   set selectedBottomIndex(RxInt index) {

@@ -6,11 +6,11 @@ Help users see which budget accounts are approaching their spending limit before
 
 ## Behavior
 
-- Offer a **Spending alerts** switch in Add Budget Account and in Edit Budget for the current period. Alerts start off. Enabling them starts with a warning threshold of 80%, which can be set to a whole percentage from 1 to 100.
+- Offer a **Spending alerts** switch in Add Budget Account and in Edit Budget for the current period. New budgets start with an 80% warning threshold. Users can turn alerts off or set the threshold to a whole percentage from 1 to 100.
 - Show **Approaching limit** on the Home account card and in budget details when recorded expenses reach the warning threshold. Reaching the full budget also qualifies as approaching the limit. Show **Over budget** when expenses exceed the budget, with that status taking precedence.
 - Calculate spending from recorded expenses. Income and unpaid bills do not lower or increase spending for this alert. A zero budget shows an over-budget alert only once it has spending.
 - Update or clear the status as expenses or the budget amount change. Turning the switch off removes the alert label and stops new notifications for that budget. Existing balance and transaction information remains available.
-- Offer **Budget alert notifications** in Settings on Android, iOS, and macOS. The switch starts off and requires system notification permission. In-app alerts work independently.
+- Offer **Budget alert notifications** in Settings on Android, iOS, and macOS. The switch defaults to on when no preference is saved, and delivery requires system notification permission. In-app alerts work independently.
 - Check the current month after saving spending or budget changes and when the app starts or resumes. Turning notifications on also checks current spending. An already over-budget account sends the over-budget alert first.
 - Deliver each alert level at most once per budget per month, including across app restarts. An over-budget notification suppresses a lower-level notification for the rest of that month. Notification text omits budget names and amounts.
 

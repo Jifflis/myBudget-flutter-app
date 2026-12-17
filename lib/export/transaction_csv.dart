@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:file_picker/file_picker.dart';
 import 'package:intl/intl.dart';
 
 import '../constant/db_keys.dart';
@@ -32,6 +33,13 @@ class TransactionCsv {
         budgetDateKey(DateTime(end.year, end.month, end.day + 1)),
       ],
     );
+    return TransactionCsv.fromEntries(entries, currency: currency);
+  }
+
+  factory TransactionCsv.fromEntries(
+    Iterable<Transaction> entries, {
+    required String currency,
+  }) {
     final List<Transaction> sorted = List<Transaction>.of(entries)
       ..sort((Transaction a, Transaction b) {
         final int dateOrder = _dateOf(a).compareTo(_dateOf(b));
@@ -71,6 +79,15 @@ class TransactionCsv {
       : _entries.where((Transaction entry) => _accountId(entry) == accountId);
 
   int count(String? accountId) => _matching(accountId).length;
+
+  Future<String?> save({required String fileName, String? accountId}) =>
+      FilePicker.platform.saveFile(
+        dialogTitle: 'Save transaction CSV',
+        fileName: fileName,
+        type: FileType.custom,
+        allowedExtensions: const <String>['csv'],
+        bytes: encode(accountId: accountId),
+      );
 
   Uint8List encode({String? accountId}) {
     final StringBuffer csv = StringBuffer(

@@ -1,4 +1,3 @@
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -61,13 +60,10 @@ class _TransactionCsvDialogState extends State<TransactionCsvDialog> {
       _saveFailed = false;
     });
     try {
-      final String? path = await FilePicker.platform.saveFile(
-        dialogTitle: 'Save transaction CSV',
+      final String? path = await data.save(
         fileName: 'my-budget-transactions-${budgetDateKey(_range.start)}'
             '-to-${budgetDateKey(_range.end)}.csv',
-        type: FileType.custom,
-        allowedExtensions: const <String>['csv'],
-        bytes: data.encode(accountId: _accountId),
+        accountId: _accountId,
       );
       if (path != null && mounted) {
         Navigator.of(context).pop(true);

@@ -17,7 +17,7 @@ class AddBudgetController extends BaseController {
   TextEditingController amountController = TextEditingController();
   final TextEditingController alertPercentController =
       TextEditingController(text: Account.defaultAlertPercent.toString());
-  bool alertsEnabled = false;
+  bool alertsEnabled = true;
 
   void setAlertsEnabled(bool enabled) {
     alertsEnabled = enabled;
@@ -57,7 +57,7 @@ class AddBudgetController extends BaseController {
     accountController.clear();
     amountController.clear();
     alertPercentController.text = Account.defaultAlertPercent.toString();
-    setAlertsEnabled(false);
+    setAlertsEnabled(true);
   }
 
   /// Text form field validator

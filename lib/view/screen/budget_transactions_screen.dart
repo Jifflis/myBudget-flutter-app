@@ -1,13 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 
 import '../../enum/transaction_type.dart';
 import '../../model/account.dart';
 import '../../model/budget_cycle.dart';
 import '../../model/transaction.dart';
+import '../../provider/settings_provider.dart';
 import '../../repository/transaction_repository.dart';
 import '../../routes.dart';
 import '../widget/summary_totals.dart';
+import '../widget/transaction_csv_button.dart';
 import 'template_screen.dart';
 import 'transactions_screen.dart';
 
@@ -152,6 +155,17 @@ class _BudgetTransactionsState extends State<_BudgetTransactions> {
                       ),
                     ),
                     const SizedBox(width: 8),
+                    TransactionCsvButton(
+                      loadEntries: () => _entries,
+                      currency: Get.find<SettingsProvider>()
+                              .settings
+                              .currency
+                              ?.currencyID ??
+                          '',
+                      fileName: 'my-budget-account-transactions-'
+                          '${budgetDateKey(_dateRange?.start ?? _period.start)}'
+                          '-to-${budgetDateKey(_dateRange?.end ?? dayBefore(_period.end))}.csv',
+                    ),
                     IconButton.filledTonal(
                       tooltip: 'Add transaction',
                       icon: const Icon(Icons.add),
