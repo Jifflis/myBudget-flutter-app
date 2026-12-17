@@ -1,20 +1,21 @@
-# mybudget
+# My Budget
 
-A new Flutter application.
+My Budget is a Flutter app for managing budget accounts, recording income and expenses, tracking recurring bills, and reviewing spending. Budgeting works offline with data stored on the device.
 
-## Getting Started
+- [Complete functionality guide](docs/functional-guide.md) covers setup, daily workflows, settings, exports, recovery, and feature limits.
+- [Feature specifications](docs/features/) contain implementation details and verification history.
+- [Roadmap](ROADMAP.md) tracks planned work.
 
-This project is a starting point for a Flutter application.
+## Run locally
 
-A few resources to get you started if this is your first Flutter project:
+With Flutter and your target platform's tooling installed, run these commands from the repository root.
 
-- [Lab: Write your first Flutter app](https://flutter.dev/docs/get-started/codelab)
-- [Cookbook: Useful Flutter samples](https://flutter.dev/docs/cookbook)
+```sh
+flutter pub get
+flutter run
+flutter test
+```
 
-For help getting started with Flutter, view our
-[online documentation](https://flutter.dev/docs), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+Use `flutter devices` to find a target and `flutter run -d <device-id>` to select one. Native integration tests live in [integration_test](integration_test/). For example, run `flutter test integration_test/budget_workflow_test.dart -d macos` on a Mac with the required tooling.
 
-## Feature roadmap
-
-See the [My Budget feature roadmap](ROADMAP.md) for the implementation order, scope, and acceptance checks.
+Android internal distribution is documented in the [release guide](docs/features/android-internal-release.md). Optional diagnostic configuration is documented in the [application logging spec](docs/features/application-logging.md).
