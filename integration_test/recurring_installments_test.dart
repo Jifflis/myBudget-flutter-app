@@ -5,11 +5,13 @@ import 'package:integration_test/integration_test.dart';
 import 'package:mybudget/constant/db_keys.dart';
 import 'package:mybudget/model/account.dart';
 import 'package:mybudget/model/bill_installment.dart';
+import 'package:mybudget/model/budget_cycle.dart';
 import 'package:mybudget/model/recurring_bill.dart';
 import 'package:mybudget/model/transaction.dart' as model;
 import 'package:mybudget/repository/acount_repository.dart';
 import 'package:mybudget/repository/recurring_bill_repository.dart';
 import 'package:mybudget/repository/transaction_repository.dart';
+import 'package:mybudget/repository/upcoming_bill_preferences.dart';
 import 'package:mybudget/resources/local_db.dart';
 import 'package:mybudget/resources/migrations_script.dart';
 import 'package:mybudget/resources/recurring_installment_migration.dart';
@@ -18,6 +20,225 @@ import 'package:sqflite/sqflite.dart';
 
 void main() {
   IntegrationTestWidgetsFlutterBinding.ensureInitialized();
+
+  testWidgets('1,000 autopay installments allow reads during catch-up',
+      (WidgetTester tester) async {
+    final Directory directory =
+        await Directory.systemTemp.createTemp('autopay-batches');
+    final LocalDB local = LocalDB();
+    await local.initialize(databasePath: '${directory.path}/budget.db');
+    final Database db = local.db;
+    addTearDown(() async {
+      await db.close();
+      await directory.delete(recursive: true);
+    });
+
+    const int total = 1000;
+    final DateTime today = DateTime.now();
+    final String day = billDateKey(today);
+    final String period = budgetCycles.at(today).id;
+    await db.insert(
+      DBKey.ACCOUNT,
+      Account(
+        accountId: 'bulk-account',
+        budgetSeriesId: 'bulk-series',
+        title: 'Bills',
+        summaryId: period,
+        userId: 'local',
+        budget: 2000,
+        balance: 2000,
+      ).toJson(),
+    );
+    final Batch fixture = db.batch();
+    for (int index = 0; index < total; index++) {
+      fixture.insert('recurring_bills', <String, Object>{
+        'bill_id': 'bulk-$index',
+        'budget_series_id': 'bulk-series',
+        'name': 'Bill $index',
+        'amount': 1,
+        'first_due': day,
+        'paused': 0,
+        billAutopayColumn: day,
+      });
+    }
+    await fixture.commit(noResult: true);
+
+    final RecurringBillRepository bills = RecurringBillRepository(db);
+    final Stopwatch stopwatch = Stopwatch()..start();
+    bool finished = false;
+    final Future<int> recording = bills
+        .recordDueAutopay(through: today)
+        .whenComplete(() => finished = true);
+    bool readBetweenBatches = false;
+    while (!finished && !readBetweenBatches) {
+      final int count = Sqflite.firstIntValue(
+        await db.rawQuery('SELECT COUNT(*) FROM $installmentPaymentsTable'),
+      )!;
+      readBetweenBatches = count > 0 && count < total;
+      await Future<void>.delayed(const Duration(milliseconds: 1));
+    }
+    expect(await recording, total);
+    stopwatch.stop();
+    print(
+        'Recorded $total installments in ${stopwatch.elapsedMilliseconds} ms.');
+    expect(readBetweenBatches, isTrue);
+    expect(await bills.recordDueAutopay(through: today), 0);
+    expect((await db.query(DBKey.ACCOUNT)).single[DBKey.BALANCE], 1000);
+  });
+
+  testWidgets('autopay catches up once and leaves ineligible installments open',
+      (WidgetTester tester) async {
+    final Directory directory =
+        await Directory.systemTemp.createTemp('autopay-installments');
+    final LocalDB local = LocalDB();
+    await local.initialize(databasePath: '${directory.path}/budget.db');
+    final Database db = local.db;
+    addTearDown(() async {
+      await db.close();
+      await directory.delete(recursive: true);
+    });
+
+    final DateTime now = DateTime.now();
+    final DateTime today = DateTime(now.year, now.month, now.day);
+    final DateTime yesterday = DateTime(now.year, now.month, now.day - 1);
+    final DateTime nextMonth = DateTime(now.year, now.month + 1);
+    final DateTime catchUp = DateTime(now.year, now.month + 1, 2);
+    final String currentPeriod = budgetCycles.at(today).id;
+    final String futurePeriod = budgetCycles.at(nextMonth).id;
+    for (final String period in <String>{currentPeriod, futurePeriod}) {
+      await db.insert(
+        DBKey.ACCOUNT,
+        Account(
+          accountId: 'utilities-$period',
+          budgetSeriesId: 'autopay-utilities',
+          title: 'Utilities',
+          summaryId: period,
+          userId: 'local',
+          budget: 500,
+          balance: 500,
+        ).toJson(),
+      );
+      await db.insert(DBKey.MONTHLY_SUMMARY, <String, Object>{
+        DBKey.MONTHLY_SUMMARY_ID: period,
+        DBKey.USER_ID: 'local',
+        DBKey.CREATED_AT: today.toIso8601String(),
+        DBKey.UPDATED_AT: today.toIso8601String(),
+      });
+    }
+    final RecurringBillRepository bills = RecurringBillRepository(db);
+    Future<void> save(String id, DateTime date, {bool autopay = true}) =>
+        bills.save(RecurringBill(
+          id: id,
+          budgetSeriesId: 'autopay-utilities',
+          name: id,
+          amount: 20,
+          firstDue: date,
+          autopay: autopay,
+          frequency: BillFrequency.yearly,
+        ));
+    await save('due today', today);
+    await save('old overdue', yesterday);
+    await save('next month', nextMonth);
+    await save('manual', today, autopay: false);
+    await save('paused', today);
+    await bills.pause('paused', at: today);
+    await save('skipped', today);
+    await bills.setSkipped(
+      (await bills.installments()).singleWhere(
+        (BillInstallment item) => item.bill.id == 'skipped',
+      ),
+      skipped: true,
+    );
+    await save('already paid', today);
+    await bills.recordPayment(
+      billId: 'already paid',
+      due: today,
+      amount: 25,
+      paymentDate: today,
+    );
+
+    expect(await bills.recordDueAutopay(through: today), 1);
+    expect(await bills.recordDueAutopay(through: today), 0);
+    final List<Map<String, Object?>> todayExpenses =
+        await db.query(DBKey.TRANSACTION, orderBy: DBKey.AMOUNT);
+    expect(todayExpenses.map((Map<String, Object?> row) => row[DBKey.REMARKS]),
+        <String>['due today', 'already paid']);
+
+    await db.delete(DBKey.TRANSACTION,
+        where: '${DBKey.TRANSACTION_ID} = ?',
+        whereArgs: <Object>[todayExpenses.first[DBKey.TRANSACTION_ID]!]);
+    expect(await bills.recordDueAutopay(through: catchUp), 1);
+    expect(await bills.recordDueAutopay(through: catchUp), 0);
+    final Map<String, Object?> caughtUp = (await db.query(
+      DBKey.TRANSACTION,
+      where: '${DBKey.REMARKS} = ?',
+      whereArgs: <String>['next month'],
+    ))
+        .single;
+    expect(
+        DateTime.parse(caughtUp[DBKey.TRANSACTION_DATE]! as String), nextMonth);
+    expect(caughtUp[DBKey.ACCOUNT_ID], 'utilities-$futurePeriod');
+    expect(
+        (await db.query(DBKey.MONTHLY_SUMMARY,
+                where: '${DBKey.MONTHLY_SUMMARY_ID} = ?',
+                whereArgs: <String>[futurePeriod]))
+            .single[DBKey.EXPENSE],
+        20);
+    expect(await db.query(DBKey.TRANSACTION), hasLength(2));
+  });
+
+  testWidgets('upcoming window includes its end date across a month boundary',
+      (WidgetTester tester) async {
+    final Directory directory =
+        await Directory.systemTemp.createTemp('upcoming-installments');
+    final LocalDB local = LocalDB();
+    await local.initialize(databasePath: '${directory.path}/budget.db');
+    final Database db = local.db;
+    addTearDown(() async {
+      await db.close();
+      await directory.delete(recursive: true);
+    });
+
+    final DateTime now = DateTime.now();
+    final DateTime today = DateTime(now.year, now.month + 1, 0);
+    final DateTime end = UpcomingBillPreferences.endDate(
+        today, UpcomingBillPreferences.defaultDays);
+    final DateTime outside = DateTime(end.year, end.month, end.day + 1);
+    final Account account = Account(
+      accountId: 'upcoming-utilities',
+      budgetSeriesId: 'upcoming-utilities-series',
+      title: 'Utilities',
+      summaryId: monthlySummaryID(date: now),
+      userId: 'local',
+    );
+    await db.insert(DBKey.ACCOUNT, account.toJson());
+    final RecurringBillRepository bills = RecurringBillRepository(db);
+
+    for (final DateTime due in <DateTime>[today, end, outside]) {
+      await bills.save(RecurringBill(
+        id: billDateKey(due),
+        budgetSeriesId: account.budgetSeriesId,
+        name: 'Utilities due ${billDateKey(due)}',
+        amount: 20,
+        firstDue: due,
+      ));
+    }
+
+    Future<List<BillInstallment>> load() =>
+        bills.installments(through: today, upcomingThrough: end);
+
+    final List<BillInstallment> installments = await load();
+    expect(installments.map((BillInstallment item) => item.dueDate),
+        <DateTime>[today, end]);
+    expect(await db.query(billInstallmentsTable), hasLength(1));
+
+    await bills.editAmount(installments.last, 25, future: false);
+    expect((await load()).last.amount, 25);
+    await bills.setSkipped(installments.last, skipped: true);
+    final List<BillInstallment> afterSkip = await load();
+    expect(afterSkip, hasLength(2));
+    expect(afterSkip.last.skipped, isTrue);
+  });
 
   testWidgets(
       'migrate linked history and the known obligation without inferring gaps',

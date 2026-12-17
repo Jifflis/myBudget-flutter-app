@@ -21,13 +21,15 @@ import 'base_controller.dart';
 import 'error_date_dialog_controller.dart';
 import 'home_controller.dart';
 import 'initial_controller.dart';
+import 'transactions_controller.dart';
 
 enum MainTab { home, transactions, bills, settings }
 
 class MainController extends BaseController with WidgetsBindingObserver {
   MainController(this.context, this.settingsRepository,
       {bool useForTest = false})
-      : super(provideSettings: false) {
+      : _observeLifecycle = !useForTest,
+        super(provideSettings: false) {
     if (!useForTest) WidgetsBinding.instance.addObserver(this);
   }
 
@@ -39,37 +41,94 @@ class MainController extends BaseController with WidgetsBindingObserver {
   SettingsRepository settingsRepository;
 
   bool _refreshing = false;
+  bool _refreshPending = false;
+  bool _periodsPending = false;
+  bool _ready = false;
+  final bool _observeLifecycle;
+  Timer? _midnightRefresh;
+  final StreamController<void> _autopayChanges =
+      StreamController<void>.broadcast();
+
+  Stream<void> get autopayChanges => _autopayChanges.stream;
 
   @override
   Future<void> didChangeAppLifecycleState(final AppLifecycleState state) async {
     checkTime();
 
-    if (state == AppLifecycleState.resumed && !_refreshing) {
-      _refreshing = true;
-      try {
-        final bool rolledOver = await InitialController().refreshOnResume();
-        await localRecurringBills().generateInstallments();
-        unawaited(billReminders.refresh());
-        unawaited(budgetAlertNotifications.refresh());
-        if (Get.isRegistered<HomeController>()) {
-          final HomeController home = Get.find<HomeController>();
-          if (rolledOver) {
-            await home.reloadMonthlySummaries();
-          } else {
-            await home.updateCurrentMonthlyBudgetList();
-          }
-        }
-      } catch (_) {
-        AppLogger.error('Resume refresh failed');
-        debugPrint('Could not refresh budget periods.');
-      } finally {
-        _refreshing = false;
-      }
+    if (state == AppLifecycleState.resumed && _ready) {
+      _scheduleMidnightRefresh();
+      await _refreshBudgetData();
+    } else {
+      _midnightRefresh?.cancel();
     }
 
     if (state == AppLifecycleState.resumed &&
         MaintenanceUtil.isAbleToRequest(DateTime.now())) {
       MaintenanceUtil.showMaintenanceDialog(context);
+    }
+  }
+
+  void _scheduleMidnightRefresh() {
+    if (!_observeLifecycle || isClosed) {
+      return;
+    }
+    _midnightRefresh?.cancel();
+    final DateTime now = DateTime.now();
+    final DateTime tomorrow = DateTime(now.year, now.month, now.day + 1);
+    _midnightRefresh = Timer(tomorrow.difference(now), () {
+      _scheduleMidnightRefresh();
+      unawaited(_refreshBudgetData());
+    });
+  }
+
+  void requestAutopay() {
+    if (_ready) {
+      unawaited(_refreshBudgetData(refreshPeriods: false));
+    }
+  }
+
+  Future<void> _refreshBudgetData({bool refreshPeriods = true}) async {
+    if (isClosed) {
+      return;
+    }
+    if (_refreshing) {
+      _refreshPending = true;
+      _periodsPending |= refreshPeriods;
+      return;
+    }
+    _refreshing = true;
+    try {
+      final bool rolledOver =
+          refreshPeriods && await InitialController().refreshOnResume();
+      final int recorded = await localRecurringBills().recordDueAutopay();
+      if (recorded > 0 && !_autopayChanges.isClosed) {
+        _autopayChanges.add(null);
+        if (Get.isRegistered<TransactionsController>()) {
+          unawaited(Get.find<TransactionsController>()
+              .getTransactionList(showLoading: false));
+        }
+      }
+      unawaited(billReminders.refresh());
+      unawaited(budgetAlertNotifications.refresh());
+      if (Get.isRegistered<HomeController>()) {
+        final HomeController home = Get.find<HomeController>();
+        if (rolledOver || recorded > 0) {
+          await home.reloadMonthlySummaries(showLoading: false);
+        } else if (refreshPeriods) {
+          await home.updateCurrentMonthlyBudgetList();
+        }
+      }
+    } catch (_) {
+      AppLogger.error('Budget data refresh failed');
+      debugPrint('Could not refresh budget periods.');
+    } finally {
+      _refreshing = false;
+      if (_refreshPending && !isClosed) {
+        final bool refreshPeriods = _periodsPending;
+        _refreshPending = false;
+        _periodsPending = false;
+        unawaited(_refreshBudgetData(refreshPeriods: refreshPeriods));
+      }
     }
   }
 
@@ -89,7 +148,18 @@ class MainController extends BaseController with WidgetsBindingObserver {
   @override
   void onReady() {
     super.onReady();
-    unawaited(_startNotifications());
+    _ready = _observeLifecycle;
+    _scheduleMidnightRefresh();
+    if (_ready) {
+      unawaited(_startBudgetServices());
+    }
+  }
+
+  Future<void> _startBudgetServices() async {
+    await _refreshBudgetData(refreshPeriods: false);
+    if (!isClosed) {
+      await _startNotifications();
+    }
   }
 
   Future<void> _startNotifications() async {
@@ -122,9 +192,11 @@ class MainController extends BaseController with WidgetsBindingObserver {
   }
 
   @override
-  void dispose() {
+  void onClose() {
     WidgetsBinding.instance.removeObserver(this);
-    super.dispose();
+    _midnightRefresh?.cancel();
+    unawaited(_autopayChanges.close());
+    super.onClose();
   }
 
   /// Check if time is network provided.

@@ -1,15 +1,18 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 import 'package:mybudget/util/app_logger.dart';
 
 import '../../controller/home_controller.dart';
+import '../../controller/main_controller.dart';
 import '../../model/account.dart';
 import '../../model/bill_installment.dart';
 import '../../model/recurring_bill.dart';
-import '../../notification/bill_reminder_service.dart';
 import '../../notification/budget_alert_notification_service.dart';
 import '../../repository/recurring_bill_repository.dart';
+import '../../repository/upcoming_bill_preferences.dart';
 import '../../util/id_util.dart';
 import '../../util/number_util.dart';
 import 'template_screen.dart';
@@ -37,36 +40,67 @@ class _BillList extends StatefulWidget {
   State<_BillList> createState() => _BillListState();
 }
 
+typedef _BillListData = ({
+  List<BillInstallment> installments,
+  List<RecurringBill> schedules,
+  DateTime today,
+  DateTime upcomingThrough,
+});
+
 class _BillListState extends State<_BillList> with WidgetsBindingObserver {
-  late Future<(List<BillInstallment>, List<RecurringBill>)> _data = _load();
+  late Future<_BillListData> _data = _load();
+  StreamSubscription<void>? _autopaySubscription;
   bool _busy = false;
 
-  Future<(List<BillInstallment>, List<RecurringBill>)> _load() =>
-      AppLogger.load(
+  Future<_BillListData> _load() => AppLogger.load(
         'Recurring bills could not be loaded',
-        () async => (
-          await widget.repository.installments(),
-          await widget.repository.list(),
-        ),
+        () async {
+          final int days = await UpcomingBillPreferences().readDays();
+          final DateTime today = DateUtils.dateOnly(DateTime.now());
+          final DateTime upcomingThrough =
+              UpcomingBillPreferences.endDate(today, days);
+          return (
+            installments: await widget.repository
+                .installments(through: today, upcomingThrough: upcomingThrough),
+            schedules: await widget.repository.list(),
+            today: today,
+            upcomingThrough: upcomingThrough,
+          );
+        },
       );
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    if (Get.isRegistered<MainController>()) {
+      _autopaySubscription =
+          Get.find<MainController>().autopayChanges.listen((_) {
+        if (mounted && !_busy) {
+          _reload();
+        }
+      });
+    }
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    unawaited(_autopaySubscription?.cancel());
     super.dispose();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed && !_busy) {
-      setState(() => _data = _load());
+      _reload();
     }
+  }
+
+  void _reload() {
+    setState(() {
+      _data = _load();
+    });
   }
 
   Future<void> _run(Future<void> Function() action) async {
@@ -76,7 +110,9 @@ class _BillListState extends State<_BillList> with WidgetsBindingObserver {
     setState(() => _busy = true);
     try {
       await action();
-      await billReminders.refresh();
+      if (Get.isRegistered<MainController>()) {
+        Get.find<MainController>().requestAutopay();
+      }
     } on RecurringBillException catch (error) {
       AppLogger.error('Recurring bill update rejected');
       if (mounted) {
@@ -200,30 +236,40 @@ class _BillListState extends State<_BillList> with WidgetsBindingObserver {
 
   @override
   Widget build(BuildContext context) {
-    return FutureBuilder<(List<BillInstallment>, List<RecurringBill>)>(
+    return FutureBuilder<_BillListData>(
       future: _data,
-      builder: (BuildContext context,
-          AsyncSnapshot<(List<BillInstallment>, List<RecurringBill>)>
-              snapshot) {
+      builder: (BuildContext context, AsyncSnapshot<_BillListData> snapshot) {
         if (snapshot.hasError) {
           return Center(
             child: TextButton(
-              onPressed: () => setState(() => _data = _load()),
+              onPressed: _reload,
               child: const Text('Could not load bills. Try again'),
             ),
           );
         }
-        final (List<BillInstallment>, List<RecurringBill>)? data =
-            snapshot.data;
+        final _BillListData? data = snapshot.data;
         if (data == null) {
           return const Center(child: CircularProgressIndicator());
         }
-        final DateTime today = DateUtils.dateOnly(DateTime.now());
-        final List<BillInstallment> unpaid =
-            data.$1.where((BillInstallment item) => item.isOpen).toList();
-        final List<BillInstallment> overdue = unpaid
-            .where((BillInstallment item) => item.dueDate.isBefore(today))
+        final List<BillInstallment> unpaid = data.installments
+            .where((BillInstallment item) => item.isOpen)
             .toList();
+        final List<BillInstallment> overdue = unpaid
+            .where((BillInstallment item) => item.dueDate.isBefore(data.today))
+            .toList();
+        final List<BillInstallment> upcoming = unpaid
+            .where((BillInstallment item) =>
+                !item.dueDate.isBefore(data.today) &&
+                !item.dueDate.isAfter(data.upcomingThrough))
+            .toList();
+        final List<BillInstallment> paid = data.installments.reversed
+            .where((BillInstallment item) => item.paid)
+            .toList();
+        final List<BillInstallment> skipped = data.installments.reversed
+            .where((BillInstallment item) => item.skipped)
+            .toList();
+        final List<RecurringBill> paused =
+            data.schedules.where((RecurringBill bill) => bill.paused).toList();
         return DefaultTabController(
           length: 6,
           initialIndex: overdue.isEmpty ? 0 : 1,
@@ -241,49 +287,36 @@ class _BillListState extends State<_BillList> with WidgetsBindingObserver {
                   ),
                 ),
               ),
-              const TabBar(
+              TabBar(
                 isScrollable: true,
                 tabAlignment: TabAlignment.start,
                 tabs: <Widget>[
-                  Tab(text: 'Upcoming'),
-                  Tab(text: 'Overdue'),
-                  Tab(text: 'Paid'),
-                  Tab(text: 'Skipped'),
-                  Tab(text: 'Paused'),
-                  Tab(text: 'Schedules'),
+                  _countedTab('Upcoming', upcoming.length),
+                  _countedTab('Overdue', overdue.length),
+                  const Tab(text: 'Paid'),
+                  const Tab(text: 'Skipped'),
+                  const Tab(text: 'Paused'),
+                  const Tab(text: 'Schedules'),
                 ],
               ),
               Expanded(
                 child: TabBarView(
                   children: <Widget>[
                     _list(
-                      unpaid
-                          .where((BillInstallment item) =>
-                              !item.dueDate.isBefore(today))
-                          .map(_installmentCard),
-                      'No upcoming bills.',
+                      upcoming,
+                      _installmentCard,
+                      'No bills due through ${DateFormat.yMMMd().format(data.upcomingThrough)}.',
                     ),
-                    _list(overdue.map(_installmentCard), 'No overdue bills.'),
+                    _list(overdue, _installmentCard, 'No overdue bills.'),
+                    _list(paid, _installmentCard, 'No payments recorded.'),
                     _list(
-                        data.$1
-                            .where((BillInstallment item) => item.paid)
-                            .toList()
-                            .reversed
-                            .map(_installmentCard),
-                        'No payments recorded.'),
-                    _list(
-                      data.$1.reversed
-                          .where((BillInstallment item) => item.skipped)
-                          .map(_installmentCard),
+                      skipped,
+                      _installmentCard,
                       'No skipped installments.',
                     ),
-                    _list(
-                        data.$2
-                            .where((RecurringBill bill) => bill.paused)
-                            .map(_scheduleCard),
-                        'No paused schedules.'),
-                    _list(
-                        data.$2.map(_scheduleCard), 'No recurring schedules.'),
+                    _list(paused, _scheduleCard, 'No paused schedules.'),
+                    _list(data.schedules, _scheduleCard,
+                        'No recurring schedules.'),
                   ],
                 ),
               ),
@@ -294,9 +327,28 @@ class _BillListState extends State<_BillList> with WidgetsBindingObserver {
     );
   }
 
-  Widget _list(Iterable<Widget> items, String empty) => ListView(
+  Tab _countedTab(String title, int count) {
+    if (count == 0) {
+      return Tab(text: title);
+    }
+    return Tab(
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          Text(title),
+          const SizedBox(width: 6),
+          Badge(label: Text('$count')),
+        ],
+      ),
+    );
+  }
+
+  Widget _list<T>(List<T> items, Widget Function(T) buildItem, String empty) =>
+      ListView.builder(
         padding: const EdgeInsets.all(20),
-        children: items.isEmpty ? <Widget>[Text(empty)] : items.toList(),
+        itemCount: items.isEmpty ? 1 : items.length,
+        itemBuilder: (_, int index) =>
+            items.isEmpty ? Text(empty) : buildItem(items[index]),
       );
 
   Widget _installmentCard(BillInstallment item) => _card(
@@ -338,9 +390,13 @@ class _BillListState extends State<_BillList> with WidgetsBindingObserver {
 
   Widget _scheduleCard(RecurringBill bill) => _card(
         bill: bill,
-        subtitle: bill.paused
-            ? 'Paused · ${bill.frequency.label}'
-            : '${bill.frequency.label} · First due ${DateFormat.yMMMd().format(bill.firstDue)}',
+        subtitle: <String>[
+          if (bill.paused) 'Paused',
+          bill.frequency.label,
+          if (!bill.paused)
+            'First due ${DateFormat.yMMMd().format(bill.firstDue)}',
+          if (bill.autopay) 'Autopay',
+        ].join(' · '),
         actions: <Widget>[
           if (!bill.paused)
             FilledButton.tonal(
@@ -472,6 +528,7 @@ class _BillEditorState extends State<_BillEditor> {
       TextEditingController(text: widget.bill?.amount.toStringAsFixed(2));
   late BillFrequency _frequency =
       widget.bill?.frequency ?? BillFrequency.monthly;
+  late bool _autopay = widget.bill?.autopay ?? false;
   late DateTime _due =
       widget.bill?.firstDue ?? DateUtils.dateOnly(DateTime.now());
   late String? _series = widget.budgets
@@ -561,6 +618,14 @@ class _BillEditorState extends State<_BillEditor> {
                           setState(() => _due = date);
                       },
               ),
+              SwitchListTile(
+                contentPadding: EdgeInsets.zero,
+                title: const Text('Autopay'),
+                subtitle: const Text(
+                    'Record an expense on the due date for bills paid automatically elsewhere.'),
+                value: _autopay,
+                onChanged: (bool value) => setState(() => _autopay = value),
+              ),
             ],
           ),
         ),
@@ -584,6 +649,7 @@ class _BillEditorState extends State<_BillEditor> {
                     firstDue: _due,
                     frequency: _frequency,
                     paused: widget.bill?.paused ?? false,
+                    autopay: _autopay,
                   ));
             },
             child: const Text('Save bill'),

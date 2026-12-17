@@ -6,6 +6,20 @@ import '../model/recurring_bill.dart';
 const String billInstallmentsTable = 'recurring_bill_installments';
 const String installmentPaymentsTable = 'recurring_installment_payments';
 const String billAmountsTable = 'recurring_bill_amounts';
+const String billAutopayColumn = 'autopay_from';
+const String billAutopaySchema =
+    'ALTER TABLE recurring_bills ADD $billAutopayColumn TEXT';
+const List<String> billAutopayIndexes = <String>[
+  '''
+  CREATE INDEX autopay_due_installments
+  ON $billInstallmentsTable (due_date, recurring_bill_id)
+  WHERE skipped = 0
+  ''',
+  '''
+  CREATE INDEX installment_payment_history
+  ON $installmentPaymentsTable (recurring_bill_id, due_date)
+  ''',
+];
 
 const List<String> flexibleBillSchema = <String>[
   "ALTER TABLE recurring_bills ADD frequency TEXT NOT NULL DEFAULT 'monthly' "

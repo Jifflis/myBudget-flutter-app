@@ -92,6 +92,7 @@ void main() {
       'amount': 150,
       'first_due': '2026-12-01',
       'paused': 0,
+      billAutopayColumn: '2026-12-01',
     });
     await source.insert(billInstallmentsTable, <String, Object>{
       'recurring_bill_id': 'schedule',
@@ -158,11 +159,16 @@ void main() {
             <String, dynamic>{...row as Map<String, dynamic>}
               ..removeWhere((String key, _) => keys.contains(key)),
         ];
-    for (final int version in <int>[3, 2, 1]) {
+    for (final int version in <int>[4, 3, 2, 1]) {
       final Map<String, dynamic> legacyTables = <String, dynamic>{
         ...currentTables,
-        'recurring_bills': omit('recurring_bills', <String>['frequency']),
-        billInstallmentsTable: omit(billInstallmentsTable, <String>['skipped']),
+        'recurring_bills': omit('recurring_bills', <String>[
+          billAutopayColumn,
+          if (version < 4) 'frequency',
+        ]),
+        if (version < 4)
+          billInstallmentsTable:
+              omit(billInstallmentsTable, <String>['skipped']),
         if (version < 3)
           DBKey.TRANSACTION:
               omit(DBKey.TRANSACTION, <String>[DBKey.CATEGORY, DBKey.TAGS]),
@@ -179,8 +185,12 @@ void main() {
           jsonDecode(utf8.decode(legacy.encode())) as Map<String, dynamic>;
       final Map<String, dynamic> upgradedTables =
           upgraded['tables'] as Map<String, dynamic>;
-      expect(upgradedTables['recurring_bills'].single['frequency'], 'monthly');
-      expect(upgradedTables[billInstallmentsTable].last['skipped'], 0);
+      expect(
+          upgradedTables['recurring_bills'].single[billAutopayColumn], isNull);
+      expect(upgradedTables['recurring_bills'].single['frequency'],
+          version == 4 ? 'quarterly' : 'monthly');
+      expect(upgradedTables[billInstallmentsTable].last['skipped'],
+          version == 4 ? 1 : 0);
     }
     final Map<String, dynamic> tables =
         document['tables'] as Map<String, dynamic>;
