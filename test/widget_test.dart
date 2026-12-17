@@ -5,17 +5,24 @@ import 'package:mybudget/controller/initial_controller.dart';
 import 'package:mybudget/view/screen/initial_screen.dart';
 
 class TestInitialController extends InitialController {
+  bool started = false;
+
   @override
-  Future<void> init() async {}
+  Future<void> init() async {
+    started = true;
+  }
 }
 
 void main() {
-  testWidgets('shows the My Budget startup screen',
+  testWidgets('starts initialization without a second splash screen',
       (WidgetTester tester) async {
-    Get.put<InitialController>(TestInitialController());
+    final TestInitialController controller = TestInitialController();
+    Get.lazyPut<InitialController>(() => controller);
     addTearDown(Get.reset);
 
     await tester.pumpWidget(MaterialApp(home: InitialScreen()));
-    expect(find.text('My Budget'), findsOneWidget);
+    expect(controller.started, isTrue);
+    expect(find.text('My Budget'), findsNothing);
+    expect(find.byType(LinearProgressIndicator), findsNothing);
   });
 }

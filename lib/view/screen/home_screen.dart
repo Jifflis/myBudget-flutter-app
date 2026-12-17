@@ -13,6 +13,7 @@ import '../../repository/recurring_bill_repository.dart';
 import '../../routes.dart';
 import '../../util/number_util.dart';
 import '../../view/screen/template_screen.dart';
+import '../widget/app_bar_search_field.dart';
 import '../widget/budget_alert_indicator.dart';
 import '../widget/summary_totals.dart';
 import 'budget_transactions_screen.dart';
@@ -38,16 +39,29 @@ class HomeScreen extends StatelessWidget {
 /// PageViewer
 ///
 ///
-class PageViewer extends StatelessWidget {
+class PageViewer extends StatefulWidget {
   const PageViewer({Key? key, required this.controller}) : super(key: key);
 
   final HomeController controller;
 
   @override
+  State<PageViewer> createState() => _PageViewerState();
+}
+
+class _PageViewerState extends State<PageViewer> {
+  int _page = 0;
+  String? _query;
+
+  @override
   Widget build(BuildContext context) {
+    final HomeController controller = widget.controller;
     final List<MonthlySummary> cycles = controller.monthlyBudgetList;
     return PageView.builder(
       controller: controller.pageController,
+      onPageChanged: (int page) => setState(() {
+        _page = page;
+        _query = null;
+      }),
       reverse: true,
       itemCount: cycles.length,
       itemBuilder: (BuildContext context, int index) => HomePageTemplate(
@@ -55,6 +69,11 @@ class PageViewer extends StatelessWidget {
         index: index,
         hasPreviousCycle: index + 1 < cycles.length,
         pageController: controller.pageController,
+        searchQuery: index == _page ? _query : null,
+        onSearchChanged: (String? query) => setState(() {
+          _page = index;
+          _query = query;
+        }),
       ),
     );
   }
@@ -69,6 +88,8 @@ class HomePageTemplate extends TemplateScreen {
     required this.index,
     required this.hasPreviousCycle,
     required this.pageController,
+    required this.searchQuery,
+    required this.onSearchChanged,
   });
 
   @override
@@ -78,26 +99,37 @@ class HomePageTemplate extends TemplateScreen {
   final int index;
   final bool hasPreviousCycle;
   final PageController pageController;
+  final String? searchQuery;
+  final ValueChanged<String?> onSearchChanged;
 
   @override
-  Widget get title => Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Text(_buildTitle(index, monthlyBudgetModel),
-              maxLines: 1, overflow: TextOverflow.ellipsis),
-          if (index == 0 ||
-              budgetCycles
-                  .fromId(monthlyBudgetModel.monthlySummaryId)
-                  .isTransition)
-            Text(budgetCycles.fromId(monthlyBudgetModel.monthlySummaryId).label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 12)),
-        ],
+  Widget get title {
+    if (searchQuery != null) {
+      return AppBarSearchField(
+        label: 'Search accounts',
+        onChanged: onSearchChanged,
       );
+    }
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: <Widget>[
+        Text(_buildTitle(index, monthlyBudgetModel),
+            maxLines: 1, overflow: TextOverflow.ellipsis),
+        if (index == 0 ||
+            budgetCycles
+                .fromId(monthlyBudgetModel.monthlySummaryId)
+                .isTransition)
+          Text(budgetCycles.fromId(monthlyBudgetModel.monthlySummaryId).label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 12)),
+      ],
+    );
+  }
 
   @override
-  Widget? get leading => index == 0 ? super.leading : null;
+  Widget? get leading =>
+      searchQuery == null && index == 0 ? super.leading : null;
 
   @override
   Widget buildBody(BuildContext context) {
@@ -140,29 +172,42 @@ class HomePageTemplate extends TemplateScreen {
 
   @override
   List<Widget> getAppBarActions(BuildContext context) {
-    if (index == 0) {
+    if (searchQuery != null) {
       return <Widget>[
-        buildAddAction(
-          context,
-          label: 'Add budget',
-          onPressed: () {
-            Routes.pushNamed(Routes.SCREEN_ADD_BUDGET,
-                    navigator: Routes.homeNavigator)
-                ?.then((_) {
-              final HomeController controller = Get.find();
-              controller.updateCurrentMonthlyBudgetList();
-            });
-          },
+        IconButton(
+          tooltip: 'Close account search',
+          icon: const Icon(Icons.close),
+          onPressed: () => onSearchChanged(null),
         ),
       ];
     }
     return <Widget>[
       IconButton(
-        tooltip: 'Current cycle',
-        icon: const Icon(Icons.calendar_today_outlined),
-        onPressed: () => _showCycle(0),
+        tooltip: 'Search accounts',
+        icon: const Icon(Icons.search),
+        onPressed: () => onSearchChanged(''),
       ),
+      if (index == 0)
+        buildAddAction(
+          context,
+          label: 'Add budget',
+          onPressed: _openAddBudget,
+        )
+      else
+        IconButton(
+          tooltip: 'Current cycle',
+          icon: const Icon(Icons.calendar_today_outlined),
+          onPressed: () => _showCycle(0),
+        ),
     ];
+  }
+
+  void _openAddBudget() {
+    Routes.pushNamed(Routes.SCREEN_ADD_BUDGET, navigator: Routes.homeNavigator)
+        ?.then((_) {
+      final HomeController controller = Get.find();
+      controller.updateCurrentMonthlyBudgetList();
+    });
   }
 
   void _showCycle(int page) {
@@ -291,18 +336,45 @@ class HomePageTemplate extends TemplateScreen {
   /// Details section
   ///
   ///
-  Widget _buildItems(String currency, List<Widget> header) => ListView.builder(
+  Widget _buildItems(String currency, List<Widget> header) {
+    final String query = searchQuery?.trim().toLowerCase() ?? '';
+    final List<Account> allAccounts = monthlyBudgetModel.accountList;
+    final List<Account> accounts = query.isEmpty
+        ? allAccounts
+        : allAccounts
+            .where((Account account) =>
+                account.title.toLowerCase().contains(query))
+            .toList();
+    return ListView.builder(
       itemBuilder: (BuildContext context, int position) {
         if (position < header.length) {
           return header[position];
         }
-        if (monthlyBudgetModel.accountList.isEmpty) {
+        if (accounts.isEmpty && allAccounts.isNotEmpty) {
           return const Padding(
             padding: EdgeInsets.all(24),
-            child: Center(child: Text('No budget accounts yet.')),
+            child: Center(child: Text('No matching accounts.')),
           );
         }
-        final int index = position - header.length;
+        if (allAccounts.isEmpty) {
+          return Padding(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              children: <Widget>[
+                const Text('No budget accounts yet.'),
+                if (index == 0) ...<Widget>[
+                  const SizedBox(height: 12),
+                  FilledButton.icon(
+                    onPressed: _openAddBudget,
+                    icon: const Icon(Icons.add),
+                    label: const Text('Create account'),
+                  ),
+                ],
+              ],
+            ),
+          );
+        }
+        final Account account = accounts[position - header.length];
         return InkWell(
           onTap: () {
             if (monthlyBudgetModel.monthlySummaryId !=
@@ -312,25 +384,23 @@ class HomePageTemplate extends TemplateScreen {
             }
 
             Routes.pushNamed(Routes.SCREEN_ADD_TRANSACTION,
-                    navigator: Routes.homeNavigator,
-                    arguments: monthlyBudgetModel.accountList[index])
+                    navigator: Routes.homeNavigator, arguments: account)
                 ?.then((_) {
               final HomeController controller = Get.find();
               controller.updateCurrentMonthlyBudgetList();
             });
           },
           child: BudgetItem(
-            budget: monthlyBudgetModel.accountList[index],
+            budget: account,
             currency: currency,
             showActions: monthlyBudgetModel.monthlySummaryId ==
                 budgetCycles.at(DateTime.now()).id,
           ),
         );
       },
-      itemCount: header.length +
-          (monthlyBudgetModel.accountList.isEmpty
-              ? 1
-              : monthlyBudgetModel.accountList.length));
+      itemCount: header.length + (accounts.isEmpty ? 1 : accounts.length),
+    );
+  }
 }
 
 /// Budget Item

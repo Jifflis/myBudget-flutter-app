@@ -5,6 +5,10 @@ import '../../app_lock/app_lock_gate.dart';
 import 'template_screen.dart';
 
 class AppLockSettingsScreen extends TemplateScreen {
+  AppLockSettingsScreen({this.fromOnboarding = false});
+
+  final bool fromOnboarding;
+
   @override
   Widget get title => const Text('App Lock');
 
@@ -12,11 +16,14 @@ class AppLockSettingsScreen extends TemplateScreen {
   Widget getLeading(BuildContext context) => const BackButton();
 
   @override
-  Widget buildBody(BuildContext context) => const _LockSettings();
+  Widget buildBody(BuildContext context) =>
+      _LockSettings(fromOnboarding: fromOnboarding);
 }
 
 class _LockSettings extends StatefulWidget {
-  const _LockSettings();
+  const _LockSettings({required this.fromOnboarding});
+
+  final bool fromOnboarding;
 
   @override
   State<_LockSettings> createState() => _LockSettingsState();
@@ -51,8 +58,9 @@ class _LockSettingsState extends State<_LockSettings> {
           _loaded = true;
           _enabled = options != null;
           _seconds = options?.secondsAway ?? _defaultSecondsAway;
-          _biometrics = options?.biometrics ?? false;
-          _savedBiometrics = _biometrics;
+          _savedBiometrics = options?.biometrics ?? false;
+          _biometrics =
+              options?.biometrics ?? (widget.fromOnboarding && available);
           _available = available;
           _error = null;
         });
@@ -138,6 +146,10 @@ class _LockSettingsState extends State<_LockSettings> {
             return;
           }
           await appLock.enable(replacement, recovery, options);
+        }
+        if (widget.fromOnboarding && mounted) {
+          Navigator.of(context).pop(options.biometrics);
+          return;
         }
       }
       if (mounted) {

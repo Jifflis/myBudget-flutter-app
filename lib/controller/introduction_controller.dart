@@ -19,8 +19,12 @@ class IntroductionController extends CurrencyController {
   ///
   Future<Status> save() async {
     status = Status.LOADING;
-    await _saveSettings(userProvider.user);
-    status = Status.COMPLETED;
+    try {
+      await _saveSettings(userProvider.user);
+      status = Status.COMPLETED;
+    } catch (_) {
+      status = Status.ERROR;
+    }
     return status;
   }
 

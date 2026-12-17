@@ -8,6 +8,7 @@ import 'package:sqflite/sqflite.dart';
 
 import '../constant/db_keys.dart';
 import '../model/budget_cycle.dart';
+import '../model/transaction_labels.dart';
 import '../repository/budget_cycle_repository.dart';
 import '../resources/local_db.dart';
 import '../resources/recurring_installment_migration.dart';
@@ -24,7 +25,7 @@ const Map<String, String> _columns = <String, String>{
       'budget expense balance adjusted income auto_deduct budget_alert_percent '
       'created_at updated_at user_id',
   DBKey.TRANSACTION: 'id transaction_id user_id account_id amount remarks '
-      'transaction_date transaction_type created_at updated_at',
+      'transaction_date transaction_type created_at updated_at category tags',
   'recurring_bills':
       'bill_id budget_series_id name amount first_due paused generation_month',
   'recurring_bill_payments': 'bill_id due_month transaction_id account_id',
@@ -81,7 +82,7 @@ class BudgetBackup {
   Uint8List encode() => Uint8List.fromList(utf8.encode(jsonEncode(
         <String, Object>{
           'format': 'my-budget-backup',
-          'version': 2,
+          'version': 3,
           'createdAt': createdAt.toIso8601String(),
           'tables': _rows,
         },
@@ -141,10 +142,11 @@ class BackupRepository {
         document['format'] != 'my-budget-backup') {
       throw const FormatException('This file is not a My Budget backup.');
     }
-    final bool legacy = document['version'] == 1;
-    if (!legacy && document['version'] != 2) {
+    final Object? version = document['version'];
+    if (version != 1 && version != 2 && version != 3) {
       throw const FormatException('This backup version is unsupported.');
     }
+    final bool legacy = version == 1;
     final Object? timestamp = document['createdAt'];
     final DateTime? createdAt =
         timestamp is String ? DateTime.tryParse(timestamp) : null;
@@ -162,6 +164,10 @@ class BackupRepository {
           ? <dynamic>[]
           : tables[table.key];
       final List<String> columns = table.value.split(' ');
+      if (version != 3 && table.key == DBKey.TRANSACTION) {
+        columns.removeWhere((String column) =>
+            column == DBKey.CATEGORY || column == DBKey.TAGS);
+      }
       if (values is! List<dynamic>) {
         throw const FormatException('The backup is missing required records.');
       }
@@ -216,6 +222,10 @@ class BackupRepository {
                     ? value is! int
                     : value is! String))) {
       throw const FormatException('The backup contains an invalid field.');
+    }
+
+    if (table == DBKey.TRANSACTION && column == DBKey.TAGS) {
+      decodeTransactionTags(value as String?);
     }
 
     final bool requiresTimestamp =

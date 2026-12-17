@@ -51,8 +51,11 @@ abstract class TemplateScreen extends StatelessWidget {
       centerTitle: false,
       automaticallyImplyLeading: false,
       bottom: PreferredSize(
-        preferredSize: const Size.fromHeight(1),
-        child: Divider(height: 1, color: colors.outlineVariant),
+        preferredSize: const Size.fromHeight(7),
+        child: Padding(
+          padding: const EdgeInsets.only(top: 6),
+          child: Divider(height: 1, color: colors.outlineVariant),
+        ),
       ),
     );
   }

@@ -29,6 +29,8 @@ class DBKey {
   static const String TRANSACTION = 'transactions';
   static const String TRANSACTION_ID = 'transaction_id';
   static const String AMOUNT = 'amount';
+  static const String CATEGORY = 'category';
+  static const String TAGS = 'tags';
   static const String REMARKS = 'remarks';
   static const String TRANSACTION_DATE = 'transaction_date';
   static const String TRANSACTION_TYPE = 'transaction_type';

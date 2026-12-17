@@ -13,8 +13,8 @@ import '../../model/transaction.dart';
 import '../../repository/acount_repository.dart';
 import '../../repository/transaction_repository.dart';
 import '../../routes.dart';
-import '../dialog/add_transaction_success_dialog.dart';
 import '../widget/transaction_entry_fields.dart';
+import '../widget/transaction_label_fields.dart';
 import 'template_screen.dart';
 
 class AddTransactionScreen extends TemplateScreen {
@@ -143,6 +143,12 @@ class AddTransactionScreen extends TemplateScreen {
                           prefixIcon: Icon(Icons.notes_outlined),
                         ),
                       ),
+                      const SizedBox(height: 16),
+                      TransactionLabelFields(
+                        category: controller.categoryController,
+                        tags: controller.tagsController,
+                        enabled: !controller.saving,
+                      ),
                       if (!pinSave) ...<Widget>[
                         const SizedBox(height: 24),
                         save,
@@ -202,21 +208,9 @@ class AddTransactionScreen extends TemplateScreen {
       }
       return;
     }
-    if (!saved || !context.mounted) {
-      return;
+    if (saved && context.mounted && ModalRoute.of(context)?.isCurrent == true) {
+      Navigator.pop(context);
     }
-    showAddTransactionSuccessDialog(
-      context: context,
-      close: () {
-        Navigator.of(context, rootNavigator: true).pop();
-        Navigator.pop(context);
-      },
-      addAnother: () => Navigator.of(context, rootNavigator: true).pop(),
-      title: controller.selectedAccount!.title,
-      amount: controller.amountController.text,
-      remarks: controller.remarksController.text,
-    );
-    controller.resetFields();
   }
 
   Widget _buildDetails(

@@ -53,12 +53,8 @@ class ResourceHelper {
     ),
     ResourceDefinition(
       type: Account,
-      builder: (
-        Map<String, dynamic> json,
-        LocalProvider localProvider,
-      ) =>
-          Account(
-              json: json, accountId: '', summaryId: '', userId: '', title: ''),
+      builder: (Map<String, dynamic> json, LocalProvider _) =>
+          _buildAccount(json),
       name: DBKey.ACCOUNT,
       toMap: (Account account) => account.toJson(),
     ),
@@ -110,24 +106,37 @@ class ResourceHelper {
         Map<String, dynamic> json,
         LocalProvider localProvider,
       ) async {
-        final List<Account> accounts = await localProvider.list<Account>(
-          orderBy: 'id desc',
-          where: '${DBKey.MONTHLY_SUMMARY_ID}=?',
-          whereArgs: <dynamic>[
+        final MonthlySummary summary = MonthlySummary(json: json);
+        final List<Map<String, Object?>> accounts =
+            await localProvider.db.rawQuery(
+          """
+          SELECT a.*
+          FROM ${DBKey.ACCOUNT} AS a
+          LEFT JOIN ${DBKey.TRANSACTION} AS t
+            ON t.${DBKey.ACCOUNT_ID} = a.${DBKey.ACCOUNT_ID}
+          WHERE a.${DBKey.MONTHLY_SUMMARY_ID} = ?
+          GROUP BY a.id
+          ORDER BY MAX(
+            strftime('%Y-%m-%d %H:%M:%f',
+              COALESCE(NULLIF(t.${DBKey.TRANSACTION_DATE}, ''), t.${DBKey.UPDATED_AT}))
+            || '|' || printf('%020d', t.id)
+          ) DESC, a.id DESC
+          """,
+          <String>[
             json[DBKey.MONTHLY_SUMMARY_ID] ??
                 budgetCycles.at(DateTime.now()).id,
           ],
         );
-
-        final MonthlySummary? summary = MonthlySummary(json: json);
-        summary?.accountList = accounts;
-
+        summary.accountList = accounts.map(_buildAccount).toList();
         return summary;
       },
       name: DBKey.MONTHLY_SUMMARY,
       toMap: (MonthlySummary summary) => summary.toJson(),
     ),
   ];
+
+  static Account _buildAccount(Map<String, dynamic> json) =>
+      Account(json: json, accountId: '', summaryId: '', userId: '', title: '');
 
   static ResourceDefinition get<T>() => _resources
       .singleWhere((ResourceDefinition resource) => resource.type == T);

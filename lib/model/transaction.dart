@@ -1,9 +1,12 @@
+import 'dart:convert';
+
 import 'package:intl/intl.dart';
 import 'package:meta/meta.dart';
 
 import '../constant/db_keys.dart';
 import 'account.dart';
 import 'base_model.dart';
+import 'transaction_labels.dart';
 
 class Transaction extends BaseModel {
   Transaction({
@@ -13,6 +16,8 @@ class Transaction extends BaseModel {
     required this.remarks,
     required this.amount,
     required this.transactionType,
+    this.category,
+    this.tags = const <String>[],
     this.date,
     this.title,
     this.account,
@@ -34,6 +39,8 @@ class Transaction extends BaseModel {
   String userID;
   String accountID;
   String? remarks;
+  String? category;
+  List<String> tags;
   String transactionType;
   DateTime? date;
   double amount;
@@ -45,6 +52,8 @@ class Transaction extends BaseModel {
     userID = json[DBKey.USER_ID];
     accountID = json[DBKey.ACCOUNT_ID];
     remarks = json[DBKey.REMARKS]?.toString();
+    category = transactionCategory(json[DBKey.CATEGORY] as String?);
+    tags = decodeTransactionTags(json[DBKey.TAGS] as String?);
     amount = json[DBKey.AMOUNT];
     createdAt = DateTime.parse(json[DBKey.CREATED_AT]);
     updatedAT = DateTime.parse(json[DBKey.UPDATED_AT]);
@@ -75,6 +84,8 @@ class Transaction extends BaseModel {
     map[DBKey.USER_ID] = userID;
     map[DBKey.ACCOUNT_ID] = accountID;
     map[DBKey.REMARKS] = remarks;
+    map[DBKey.CATEGORY] = transactionCategory(category);
+    map[DBKey.TAGS] = tags.isEmpty ? null : jsonEncode(transactionTags(tags));
     map[DBKey.AMOUNT] = amount;
     map[DBKey.TRANSACTION_TYPE] = transactionType;
     map[DBKey.CREATED_AT] =

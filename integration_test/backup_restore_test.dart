@@ -78,6 +78,8 @@ void main() {
       'account_id': 'rent',
       'amount': 150,
       'transaction_type': 'expense',
+      'category': 'Housing',
+      'tags': '["monthly","rent"]',
       'transaction_date': _timestamp,
       'created_at': _timestamp,
       'updated_at': _timestamp,
@@ -144,13 +146,26 @@ void main() {
     await expectLater(repository.read(corrupt), throwsFormatException);
     final Map<String, dynamic> legacyTables = <String, dynamic>{
       ...document['tables'] as Map<String, dynamic>,
-    }..remove('budget_cycle_changes');
+      DBKey.TRANSACTION: <Map<String, dynamic>>[
+        for (final dynamic row in document['tables'][DBKey.TRANSACTION])
+          <String, dynamic>{...row as Map<String, dynamic>}
+            ..remove(DBKey.CATEGORY)
+            ..remove(DBKey.TAGS),
+      ],
+    };
+    await corrupt.writeAsString(jsonEncode(<String, dynamic>{
+      ...document,
+      'version': 2,
+      'tables': legacyTables,
+    }));
+    expect((await repository.read(corrupt)).transactions, 1);
+    legacyTables.remove('budget_cycle_changes');
     await corrupt.writeAsString(jsonEncode(<String, dynamic>{
       ...document,
       'version': 1,
       'tables': legacyTables,
     }));
-    expect((await repository.read(corrupt)).budgets, 1);
+    expect((await repository.read(corrupt)).transactions, 1);
     final Map<String, dynamic> tables =
         document['tables'] as Map<String, dynamic>;
     final List<dynamic> schedules = tables['recurring_bills'] as List<dynamic>;

@@ -5,10 +5,12 @@ import '../../constant/db_keys.dart';
 import '../../model/budget_cycle.dart';
 import '../../model/monthly_spending_report.dart';
 import '../../model/transaction.dart';
+import '../../model/transaction_labels.dart';
 import '../../repository/transaction_repository.dart';
 import '../../routes.dart';
 import '../../util/number_util.dart';
 import '../widget/summary_totals.dart';
+import '../widget/transaction_label_filter.dart';
 import 'template_screen.dart';
 
 class MonthlySpendingReportScreen extends TemplateScreen {
@@ -38,12 +40,19 @@ class _ReportBody extends StatefulWidget {
   State<_ReportBody> createState() => _ReportBodyState();
 }
 
+typedef _ReportData = ({
+  BudgetPeriod period,
+  BudgetPeriod previous,
+  List<Transaction> entries,
+});
+
 class _ReportBodyState extends State<_ReportBody> {
   static final DateTime _earliest = DateTime(1900);
   late BudgetPeriod _period = budgetCycles.at(DateTime.now());
-  late Future<MonthlySpendingReport> _report = _load(_period);
+  late Future<_ReportData> _report = _load(_period);
+  TransactionLabel? _filter;
 
-  Future<MonthlySpendingReport> _load(BudgetPeriod period) async {
+  Future<_ReportData> _load(BudgetPeriod period) async {
     final BudgetPeriod previous = budgetCycles.at(dayBefore(period.start));
     const String date =
         "COALESCE(NULLIF(${DBKey.TRANSACTION_DATE}, ''), ${DBKey.UPDATED_AT})";
@@ -55,7 +64,7 @@ class _ReportBodyState extends State<_ReportBody> {
         budgetDateKey(period.end)
       ],
     );
-    return MonthlySpendingReport(period, previous, entries);
+    return (period: period, previous: previous, entries: entries);
   }
 
   void _selectMonth(DateTime date) {
@@ -165,10 +174,10 @@ class _ReportBodyState extends State<_ReportBody> {
           ),
         ),
         Expanded(
-          child: FutureBuilder<MonthlySpendingReport>(
+          child: FutureBuilder<_ReportData>(
             future: _report,
-            builder: (BuildContext context,
-                AsyncSnapshot<MonthlySpendingReport> snapshot) {
+            builder:
+                (BuildContext context, AsyncSnapshot<_ReportData> snapshot) {
               if (snapshot.connectionState != ConnectionState.done) {
                 return const Center(child: CircularProgressIndicator());
               }
@@ -188,7 +197,18 @@ class _ReportBodyState extends State<_ReportBody> {
     );
   }
 
-  Widget _buildReport(BuildContext context, MonthlySpendingReport report) {
+  Widget _buildReport(BuildContext context, _ReportData data) {
+    final TransactionLabel? filter = _filter;
+    final MonthlySpendingReport report = MonthlySpendingReport(
+      data.period,
+      data.previous,
+      filter == null
+          ? data.entries
+          : data.entries
+              .where(
+                  (Transaction entry) => matchesTransactionLabel(entry, filter))
+              .toList(),
+    );
     final double difference = report.expenses - report.previousExpenses;
     final String change = amountFormatter(difference.abs()) == '0.00'
         ? 'No change in spending'
@@ -197,6 +217,16 @@ class _ReportBodyState extends State<_ReportBody> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
       children: <Widget>[
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TransactionLabelFilter(
+            options: transactionLabelOptions(data.entries),
+            selected: _filter,
+            onChanged: (TransactionLabel? filter) =>
+                setState(() => _filter = filter),
+          ),
+        ),
+        const SizedBox(height: 8),
         Card(
           margin: EdgeInsets.zero,
           child: Padding(
@@ -225,14 +255,27 @@ class _ReportBodyState extends State<_ReportBody> {
             ),
           ),
         ),
+        if (report.categories.isNotEmpty) ...<Widget>[
+          const SizedBox(height: 20),
+          Text('Spending by category',
+              style: Theme.of(context).textTheme.titleMedium),
+          for (final SpendingCategory category in report.categories)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(category.name ?? 'Uncategorized'),
+              trailing: Text(_money(category.total)),
+            ),
+        ],
         const SizedBox(height: 20),
         Text('Spending by budget',
             style: Theme.of(context).textTheme.titleMedium),
         const SizedBox(height: 8),
         if (report.accounts.isEmpty)
-          const Padding(
-            padding: EdgeInsets.symmetric(vertical: 16),
-            child: Text('No expenses recorded this month.'),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 16),
+            child: Text(filter == null
+                ? 'No expenses recorded in this period.'
+                : 'No expenses match this filter.'),
           ),
         for (final SpendingAccount account in report.accounts)
           Card(

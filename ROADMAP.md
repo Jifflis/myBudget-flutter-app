@@ -147,6 +147,8 @@ The initial release supports monthly bills, shows one unpaid installment per sch
 
 ## 9. Transaction categories and tags
 
+[Feature specification](docs/features/transaction-categories-and-tags.md)
+
 - Let users assign an optional category and multiple tags when adding or editing a transaction. Existing entries can stay uncategorized.
 - Filter Transactions and Reports by category or tag across budget accounts. Show categorized spending and an Uncategorized total within the selected date range or budget cycle.
 

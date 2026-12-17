@@ -1,6 +1,5 @@
+import 'dart:async';
 import 'dart:collection';
-
-import 'package:flutter/cupertino.dart';
 
 import '../constant/db_keys.dart';
 import '../enum/status.dart';
@@ -8,8 +7,10 @@ import '../enum/transaction_type.dart';
 import '../enum/transaction_view_type.dart';
 import '../model/budget_cycle.dart';
 import '../model/transaction.dart';
+import '../model/transaction_labels.dart';
 import '../repository/transaction_repository.dart';
 import '../util/date_util.dart';
+import '../util/number_util.dart';
 import 'base_controller.dart';
 
 class TransactionsController extends BaseController {
@@ -19,7 +20,31 @@ class TransactionsController extends BaseController {
 
   final TransactionRepository transactionRepository;
 
-  TextEditingController searchController = TextEditingController();
+  bool _isSearching = false;
+
+  bool get isSearching => _isSearching;
+  String _query = '';
+  int _loadId = 0;
+
+  TransactionLabel? _labelFilter;
+  TransactionLabel? get labelFilter => _labelFilter;
+  Map<TransactionLabel, String> labelOptions = <TransactionLabel, String>{};
+
+  void setLabelFilter(TransactionLabel? filter) {
+    _labelFilter = filter;
+    _applySearch();
+    update();
+  }
+
+  bool get hasFilter => hasSearchQuery || _labelFilter != null;
+
+  bool get hasSearchQuery => _query.isNotEmpty;
+
+  @override
+  void onInit() {
+    super.onInit();
+    unawaited(getTransactionList());
+  }
 
   /// Holds the data for the list of transactions
   ///
@@ -49,29 +74,47 @@ class TransactionsController extends BaseController {
   ///
   bool isCurrentDate = true;
 
-  // Methods -------------------------------------------------------------------------
-  //
-  //
-
-  Future<void> search(String text) async {
-    final List<Transaction> transactions = <Transaction>[];
-    final String query = text.toLowerCase();
-    for (final Transaction transaction in _transactions) {
-      if ((transaction.remarks?.toLowerCase() ?? '').contains(query) ||
-          (transaction.account?.title.toLowerCase() ?? '').contains(query) ||
-          transaction.amount.toString().contains(query)) {
-        transactions.add(transaction);
-      }
-    }
-
-    filteredTransaction = text.isEmpty ? _transactions : transactions;
+  void openSearch() {
+    _isSearching = true;
     update();
   }
 
-  void setTotalValues() {
+  void closeSearch() {
+    _isSearching = false;
+    search('');
+  }
+
+  void search(String text) {
+    _query = text.trim().toLowerCase();
+    _applySearch();
+    update();
+  }
+
+  void _applySearch() {
+    final bool searchAmounts = RegExp(r'[0-9]').hasMatch(_query);
+    final TransactionLabel? label = _labelFilter;
+    _filteredTransactions = hasFilter
+        ? _transactions.where((Transaction entry) {
+            return (label == null || matchesTransactionLabel(entry, label)) &&
+                (!hasSearchQuery || _matchesSearch(entry, searchAmounts));
+          }).toList()
+        : _transactions;
+    _setTotalValues();
+  }
+
+  bool _matchesSearch(Transaction transaction, bool searchAmounts) {
+    return (transaction.remarks?.toLowerCase() ?? '').contains(_query) ||
+        (transaction.account?.title.toLowerCase() ?? '').contains(_query) ||
+        (searchAmounts &&
+            (transaction.amount.toString().contains(_query) ||
+                transaction.amount.toStringAsFixed(2).contains(_query) ||
+                amountFormatter(transaction.amount.abs()).contains(_query)));
+  }
+
+  void _setTotalValues() {
     double overAllExpense = 0.0;
     double overAllIncome = 0.0;
-    for (final Transaction transaction in filteredTransaction) {
+    for (final Transaction transaction in _filteredTransactions) {
       if (transaction.transactionType == TransactionType.income.valueString) {
         overAllIncome += transaction.amount;
       } else {
@@ -88,30 +131,30 @@ class TransactionsController extends BaseController {
   UnmodifiableListView<Transaction> get filteredTransaction =>
       UnmodifiableListView<Transaction>(_filteredTransactions);
 
-  set filteredTransaction(List<Transaction> transactions) {
-    _filteredTransactions = transactions;
-    setTotalValues();
-  }
-
-  /// A setter for [_transactions]
-  ///
-  set transactions(List<Transaction> transactions) {
-    _transactions = transactions;
-    filteredTransaction = _transactions;
-  }
-
-  /// Initialize transaction list
-  ///
-  ///
   Future<void> getTransactionList() async {
+    final int loadId = ++_loadId;
+    final List<String> whereArgs = _getWhereArgs();
     status = Status.LOADING;
-    transactions = await transactionRepository.getTransactions(
-      where:
-          "COALESCE(NULLIF(${DBKey.TRANSACTION_DATE}, ''), ${DBKey.UPDATED_AT}) >= ? "
-          "AND COALESCE(NULLIF(${DBKey.TRANSACTION_DATE}, ''), ${DBKey.UPDATED_AT}) < ?",
-      whereArgs: _getWhereArgs(),
-    );
-    status = Status.COMPLETED;
+    try {
+      final List<Transaction> transactions =
+          await transactionRepository.getTransactions(
+        where:
+            "COALESCE(NULLIF(${DBKey.TRANSACTION_DATE}, ''), ${DBKey.UPDATED_AT}) >= ? "
+            "AND COALESCE(NULLIF(${DBKey.TRANSACTION_DATE}, ''), ${DBKey.UPDATED_AT}) < ?",
+        whereArgs: whereArgs,
+      );
+      if (isClosed || loadId != _loadId) {
+        return;
+      }
+      _transactions = transactions;
+      labelOptions = transactionLabelOptions(transactions);
+      _applySearch();
+      status = Status.COMPLETED;
+    } catch (_) {
+      if (!isClosed && loadId == _loadId) {
+        status = Status.ERROR;
+      }
+    }
   }
 
   /// A getter for [_transactionViewType]
@@ -231,25 +274,6 @@ class TransactionsController extends BaseController {
       budgetDateKey(day ? _selectedDate : period.start),
       budgetDateKey(end),
     ];
-  }
-
-  /// Update specific transaction from list
-  ///
-  ///
-  Future<void> updateItem(Transaction transaction) async {
-    final Transaction? temp =
-        await transactionRepository.getTransaction(transaction.transactionID);
-
-    if (temp != null) {
-      _transactions[_transactions.indexWhere((Transaction element) =>
-          element.transactionID == transaction.transactionID)] = temp;
-    } else {
-      _transactions.removeWhere((Transaction element) =>
-          element.transactionID == transaction.transactionID);
-    }
-
-    filteredTransaction = _transactions;
-    update();
   }
 
   /// Get title

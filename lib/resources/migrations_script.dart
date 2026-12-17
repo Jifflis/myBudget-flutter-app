@@ -82,3 +82,8 @@ const List<String> migrationScript7 = <String>[
 const List<String> migrationScript8 = <String>[
   'CREATE TABLE notification_preferences (key TEXT PRIMARY KEY, value TEXT NOT NULL)',
 ];
+
+const List<String> migrationScript10 = <String>[
+  'ALTER TABLE ${DBKey.TRANSACTION} ADD ${DBKey.CATEGORY} TEXT',
+  'ALTER TABLE ${DBKey.TRANSACTION} ADD ${DBKey.TAGS} TEXT',
+];
