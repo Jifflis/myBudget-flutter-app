@@ -19,7 +19,7 @@ class BudgetAlertNotificationService {
 
   Future<bool> isEnabled() async =>
       localNotifications.supported &&
-      (await _preferences.getBool(_enabledKey) ?? false);
+      (await _preferences.getBool(_enabledKey) ?? true);
 
   Future<bool> setEnabled(bool enabled) => _serialize(() async {
         if (!localNotifications.supported) {

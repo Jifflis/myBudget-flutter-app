@@ -10,12 +10,14 @@ import '../../controller/view_transaction_controller.dart';
 import '../../enum/transaction_type.dart';
 import '../../model/budget_cycle.dart';
 import '../../model/transaction.dart';
+import '../../provider/settings_provider.dart';
 import '../../repository/acount_repository.dart';
 import '../../repository/transaction_repository.dart';
 import '../../routes.dart';
 import '../../util/number_util.dart';
 import '../dialog/confirmation_dialog.dart';
 import '../dialog/success_dialog.dart';
+import '../widget/transaction_csv_button.dart';
 import '../widget/transaction_entry_fields.dart';
 import '../widget/transaction_label_fields.dart';
 import 'template_screen.dart';
@@ -35,6 +37,17 @@ class ViewTransactionScreen extends TemplateScreen {
 
   @override
   Widget get title => const Text('View Transaction');
+
+  @override
+  List<Widget> getAppBarActions(BuildContext context) => <Widget>[
+        TransactionCsvButton(
+          loadEntries: () => <Transaction>[_controller.transaction],
+          currency:
+              Get.find<SettingsProvider>().settings.currency?.currencyID ?? '',
+          fileName: 'my-budget-transaction-'
+              '${budgetDateKey(transaction.date ?? transaction.updatedAT!)}.csv',
+        ),
+      ];
 
   @override
   Widget buildBody(BuildContext context) {

@@ -80,8 +80,6 @@ class InitialController extends BaseController {
     //initialize monthly summary
     await _refreshBudgetPeriods();
     await localRecurringBills().generateInstallments();
-    unawaited(billReminders.refresh());
-    unawaited(budgetAlertNotifications.refresh());
 
     //set complete status
     status = Status.COMPLETED;

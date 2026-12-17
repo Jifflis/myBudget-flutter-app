@@ -6,7 +6,7 @@ Notify users about unpaid recurring bill installments seven days before they are
 
 ## Behavior
 
-- Offer a **Bill reminders** switch in Settings. Ask for notification permission when the user enables it. Reminders are off by default.
+- Offer a **Bill reminders** switch in Settings. Reminders default to on when no preference is saved. System permission is requested once at startup or when the user explicitly enables reminders.
 - Schedule local notifications at 9 AM in the device's local time. Combine all installments that need attention on the same date into one notification, with counts for each reason. The notification omits bill names and amounts.
 - Count an existing unpaid installment even if its schedule is paused. A paused schedule creates no reminders for future installments that have yet to be generated.
 - Project future dates for active schedules without creating installment records simply to send a reminder. An advance-paid installment is excluded, and reversing a payment restores its remaining reminders.
@@ -15,7 +15,7 @@ Notify users about unpaid recurring bill installments seven days before they are
 
 ## Data and offline behavior
 
-Store the opt-in on the device. Bill data and notification scheduling stay local. Use a stable notification identifier per calendar date so refreshing the queue replaces outdated notifications without creating duplicates. Existing bills become eligible when the user enables reminders, and their data stays intact.
+Store notification preferences on the device. Bill data and notification scheduling stay local. Use a stable notification identifier per calendar date so refreshing the queue replaces outdated notifications without creating duplicates. Existing bills become eligible when reminders and system permission are enabled, and their data stays intact.
 
 ## Acceptance checks
 
