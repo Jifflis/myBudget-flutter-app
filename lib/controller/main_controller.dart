@@ -3,6 +3,7 @@ import 'dart:io';
 
 import 'package:flutter/cupertino.dart';
 import 'package:get/get.dart';
+import 'package:mybudget/util/app_logger.dart';
 
 import '../channel/SettingsChannel.dart';
 import '../enum/status.dart';
@@ -59,6 +60,7 @@ class MainController extends BaseController with WidgetsBindingObserver {
           }
         }
       } catch (_) {
+        AppLogger.error('Resume refresh failed');
         debugPrint('Could not refresh budget periods.');
       } finally {
         _refreshing = false;
@@ -102,6 +104,7 @@ class MainController extends BaseController with WidgetsBindingObserver {
         budgetAlertNotifications.refresh(),
       ]);
     } catch (_) {
+      AppLogger.error('Notification startup failed');
       debugPrint('Could not start notifications.');
     }
   }
@@ -113,7 +116,10 @@ class MainController extends BaseController with WidgetsBindingObserver {
 
   RxInt get selectedBottomIndex => _selectedBottomIndex;
 
-  void selectTab(MainTab tab) => selectedBottomIndex = tab.index.obs;
+  void selectTab(MainTab tab) {
+    AppLogger.info('Select ${tab.name} tab');
+    selectedBottomIndex = tab.index.obs;
+  }
 
   @override
   void dispose() {

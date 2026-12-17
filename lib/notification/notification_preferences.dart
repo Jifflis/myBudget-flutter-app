@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:mybudget/util/app_logger.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:sqflite/sqflite.dart';
 
@@ -37,6 +38,7 @@ class NotificationPreferences {
     try {
       value = await readLegacy(SharedPreferencesAsync());
     } catch (_) {
+      AppLogger.error('Notification preference read failed');
       // Older builds used platform preferences, which may be unavailable.
     }
     await _write(key, value, conflict: ConflictAlgorithm.ignore);

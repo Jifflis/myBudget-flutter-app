@@ -1,3 +1,4 @@
+import 'package:mybudget/util/app_logger.dart';
 import 'package:sqflite/sqflite.dart';
 
 import '../model/budget_cycle.dart';
@@ -274,6 +275,7 @@ class RecurringBillRepository {
 
   Future<void> setSkipped(BillInstallment installment,
       {required bool skipped}) {
+    AppLogger.info(skipped ? 'Skip bill installment' : 'Restore bill installment');
     return _database.transaction((Transaction db) async {
       final BillInstallment current =
           await _loadInstallment(db, installment.bill.id, installment.dueDate);
@@ -315,10 +317,12 @@ class RecurringBillRepository {
   }
 
   Future<void> save(RecurringBill bill) async {
+    AppLogger.info('Save recurring bill schedule');
     if (bill.name.trim().isEmpty || !bill.amount.isFinite || bill.amount <= 0) {
       throw const RecurringBillException('Enter a bill name and valid amount.');
     }
-    await _database.transaction((Transaction transaction) async {
+    final bool created =
+        await _database.transaction((Transaction transaction) async {
       final Account? budget =
           await _budgetFor(transaction, bill.budgetSeriesId, DateTime.now());
       if (budget == null || budget.autoDeduct) {
@@ -345,18 +349,32 @@ class RecurringBillRepository {
           'paused': bill.paused ? 1 : 0,
         });
       }
+      return updated == 0;
     });
+    if (created) {
+      AppLogger.info('Recurring bill added', action: 'add_bill');
+    }
   }
 
-  Future<void> pause(String id, {DateTime? at}) {
-    return _database.transaction((Transaction transaction) async {
+  Future<void> pause(String id, {DateTime? at}) async {
+    AppLogger.info('Pause recurring bill schedule');
+    final int updated =
+        await _database.transaction((Transaction transaction) async {
       await _generateThrough(transaction, at ?? DateTime.now());
-      await transaction.update(_bills, <String, Object>{'paused': 1},
-          where: 'bill_id = ?', whereArgs: <Object>[id]);
+      return transaction.update(
+        _bills,
+        <String, Object>{'paused': 1},
+        where: 'bill_id = ? AND paused = 0',
+        whereArgs: <Object>[id],
+      );
     });
+    if (updated > 0) {
+      AppLogger.info('Recurring bill paused', action: 'pause_bill');
+    }
   }
 
   Future<void> resume(String id, {DateTime? at}) {
+    AppLogger.info('Resume recurring bill schedule');
     return _database.transaction((Transaction transaction) async {
       final RecurringBill bill = await _getBill(transaction, id);
       if (!bill.paused) {

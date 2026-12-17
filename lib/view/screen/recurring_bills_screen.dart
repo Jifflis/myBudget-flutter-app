@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
+import 'package:mybudget/util/app_logger.dart';
 
 import '../../controller/home_controller.dart';
 import '../../model/account.dart';
@@ -40,8 +41,14 @@ class _BillListState extends State<_BillList> with WidgetsBindingObserver {
   late Future<(List<BillInstallment>, List<RecurringBill>)> _data = _load();
   bool _busy = false;
 
-  Future<(List<BillInstallment>, List<RecurringBill>)> _load() async =>
-      (await widget.repository.installments(), await widget.repository.list());
+  Future<(List<BillInstallment>, List<RecurringBill>)> _load() =>
+      AppLogger.load(
+        'Recurring bills could not be loaded',
+        () async => (
+          await widget.repository.installments(),
+          await widget.repository.list(),
+        ),
+      );
 
   @override
   void initState() {
@@ -71,10 +78,12 @@ class _BillListState extends State<_BillList> with WidgetsBindingObserver {
       await action();
       await billReminders.refresh();
     } on RecurringBillException catch (error) {
+      AppLogger.error('Recurring bill update rejected');
       if (mounted) {
         _showMessage(error.message);
       }
     } catch (_) {
+      AppLogger.error('Recurring bill update failed');
       if (mounted) {
         _showMessage('Could not update the bill. Try again.');
       }
@@ -94,10 +103,12 @@ class _BillListState extends State<_BillList> with WidgetsBindingObserver {
   }
 
   Future<void> _edit([RecurringBill? bill]) => _run(() async {
+        AppLogger.info('Open recurring bill editor');
         final List<Account> budgets =
             await widget.repository.availableBudgets();
         if (!mounted) return;
         if (budgets.isEmpty) {
+          AppLogger.error('No eligible budget for recurring bills');
           _showMessage('Add a budget with auto-deduction turned off first.');
           return;
         }
@@ -109,6 +120,7 @@ class _BillListState extends State<_BillList> with WidgetsBindingObserver {
       });
 
   Future<void> _editAmount(BillInstallment installment) => _run(() async {
+        AppLogger.info('Edit installment amount');
         final (double, bool)? edit = await showDialog<(double, bool)>(
           context: context,
           builder: (_) => _InstallmentAmountEditor(installment: installment),
@@ -120,6 +132,7 @@ class _BillListState extends State<_BillList> with WidgetsBindingObserver {
       });
 
   Future<void> _advance(RecurringBill bill) => _run(() async {
+        AppLogger.info('Start advance bill payment');
         final DateTime now = DateTime.now();
         final DateTime nextMonth = DateTime(now.year, now.month + 1);
         final DateTime first = bill.occurrenceOnOrAfter(nextMonth);
@@ -148,10 +161,14 @@ class _BillListState extends State<_BillList> with WidgetsBindingObserver {
           _showMessage('Restore this installment before recording a payment.');
           return;
         }
-        await _recordPayment(draft);
+        await _recordPayment(draft, advance: true);
       });
 
-  Future<void> _recordPayment(BillInstallment installment) async {
+  Future<void> _recordPayment(
+    BillInstallment installment, {
+    bool advance = false,
+  }) async {
+    AppLogger.info('Start bill payment');
     final (double, DateTime)? payment = await showDialog<(double, DateTime)>(
       context: context,
       builder: (_) => _PaymentEditor(installment: installment),
@@ -166,6 +183,9 @@ class _BillListState extends State<_BillList> with WidgetsBindingObserver {
       paymentDate: payment.$2,
     );
     if (recorded) {
+      if (advance) {
+        AppLogger.info('Advance payment recorded', action: 'advance_payment');
+      }
       await budgetAlertNotifications.refresh();
       if (Get.isRegistered<HomeController>()) {
         await Get.find<HomeController>().updateCurrentMonthlyBudgetList();
@@ -550,7 +570,10 @@ class _BillEditorState extends State<_BillEditor> {
               child: const Text('Cancel')),
           FilledButton(
             onPressed: () {
-              if (!_form.currentState!.validate()) return;
+              if (!_form.currentState!.validate()) {
+                AppLogger.error('Recurring bill form validation failed');
+                return;
+              }
               Navigator.pop(
                   context,
                   RecurringBill(

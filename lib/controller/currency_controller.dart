@@ -1,3 +1,5 @@
+import 'package:mybudget/util/app_logger.dart';
+
 import 'dart:collection';
 
 import '../model/currency.dart';
@@ -30,6 +32,7 @@ class CurrencyController extends BaseController {
   /// Set selected currency
   ///
   set selectedCurrency(Currency currency) {
+    AppLogger.info('Choose currency');
     _selectedCurrency = currency;
     update();
   }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:mybudget/util/app_logger.dart';
 
 import '../../constant/db_keys.dart';
 import '../../model/budget_cycle.dart';
@@ -52,7 +53,12 @@ class _ReportBodyState extends State<_ReportBody> {
   late Future<_ReportData> _report = _load(_period);
   TransactionLabel? _filter;
 
-  Future<_ReportData> _load(BudgetPeriod period) async {
+  Future<_ReportData> _load(BudgetPeriod period) => AppLogger.load(
+        'Spending report could not be loaded',
+        () => _readReport(period),
+      );
+
+  Future<_ReportData> _readReport(BudgetPeriod period) async {
     final BudgetPeriod previous = budgetCycles.at(dayBefore(period.start));
     const String date =
         "COALESCE(NULLIF(${DBKey.TRANSACTION_DATE}, ''), ${DBKey.UPDATED_AT})";
@@ -68,6 +74,7 @@ class _ReportBodyState extends State<_ReportBody> {
   }
 
   void _selectMonth(DateTime date) {
+    AppLogger.info('Change spending report month');
     setState(() {
       _period = budgetCycles.at(date);
       _report = _load(_period);
@@ -75,6 +82,7 @@ class _ReportBodyState extends State<_ReportBody> {
   }
 
   Future<void> _pickMonth() async {
+    AppLogger.info('Open spending report month picker');
     final DateTime? date = await showDatePicker(
       context: context,
       initialDate: _period.start,
@@ -88,6 +96,7 @@ class _ReportBodyState extends State<_ReportBody> {
   }
 
   Future<void> _openAccount(SpendingAccount account) async {
+    AppLogger.info('Open spending report budget details');
     final Transaction? entry = await showModalBottomSheet<Transaction>(
       context: context,
       useSafeArea: true,

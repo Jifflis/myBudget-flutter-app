@@ -8,6 +8,7 @@ import 'model/transaction.dart';
 import 'provider/settings_provider.dart';
 import 'repository/acount_repository.dart';
 import 'repository/transaction_repository.dart';
+import 'util/screen_navigation_observer.dart';
 import 'view/screen/add_budget_screen.dart';
 import 'view/screen/add_transaction_screen.dart';
 import 'view/screen/change_currency_screen.dart';
@@ -44,6 +45,9 @@ class Routes {
   static const String SCREEN_VIEW_TRANSACTION = '/view_transaction_screen';
   static const String SCREEN_CHANGE_CURRENCY = '/change_currency_screen';
   static const String SCREEN_SET_PASSCODE = '/set_passcode_screen';
+  static const String SCREEN_BUDGET_TRANSACTIONS = '/budget_transactions';
+  static const String SCREEN_BACKUP = '/backup';
+  static const String SCREEN_BUDGET_CYCLE = '/budget_cycle';
 
   //navigator key ------------------------------------------------------------
   /// set navigators key.
@@ -310,7 +314,7 @@ class Routes {
 /// A navigator widget who is a child of [MaterialApp] navigator.
 ///
 ///
-class SubNavigator extends StatelessWidget {
+class SubNavigator extends StatefulWidget {
   const SubNavigator(
       {required this.navigatorKey, required this.initialRoute, Key? key})
       : super(key: key);
@@ -319,10 +323,18 @@ class SubNavigator extends StatelessWidget {
   final String initialRoute;
 
   @override
+  State<SubNavigator> createState() => _SubNavigatorState();
+}
+
+class _SubNavigatorState extends State<SubNavigator> {
+  final ScreenNavigationObserver _navigationLogger =
+      ScreenNavigationObserver();
+
+  @override
   Widget build(BuildContext context) {
     final _SubNavigatorObserver _navigatorObserver =
-        _SubNavigatorObserver(initialRoute, navigatorKey);
-    Routes.currentSubNavigatorInitialRoute = initialRoute;
+        _SubNavigatorObserver(widget.initialRoute, widget.navigatorKey);
+    Routes.currentSubNavigatorInitialRoute = widget.initialRoute;
 
     return WillPopScope(
       onWillPop: () async {
@@ -332,18 +344,18 @@ class SubNavigator extends StatelessWidget {
           return true;
         }
 
-        final bool canPop = navigatorKey.currentState?.canPop() ?? false;
+        final bool canPop = widget.navigatorKey.currentState?.canPop() ?? false;
 
         if (canPop) {
-          navigatorKey.currentState?.pop();
+          widget.navigatorKey.currentState?.pop();
         }
 
         return !canPop;
       },
       child: Navigator(
-        key: navigatorKey,
-        observers: <NavigatorObserver>[_navigatorObserver],
-        initialRoute: initialRoute,
+        key: widget.navigatorKey,
+        observers: <NavigatorObserver>[_navigatorObserver, _navigationLogger],
+        initialRoute: widget.initialRoute,
         onGenerateInitialRoutes: (NavigatorState _, String routeName) =>
             <Route<dynamic>>[
           Routes.onGenerateRoute(RouteSettings(name: routeName))!,

@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:collection';
 
 import 'package:flutter/material.dart';
+import 'package:mybudget/util/app_logger.dart';
 
 import '../constant/general.dart';
 import '../enum/status.dart';
@@ -60,12 +61,14 @@ class AddTransactionController extends BaseController {
 
   TransactionType get transactionType => _transactionType;
   set transactionType(TransactionType type) {
+    AppLogger.info('Change new transaction type');
     _transactionType = type;
     update();
   }
 
   DateTime get selectedDate => _selectedDate;
   set selectedDate(DateTime date) {
+    AppLogger.info('Change new transaction date');
     _selectedDate = date;
     update();
   }
@@ -77,6 +80,7 @@ class AddTransactionController extends BaseController {
 
   Account? get selectedAccount => _selectedAccount;
   set selectedAccount(Account? account) {
+    AppLogger.info('Change new transaction budget');
     _selectedAccount = account;
     update();
   }
@@ -87,6 +91,7 @@ class AddTransactionController extends BaseController {
     try {
       accounts = await accountRepository.getAccountsForMonth(DateTime.now());
     } catch (_) {
+      AppLogger.error('Transaction form initialization failed');
       if (!isClosed) {
         status = Status.ERROR;
       }
@@ -111,6 +116,7 @@ class AddTransactionController extends BaseController {
   }
 
   Future<bool> save() async {
+    AppLogger.info('Create transaction');
     final Account? account = selectedAccount;
     final double? amount = double.tryParse(amountController.text);
     if (_saving ||
@@ -140,6 +146,7 @@ class AddTransactionController extends BaseController {
         account,
         settingsProvider.settings.settingsId,
       );
+      AppLogger.info('Transaction created', action: 'add_transaction');
       settingsProvider.settings.lastTransactionBudgetSeriesId =
           account.budgetSeriesId;
       unawaited(budgetAlertNotifications.refresh());

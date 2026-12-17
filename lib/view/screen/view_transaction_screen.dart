@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
 import 'package:mybudget/constant/general.dart';
+import 'package:mybudget/util/app_logger.dart';
 import 'package:oktoast/oktoast.dart';
 
 import '../../controller/home_controller.dart';
@@ -358,6 +359,7 @@ class ViewTransactionScreen extends TemplateScreen {
   Future<void> _save(
       BuildContext context, ViewTransactionController controller) async {
     if (!(controller.formKey.currentState?.validate() ?? false)) {
+      AppLogger.error('Transaction edit form validation failed');
       return;
     }
     if (controller.remarksController.text == SYSTEM_GEN) {
@@ -369,9 +371,11 @@ class ViewTransactionScreen extends TemplateScreen {
     try {
       updated = await controller.updateTransaction();
     } on MissingCycleBudget catch (error) {
+      AppLogger.error('Transaction update requires a cycle budget');
       showToast(error.toString());
       return;
     } catch (_) {
+      AppLogger.error('Transaction update failed');
       showToast('Could not update the transaction. Try again.');
       return;
     }
@@ -394,6 +398,7 @@ class ViewTransactionScreen extends TemplateScreen {
     ViewTransactionController controller,
     Object? draft,
   ) async {
+    AppLogger.info('Open transaction draft');
     await Navigator.of(context).pushNamed(
       Routes.SCREEN_ADD_TRANSACTION,
       arguments: draft,

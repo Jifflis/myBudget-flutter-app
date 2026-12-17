@@ -1,3 +1,5 @@
+import 'package:mybudget/util/app_logger.dart';
+
 import 'dart:async';
 import 'dart:collection';
 
@@ -31,6 +33,7 @@ class TransactionsController extends BaseController {
   Map<TransactionLabel, String> labelOptions = <TransactionLabel, String>{};
 
   void setLabelFilter(TransactionLabel? filter) {
+    AppLogger.info('Change transaction label filter');
     _labelFilter = filter;
     _applySearch();
     update();
@@ -75,11 +78,13 @@ class TransactionsController extends BaseController {
   bool isCurrentDate = true;
 
   void openSearch() {
+    AppLogger.info('Open transaction search');
     _isSearching = true;
     update();
   }
 
   void closeSearch() {
+    AppLogger.info('Close transaction search');
     _isSearching = false;
     search('');
   }
@@ -151,6 +156,7 @@ class TransactionsController extends BaseController {
       _applySearch();
       status = Status.COMPLETED;
     } catch (_) {
+      AppLogger.error('Transaction list load failed');
       if (!isClosed && loadId == _loadId) {
         status = Status.ERROR;
       }
@@ -167,6 +173,7 @@ class TransactionsController extends BaseController {
   /// It will fetch transaction list
   ///
   set transactionViewType(TransactionViewType viewType) {
+    AppLogger.info('Change transaction grouping');
     _transactionViewType = viewType;
     setIsCurrentDate();
     getTransactionList();
@@ -217,6 +224,7 @@ class TransactionsController extends BaseController {
   /// It will fetch transaction list
   ///
   set selectedDate(DateTime selectedDate) {
+    AppLogger.info('Choose transaction period');
     _selectedDate = selectedDate;
     setIsCurrentDate();
     getTransactionList();
@@ -226,6 +234,7 @@ class TransactionsController extends BaseController {
   /// This will set [_transactionViewType] into [TransactionViewType.day]
   ///
   void viewTodayTransaction() {
+    AppLogger.info('Show today’s transactions');
     _transactionViewType = TransactionViewType.day;
     selectedDate = DateTime.now();
   }
@@ -234,6 +243,7 @@ class TransactionsController extends BaseController {
   /// It will trigger to fetch the list of transactions
   ///
   void previous() {
+    AppLogger.info('Show previous transaction period');
     if (_transactionViewType == TransactionViewType.day) {
       selectedDate = DateTime(
         selectedDate.year,
@@ -249,6 +259,7 @@ class TransactionsController extends BaseController {
   /// It will trigger to fetch the list of transactions
   ///
   void next() {
+    AppLogger.info('Show next transaction period');
     if (_transactionViewType == TransactionViewType.day) {
       selectedDate = DateTime(
         selectedDate.year,

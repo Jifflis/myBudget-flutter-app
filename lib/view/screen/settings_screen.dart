@@ -47,7 +47,10 @@ class SettingsScreen extends TemplateScreen {
                 title: const Text('Backup and restore'),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(builder: (_) => BackupScreen()),
+                  MaterialPageRoute<void>(
+                    settings: const RouteSettings(name: Routes.SCREEN_BACKUP),
+                    builder: (_) => BackupScreen(),
+                  ),
                 ),
               ),
               const Divider(height: 1, indent: 56),
@@ -56,7 +59,10 @@ class SettingsScreen extends TemplateScreen {
                 title: const Text('Budget cycle'),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(builder: (_) => BudgetCycleScreen()),
+                  MaterialPageRoute<void>(
+                    settings: const RouteSettings(name: Routes.SCREEN_BUDGET_CYCLE),
+                    builder: (_) => BudgetCycleScreen(),
+                  ),
                 ),
               ),
               const Divider(height: 1, indent: 56),

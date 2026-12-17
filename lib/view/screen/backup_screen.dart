@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:mybudget/util/app_logger.dart';
 
 import '../../backup/backup_repository.dart';
 import '../../controller/initial_controller.dart';
@@ -29,8 +30,13 @@ class _BackupActions extends StatefulWidget {
 
 class _BackupActionsState extends State<_BackupActions> {
   final BackupRepository _repository = BackupRepository();
-  late Future<bool> _hasRecovery = _repository.hasRecovery();
+  late Future<bool> _hasRecovery = _checkRecovery();
   bool _busy = false;
+
+  Future<bool> _checkRecovery() => AppLogger.load(
+        'Recovery copy availability check failed',
+        _repository.hasRecovery,
+      );
 
   Future<void> _run(
     Future<void> Function() action, {
@@ -43,14 +49,16 @@ class _BackupActionsState extends State<_BackupActions> {
     try {
       await action();
     } on FormatException catch (error) {
+      AppLogger.error('Backup operation rejected');
       _showMessage(error.message);
     } catch (_) {
+      AppLogger.error('Backup operation failed');
       _showMessage(errorMessage);
     } finally {
       if (mounted) {
         setState(() {
           _busy = false;
-          _hasRecovery = _repository.hasRecovery();
+          _hasRecovery = _checkRecovery();
         });
       }
     }
@@ -65,6 +73,7 @@ class _BackupActionsState extends State<_BackupActions> {
   }
 
   Future<void> _save(BudgetBackup backup, {required bool recovery}) async {
+    AppLogger.info('Export backup file');
     final Uint8List bytes = backup.encode();
     if (bytes.length > BackupRepository.maxBytes) {
       throw const FormatException('This backup exceeds the 32 MiB file limit.');
@@ -79,11 +88,13 @@ class _BackupActionsState extends State<_BackupActions> {
       bytes: bytes,
     );
     if (selected != null) {
+      AppLogger.info('Backup exported', action: 'export_backup');
       _showMessage('Backup saved.');
     }
   }
 
   Future<void> _choose() async {
+    AppLogger.info('Choose backup file');
     final FilePickerResult? result = await FilePicker.platform.pickFiles(
       type: FileType.custom,
       allowedExtensions: const <String>['json'],
@@ -95,6 +106,7 @@ class _BackupActionsState extends State<_BackupActions> {
   }
 
   Future<void> _preview(BudgetBackup backup) async {
+    AppLogger.info('Review backup restore');
     if (!mounted) {
       return;
     }
@@ -139,11 +151,13 @@ class _BackupActionsState extends State<_BackupActions> {
       return;
     }
 
+    AppLogger.info('Restore budget data from backup');
     await _repository.restore(backup);
     try {
       await InitialController().reloadAfterRestore();
       _showMessage('Backup restored. A recovery copy is available.');
     } catch (_) {
+      AppLogger.error('Reload after backup restore failed');
       _showMessage('Backup restored. Reopen My Budget to reload your data.');
     }
   }

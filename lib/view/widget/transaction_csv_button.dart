@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:mybudget/util/app_logger.dart';
 
 import '../../export/transaction_csv.dart';
 import '../../model/transaction.dart';
@@ -25,6 +26,7 @@ class _TransactionCsvButtonState extends State<TransactionCsvButton> {
   bool _saving = false;
 
   Future<void> _export() async {
+    AppLogger.info('Export budget transactions CSV');
     if (_saving) return;
     setState(() => _saving = true);
     final String fileName = widget.fileName;
@@ -44,6 +46,7 @@ class _TransactionCsvButtonState extends State<TransactionCsvButton> {
         _showMessage('CSV saved.');
       }
     } catch (_) {
+      AppLogger.error('Budget CSV export failed');
       _showMessage('Could not save the CSV. Please try again.');
     } finally {
       if (mounted) setState(() => _saving = false);
