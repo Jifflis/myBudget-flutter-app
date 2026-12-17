@@ -179,6 +179,8 @@ The initial release supports monthly bills, shows one unpaid installment per sch
 
 ## 13. CSV transaction export
 
+[Feature specification](docs/features/csv-transaction-export.md)
+
 - Export transactions from a selected date range, with an optional budget account filter.
 - Include the recorded date, account, type, amount, currency, and remarks. Include categories and tags when available.
 

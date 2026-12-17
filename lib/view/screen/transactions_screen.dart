@@ -8,10 +8,12 @@ import '../../controller/home_controller.dart';
 import '../../controller/transactions_controller.dart';
 import '../../enum/status.dart';
 import '../../enum/transaction_view_type.dart';
+import '../../model/budget_cycle.dart';
 import '../../model/transaction.dart';
 import '../../repository/transaction_repository.dart';
 import '../../routes.dart';
 import '../../util/number_util.dart';
+import '../dialog/transaction_csv_dialog.dart';
 import '../widget/app_bar_search_field.dart';
 import '../widget/summary_totals.dart';
 import '../widget/transaction_label_filter.dart';
@@ -105,6 +107,31 @@ class TransactionsScreen extends TemplateScreen {
     return _buildItems(controller, _buildHeader(context, controller));
   }
 
+  Future<void> _exportCsv(
+      BuildContext context, TransactionsController controller) async {
+    final (:start, :endExclusive) = controller.selectedPeriod;
+    final DateTime today = DateUtils.dateOnly(DateTime.now());
+    final DateTime periodEnd = dayBefore(endExclusive);
+    final DateTime end = periodEnd.isAfter(today) ? today : periodEnd;
+    final DateTime earliest = DateTime(1900);
+    final DateTime rangeStart = start.isBefore(earliest) ? earliest : start;
+    final bool? saved = await showDialog<bool>(
+      context: context,
+      barrierDismissible: false,
+      builder: (_) => TransactionCsvDialog(
+        repository: controller.transactionRepository,
+        initialRange: DateTimeRange<DateTime>(start: rangeStart, end: end),
+        currency:
+            controller.settingsProvider.settings.currency?.currencyID ?? '',
+      ),
+    );
+    if (saved == true && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('CSV saved.')),
+      );
+    }
+  }
+
   Widget _buildHeader(
     BuildContext context,
     TransactionsController controller,
@@ -174,6 +201,11 @@ class TransactionsScreen extends TemplateScreen {
                   );
                   if (date != null) controller.selectedDate = date;
                 },
+              ),
+              TextButton.icon(
+                onPressed: () => _exportCsv(context, controller),
+                icon: const Icon(Icons.download_outlined, size: 18),
+                label: const Text('Export CSV'),
               ),
               TransactionLabelFilter(
                 options: controller.labelOptions,

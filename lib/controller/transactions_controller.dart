@@ -260,20 +260,22 @@ class TransactionsController extends BaseController {
     }
   }
 
-  /// Generate where args according to [_selectedDate]
-  /// and [_transactionViewType]
-  ///
-  List<String> _getWhereArgs() {
-    final bool day = _transactionViewType == TransactionViewType.day;
+  ({DateTime start, DateTime endExclusive}) get selectedPeriod {
+    if (_transactionViewType == TransactionViewType.day) {
+      return (
+        start: DateTime(
+            _selectedDate.year, _selectedDate.month, _selectedDate.day),
+        endExclusive: DateTime(
+            _selectedDate.year, _selectedDate.month, _selectedDate.day + 1),
+      );
+    }
     final BudgetPeriod period = budgetCycles.at(_selectedDate);
-    final DateTime end = day
-        ? DateTime(
-            _selectedDate.year, _selectedDate.month, _selectedDate.day + 1)
-        : period.end;
-    return <String>[
-      budgetDateKey(day ? _selectedDate : period.start),
-      budgetDateKey(end),
-    ];
+    return (start: period.start, endExclusive: period.end);
+  }
+
+  List<String> _getWhereArgs() {
+    final (:start, :endExclusive) = selectedPeriod;
+    return <String>[budgetDateKey(start), budgetDateKey(endExclusive)];
   }
 
   /// Get title
