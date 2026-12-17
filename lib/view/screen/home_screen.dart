@@ -438,6 +438,7 @@ class BudgetItem extends StatelessWidget {
           .pushNamed(Routes.SCREEN_VIEW_BUDGET, arguments: (budget, true));
     } else {
       await navigator.push<void>(MaterialPageRoute<void>(
+        settings: const RouteSettings(name: Routes.SCREEN_BUDGET_TRANSACTIONS),
         builder: (_) =>
             BudgetTransactionsScreen(budget: budget, currency: currency),
       ));

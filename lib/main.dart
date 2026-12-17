@@ -8,6 +8,7 @@ import 'package:oktoast/oktoast.dart';
 import 'app_lock/app_lock.dart';
 import 'app_lock/app_lock_gate.dart';
 import 'util/app_logger.dart';
+import 'util/screen_navigation_observer.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -30,6 +31,9 @@ Future<void> main() async {
 }
 
 class MyApp extends StatelessWidget {
+  final ScreenNavigationObserver _navigationObserver =
+      ScreenNavigationObserver();
+
   @override
   Widget build(BuildContext context) {
     return OKToast(
@@ -78,6 +82,7 @@ class MyApp extends StatelessWidget {
           ),
         ),
         navigatorKey: Routes.rootNavigatorKey,
+        navigatorObservers: <NavigatorObserver>[_navigationObserver],
         initialRoute: Routes.SCREEN_INITIAL,
         onGenerateRoute: Routes.onGenerateRoute,
       ),
