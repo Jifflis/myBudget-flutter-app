@@ -18,7 +18,7 @@ My Budget keeps budget accounts, transactions, bills, and reports on the device.
 
 1. On first launch, choose the currency you use for budgeting.
 2. Optionally select **Set up App Lock** on a supported device. You can also enable it later in Settings.
-3. Select **Continue** to save your choices and open Home. If saving fails, retry with the same currency selection.
+3. Select **Continue** to save your choices. Follow the three-step tutorial or select **Skip tutorial** to open Home. If saving fails, retry with the same currency selection.
 4. From **Home**, select **Add budget** and create an account such as Groceries. Select the account to open the transaction form.
 
 | Tab | What you can do |

@@ -12,6 +12,7 @@ import 'util/screen_navigation_observer.dart';
 import 'view/screen/add_budget_screen.dart';
 import 'view/screen/add_transaction_screen.dart';
 import 'view/screen/change_currency_screen.dart';
+import 'view/screen/first_launch_tutorial_screen.dart';
 import 'view/screen/home_screen.dart';
 import 'view/screen/initial_screen.dart';
 import 'view/screen/introduction_screen.dart';
@@ -33,6 +34,7 @@ class Routes {
   static const String SCREEN_INITIAL = '/';
   static const String SCREEN_MAIN = '/main_screen';
   static const String SCREEN_INTRODUCTION = '/introduction_screen';
+  static const String SCREEN_FIRST_LAUNCH_TUTORIAL = '/first_launch_tutorial';
   static const String SCREEN_HOME = '/home_screen';
   static const String SCREEN_SETTINGS = '/settings_screen';
   static const String SCREEN_RECURRING_BILLS = '/recurring_bills';
@@ -104,6 +106,10 @@ class Routes {
 
       case SCREEN_INTRODUCTION:
         screen = IntroductionScreen();
+        break;
+
+      case SCREEN_FIRST_LAUNCH_TUTORIAL:
+        screen = const FirstLaunchTutorialScreen();
         break;
 
       case SCREEN_HOME:

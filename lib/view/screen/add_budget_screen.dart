@@ -76,7 +76,7 @@ class AddBudgetScreen extends TemplateScreen {
   BudgetTextField _buildAccountField(AddBudgetController controller) {
     return BudgetTextField(
       controller: controller.accountController,
-      hintText: 'e.g Electric bill',
+      hintText: 'e.g. Groceries',
       validator: controller.textFieldValidator,
     );
   }

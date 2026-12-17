@@ -126,7 +126,9 @@ class IntroductionScreen extends StatelessWidget {
                     : () async {
                         final Status status = await controller.save();
                         if (status == Status.COMPLETED) {
-                          Routes.pushReplacementNamed(Routes.SCREEN_MAIN);
+                          Routes.pushReplacementNamed(
+                            Routes.SCREEN_FIRST_LAUNCH_TUTORIAL,
+                          );
                         }
                       },
                 child: Text(saving ? 'Saving…' : 'Continue'),

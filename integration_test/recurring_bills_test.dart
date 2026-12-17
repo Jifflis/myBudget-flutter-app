@@ -118,7 +118,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(
         find.widgetWithText(TextFormField, 'Bill name'), 'Rent');
-    await tester.enterText(find.widgetWithText(TextFormField, 'Amount'), '150');
+    await tester.enterText(
+        find.widgetWithText(TextFormField, 'Estimated amount'), '150');
     await tester.tap(find.text('Save bill'));
     await tester.pumpAndSettle();
 

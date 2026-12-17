@@ -566,7 +566,7 @@ class _BillEditorState extends State<_BillEditor> {
               ),
               const SizedBox(height: 12),
               if (widget.bill == null) ...<Widget>[
-                _amountField(_amount),
+                _amountField(_amount, label: 'Estimated amount'),
                 const SizedBox(height: 12),
               ],
               DropdownButtonFormField<String>(
@@ -728,10 +728,12 @@ class _PaymentEditorState extends State<_PaymentEditor> {
       );
 }
 
-TextFormField _amountField(TextEditingController controller) => TextFormField(
+TextFormField _amountField(TextEditingController controller,
+        {String label = 'Amount'}) =>
+    TextFormField(
       controller: controller,
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
-      decoration: const InputDecoration(labelText: 'Amount'),
+      decoration: InputDecoration(labelText: label),
       validator: (String? value) {
         final double? amount = double.tryParse(value ?? '');
         return amount == null || !amount.isFinite || amount <= 0
