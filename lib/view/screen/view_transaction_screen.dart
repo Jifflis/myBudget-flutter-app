@@ -17,6 +17,7 @@ import '../../util/number_util.dart';
 import '../dialog/confirmation_dialog.dart';
 import '../dialog/success_dialog.dart';
 import '../widget/transaction_entry_fields.dart';
+import '../widget/transaction_label_fields.dart';
 import 'template_screen.dart';
 
 class ViewTransactionScreen extends TemplateScreen {
@@ -104,6 +105,32 @@ class ViewTransactionScreen extends TemplateScreen {
                                   : controller.remarksController.text,
                               icon: Icons.notes_outlined,
                             ),
+                          if (editing) ...<Widget>[
+                            const SizedBox(height: 16),
+                            TransactionLabelFields(
+                              category: controller.categoryController,
+                              tags: controller.tagsController,
+                            ),
+                          ] else ...<Widget>[
+                            const SizedBox(height: 16),
+                            _detail(
+                              context,
+                              label: 'Category',
+                              value: controller.transaction.category ??
+                                  'Uncategorized',
+                              icon: Icons.category_outlined,
+                            ),
+                            if (controller
+                                .transaction.tags.isNotEmpty) ...<Widget>[
+                              const SizedBox(height: 16),
+                              _detail(
+                                context,
+                                label: 'Tags',
+                                value: controller.transaction.tags.join(', '),
+                                icon: Icons.label_outline,
+                              ),
+                            ],
+                          ],
                           if (controller.transaction.isBillPayment)
                             const Padding(
                               padding: EdgeInsets.only(top: 16),
@@ -261,8 +288,15 @@ class ViewTransactionScreen extends TemplateScreen {
             icon: const Icon(Icons.edit_outlined),
             label: const Text('Edit'),
           ),
+        FilledButton.tonalIcon(
+          onPressed: () =>
+              _openDraft(context, controller, controller.transaction.account),
+          icon: const Icon(Icons.add),
+          label: const Text('Add transaction'),
+        ),
         OutlinedButton.icon(
-          onPressed: () => _duplicate(context, controller),
+          onPressed: () =>
+              _openDraft(context, controller, controller.transaction),
           icon: const Icon(Icons.copy_outlined),
           label: const Text('Duplicate'),
         ),
@@ -342,11 +376,14 @@ class ViewTransactionScreen extends TemplateScreen {
     }
   }
 
-  Future<void> _duplicate(
-      BuildContext context, ViewTransactionController controller) async {
+  Future<void> _openDraft(
+    BuildContext context,
+    ViewTransactionController controller,
+    Object? draft,
+  ) async {
     await Navigator.of(context).pushNamed(
       Routes.SCREEN_ADD_TRANSACTION,
-      arguments: controller.transaction,
+      arguments: draft,
     );
     if (!context.mounted) {
       return;

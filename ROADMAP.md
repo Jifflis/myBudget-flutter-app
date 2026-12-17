@@ -38,7 +38,7 @@ The initial release supports monthly bills, shows one unpaid installment per sch
 
 [Bill reminders feature specification](docs/features/bill-reminders.md) covers opt-in local notices 7 days and 3 days before a bill is due, on the due date, and daily when overdue.
 
-**Phase 2** — Add weekly, quarterly, and yearly schedules and the ability to skip an installment. See [Flexible recurring bills](#11-flexible-recurring-bills) for scope and acceptance checks.
+**Phase 2 implemented** — Weekly, quarterly, and yearly schedules, plus skipping and restoring individual installments. See [Flexible recurring bills](#11-flexible-recurring-bills) for scope and acceptance checks.
 
 **Phase 3** — Add partial payments and automatic payment recording.
 
@@ -147,6 +147,8 @@ The initial release supports monthly bills, shows one unpaid installment per sch
 
 ## 9. Transaction categories and tags
 
+[Feature specification](docs/features/transaction-categories-and-tags.md)
+
 - Let users assign an optional category and multiple tags when adding or editing a transaction. Existing entries can stay uncategorized.
 - Filter Transactions and Reports by category or tag across budget accounts. Show categorized spending and an Uncategorized total within the selected date range or budget cycle.
 
@@ -160,6 +162,8 @@ The initial release supports monthly bills, shows one unpaid installment per sch
 **Acceptance check** — Add an expected payday and an unpaid bill. Verify the projected balance, then record the bill payment and confirm it is counted only once.
 
 ## 11. Flexible recurring bills
+
+[Feature specification](docs/features/flexible-recurring-bills.md)
 
 - Extend [recurring bill installments](#follow-up--independent-installments-and-more-schedules) with weekly, quarterly, and yearly schedules. Keep the chosen weekday or preferred calendar day across shorter months.
 - Let users skip an individual unpaid installment while preserving its history and the rest of the schedule.

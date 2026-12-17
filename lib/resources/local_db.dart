@@ -46,6 +46,9 @@ class LocalDB {
           await db.execute(statement);
         }
         await migrateRecurringInstallments(db);
+        for (final String statement in flexibleBillSchema) {
+          await db.execute(statement);
+        }
         await db.execute(budgetCycleSchema);
         for (final String statement in migrationScript8) {
           await db.execute(statement);
@@ -58,7 +61,7 @@ class LocalDB {
       // path to perform database upgrades and downgrades.
       // Refer to db_migration.dart for list of versions
       // Please use db_migration.dart for version declaration.
-      version: VERSION_9,
+      version: VERSION_11,
     );
 
     return isFirstCreated;
@@ -134,6 +137,8 @@ class LocalDB {
         '${DBKey.ACCOUNT_ID} STRING,'
         '${DBKey.AMOUNT} REAL,'
         '${DBKey.REMARKS} STRING,'
+        '${DBKey.CATEGORY} TEXT,'
+        '${DBKey.TAGS} TEXT,'
         '${DBKey.TRANSACTION_DATE} STRING,'
         '${DBKey.TRANSACTION_TYPE} STRING,'
         '${DBKey.CREATED_AT} STRING,'

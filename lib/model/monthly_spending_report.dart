@@ -33,6 +33,12 @@ class MonthlySpendingReport {
         income += entry.amount;
       } else {
         expenses += entry.amount;
+        final String? category = entry.category;
+        final String? key = category?.toLowerCase();
+        final SpendingCategory existing =
+            _categories[key] ?? SpendingCategory(category, 0);
+        _categories[key] =
+            SpendingCategory(existing.name, existing.total + entry.amount);
         final SpendingAccount account = byAccount.putIfAbsent(
           entry.account?.budgetSeriesId ?? entry.accountID,
           () => SpendingAccount(entry.account?.title ?? 'Unavailable budget'),
@@ -53,8 +59,21 @@ class MonthlySpendingReport {
     }
   }
 
+  final Map<String?, SpendingCategory> _categories =
+      <String?, SpendingCategory>{};
+
+  List<SpendingCategory> get categories =>
+      _categories.values.toList()..sort((a, b) => b.total.compareTo(a.total));
+
   final List<SpendingAccount> accounts = <SpendingAccount>[];
   double income = 0;
   double expenses = 0;
   double previousExpenses = 0;
+}
+
+class SpendingCategory {
+  SpendingCategory(this.name, this.total);
+
+  final String? name;
+  final double total;
 }

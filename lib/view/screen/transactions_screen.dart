@@ -12,7 +12,9 @@ import '../../model/transaction.dart';
 import '../../repository/transaction_repository.dart';
 import '../../routes.dart';
 import '../../util/number_util.dart';
+import '../widget/app_bar_search_field.dart';
 import '../widget/summary_totals.dart';
+import '../widget/transaction_label_filter.dart';
 import 'template_screen.dart';
 
 class TransactionsScreen extends TemplateScreen {
@@ -20,60 +22,87 @@ class TransactionsScreen extends TemplateScreen {
   double get maxContentWidth => 960;
 
   @override
-  Widget get title => const Text('Transactions');
+  Widget build(BuildContext context) {
+    Get.lazyPut(() => TransactionsController(
+          transactionRepository: TransactionRepository(),
+        ));
+    return GetBuilder<TransactionsController>(
+      builder: (_) => super.build(context),
+    );
+  }
 
   @override
-  List<Widget> getAppBarActions(BuildContext context) => <Widget>[
-        IconButton(
-          tooltip: 'Reports',
-          icon: const Icon(Icons.bar_chart),
-          onPressed: () async {
-            await Navigator.of(context).pushNamed(
-              Routes.SCREEN_MONTHLY_SPENDING_REPORT,
-            );
-            if (Get.isRegistered<TransactionsController>()) {
-              await Get.find<TransactionsController>().getTransactionList();
-            }
-            if (Get.isRegistered<HomeController>()) {
-              await Get.find<HomeController>().updateCurrentMonthlyBudgetList();
-            }
-          },
-        ),
-        buildAddAction(
-          context,
-          label: 'Add transaction',
-          onPressed: () {
-            Routes.pushNamed(Routes.SCREEN_ADD_TRANSACTION,
-                    navigator: Routes.transactionNavigator)
-                ?.then((_) {
-              final TransactionsController controller = Get.find();
-              controller.getTransactionList();
+  Widget get title {
+    final TransactionsController controller = Get.find();
+    return controller.isSearching
+        ? AppBarSearchField(
+            label: 'Search transactions',
+            onChanged: controller.search,
+          )
+        : const Text('Transactions');
+  }
 
-              if (Get.isRegistered<HomeController>()) {
-                final HomeController homeController = Get.find();
-                homeController.updateCurrentMonthlyBudgetList();
-              }
-            });
-          },
+  @override
+  Widget? get leading =>
+      Get.find<TransactionsController>().isSearching ? null : super.leading;
+
+  @override
+  List<Widget> getAppBarActions(BuildContext context) {
+    final TransactionsController controller = Get.find();
+    if (controller.isSearching) {
+      return <Widget>[
+        IconButton(
+          tooltip: 'Close transaction search',
+          onPressed: controller.closeSearch,
+          icon: const Icon(Icons.close),
         ),
       ];
+    }
+    return <Widget>[
+      IconButton(
+        tooltip: 'Search transactions',
+        onPressed: controller.openSearch,
+        icon: const Icon(Icons.search),
+      ),
+      IconButton(
+        tooltip: 'Reports',
+        icon: const Icon(Icons.bar_chart),
+        onPressed: () async {
+          await Navigator.of(context).pushNamed(
+            Routes.SCREEN_MONTHLY_SPENDING_REPORT,
+          );
+          if (Get.isRegistered<TransactionsController>()) {
+            await Get.find<TransactionsController>().getTransactionList();
+          }
+          if (Get.isRegistered<HomeController>()) {
+            await Get.find<HomeController>().updateCurrentMonthlyBudgetList();
+          }
+        },
+      ),
+      buildAddAction(
+        context,
+        label: 'Add transaction',
+        onPressed: () {
+          Routes.pushNamed(Routes.SCREEN_ADD_TRANSACTION,
+                  navigator: Routes.transactionNavigator)
+              ?.then((_) {
+            final TransactionsController controller = Get.find();
+            controller.getTransactionList();
 
-  /// Build body
-  ///
+            if (Get.isRegistered<HomeController>()) {
+              final HomeController homeController = Get.find();
+              homeController.updateCurrentMonthlyBudgetList();
+            }
+          });
+        },
+      ),
+    ];
+  }
+
   @override
   Widget buildBody(BuildContext context) {
-    final TransactionsController controller = Get.put(
-      TransactionsController(
-        transactionRepository: TransactionRepository(),
-      ),
-    );
-    controller.getTransactionList();
-
-    return GetBuilder<TransactionsController>(
-      builder: (_) => _buildItems(controller, <Widget>[
-        _buildHeader(context, controller),
-      ]),
-    );
+    final TransactionsController controller = Get.find();
+    return _buildItems(controller, _buildHeader(context, controller));
   }
 
   Widget _buildHeader(
@@ -86,25 +115,33 @@ class TransactionsScreen extends TemplateScreen {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
-          Card(
-            elevation: 0,
-            color: colors.surfaceContainerLow,
-            margin: EdgeInsets.zero,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(20),
-              side: BorderSide(color: colors.outlineVariant),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-              child: SummaryTotals(
-                currency: controller.getCurrency(),
-                totals: <(String, double)>[
-                  ('Income', controller.totalIncome),
-                  ('Expenses', controller.totalExpense),
-                ],
+          if (controller.status == Status.COMPLETED)
+            Card(
+              elevation: 0,
+              color: colors.surfaceContainerLow,
+              margin: EdgeInsets.zero,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
+                side: BorderSide(color: colors.outlineVariant),
+              ),
+              child: Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                child: SummaryTotals(
+                  currency: controller.getCurrency(),
+                  totals: <(String, double)>[
+                    (
+                      controller.hasFilter ? 'Matching income' : 'Income',
+                      controller.totalIncome,
+                    ),
+                    (
+                      controller.hasFilter ? 'Matching expenses' : 'Expenses',
+                      controller.totalExpense,
+                    ),
+                  ],
+                ),
               ),
             ),
-          ),
           const SizedBox(height: 12),
           Wrap(
             spacing: 8,
@@ -138,6 +175,11 @@ class TransactionsScreen extends TemplateScreen {
                   if (date != null) controller.selectedDate = date;
                 },
               ),
+              TransactionLabelFilter(
+                options: controller.labelOptions,
+                selected: controller.labelFilter,
+                onChanged: controller.setLabelFilter,
+              ),
               if (!controller.isCurrentDay)
                 TextButton(
                   onPressed: controller.viewTodayTransaction,
@@ -155,52 +197,46 @@ class TransactionsScreen extends TemplateScreen {
               ),
             ],
           ),
-          const SizedBox(height: 8),
-          TextField(
-            onChanged: controller.search,
-            decoration: const InputDecoration(
-              hintText: 'Search transactions',
-              prefixIcon: Icon(Icons.search),
-            ),
-          ),
         ],
       ),
     );
   }
 
-  /// Details section
-  ///
-  ///
-  Widget _buildItems(
-    TransactionsController controller,
-    List<Widget> header,
-  ) {
-    final bool isEmpty = controller.filteredTransaction.isEmpty;
-    return Stack(
-      children: <Widget>[
-        ListView.builder(
-          itemCount: header.length +
-              (isEmpty ? 1 : controller.filteredTransaction.length),
-          itemBuilder: (BuildContext context, int position) {
-            if (position < header.length) {
-              return header[position];
-            }
-            if (isEmpty) {
-              return const Padding(
-                padding: EdgeInsets.all(24),
-                child: Center(child: Text('No data...')),
-              );
-            }
-            final int index = position - header.length;
-            return TransactionItem(
-              transaction: controller.filteredTransaction[index],
-              currency: controller.getCurrency(),
-            );
-          },
-        ),
-        if (controller.status == Status.LOADING)
-          const Center(child: CircularProgressIndicator()),
-      ],
+  Widget _buildItems(TransactionsController controller, Widget header) {
+    final List<Transaction> transactions = controller.filteredTransaction;
+    final Status status = controller.status;
+    final bool showTransactions =
+        status == Status.COMPLETED && transactions.isNotEmpty;
+    return ListView.builder(
+      itemCount: showTransactions ? transactions.length + 1 : 2,
+      itemBuilder: (BuildContext context, int position) {
+        if (position == 0) {
+          return header;
+        }
+        if (showTransactions) {
+          return TransactionItem(
+            transaction: transactions[position - 1],
+            currency: controller.getCurrency(),
+          );
+        }
+        return Padding(
+          padding: const EdgeInsets.all(24),
+          child: Center(
+            child: switch (status) {
+              Status.LOADING => const CircularProgressIndicator(),
+              Status.ERROR => TextButton(
+                  onPressed: controller.getTransactionList,
+                  child: const Text('Could not load transactions. Retry'),
+                ),
+              Status.COMPLETED => Text(
+                  controller.hasFilter
+                      ? 'No matching transactions.'
+                      : 'No transactions in this period.',
+                ),
+            },
+          ),
+        );
+      },
     );
   }
 }
@@ -267,7 +303,7 @@ class TransactionItem extends StatelessWidget {
                     arguments: transaction,
                   )?.then((_) {
                     final TransactionsController controller = Get.find();
-                    controller.updateItem(transaction);
+                    controller.getTransactionList();
                     if (Get.isRegistered<HomeController>()) {
                       final HomeController homeController = Get.find();
                       homeController.updateCurrentMonthlyBudgetList();

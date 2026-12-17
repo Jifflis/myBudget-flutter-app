@@ -121,11 +121,8 @@ class _BudgetTransactionsState extends State<_BudgetTransactions> {
         _entries = _load();
       });
 
-  Future<void> _open(Transaction entry) async {
-    await Navigator.of(context).pushNamed(
-      Routes.SCREEN_VIEW_TRANSACTION,
-      arguments: entry,
-    );
+  Future<void> _open(String route, Object arguments) async {
+    await Navigator.of(context).pushNamed(route, arguments: arguments);
     if (mounted) {
       _reload();
     }
@@ -140,9 +137,29 @@ class _BudgetTransactionsState extends State<_BudgetTransactions> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Text('Transactions',
-                    style: Theme.of(context).textTheme.titleMedium),
-                Text(_rangeLabel),
+                Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Text(
+                            'Transactions',
+                            style: Theme.of(context).textTheme.titleMedium,
+                          ),
+                          Text(_rangeLabel),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    IconButton.filledTonal(
+                      tooltip: 'Add transaction',
+                      icon: const Icon(Icons.add),
+                      onPressed: () =>
+                          _open(Routes.SCREEN_ADD_TRANSACTION, widget.budget),
+                    ),
+                  ],
+                ),
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 8,
@@ -231,7 +248,7 @@ class _BudgetTransactionsState extends State<_BudgetTransactions> {
                     return TransactionItem(
                       transaction: entry,
                       currency: widget.currency,
-                      onTap: () => _open(entry),
+                      onTap: () => _open(Routes.SCREEN_VIEW_TRANSACTION, entry),
                     );
                   },
                 );

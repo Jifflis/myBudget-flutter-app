@@ -1,9 +1,11 @@
 import 'dart:collection';
 
 import 'package:flutter/cupertino.dart';
+import 'package:intl/intl.dart';
 
 import '../model/budget_cycle.dart';
 import '../enum/status.dart';
+import '../model/currency.dart';
 import '../model/monthly_summary.dart';
 import '../repository/monthly_repository.dart';
 import 'base_controller.dart';
@@ -59,7 +61,18 @@ class HomeController extends BaseController {
     }
   }
 
-  String getCurrency() => settingsProvider.settings.currency?.name ?? '';
+  String getCurrency() {
+    final Currency? currency = settingsProvider.settings.currency;
+    if (currency == null) {
+      return '';
+    }
+    if (currency.symbol.isNotEmpty) {
+      return currency.symbol;
+    }
+
+    return NumberFormat.simpleCurrency(name: currency.name).currencySymbol;
+  }
+
   @override
   void dispose() {
     pageController.dispose();

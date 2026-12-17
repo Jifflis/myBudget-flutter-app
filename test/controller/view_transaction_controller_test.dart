@@ -37,8 +37,12 @@ void main() {
 
         const double expectedExpense = 450;
         controller.amountController.text = '50';
+        controller.categoryController.text = ' Dining ';
+        controller.tagsController.text = 'weekly, Weekly, groceries';
         await controller.updateTransaction();
         expect(controller.transaction.account!.expense, expectedExpense);
+        expect(controller.transaction.category, 'Dining');
+        expect(controller.transaction.tags, <String>['weekly', 'groceries']);
       });
 
       test('No changes in transaction type the income should be 450', () async {
@@ -56,8 +60,12 @@ void main() {
         const double expectedIncome = 450;
         controller.amountController.text = '50';
 
+        controller.categoryController.clear();
+        controller.tagsController.clear();
         await controller.updateTransaction();
         expect(controller.transaction.account!.income, expectedIncome);
+        expect(controller.transaction.category, isNull);
+        expect(controller.transaction.tags, isEmpty);
       });
 
       test(

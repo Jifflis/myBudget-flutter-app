@@ -122,14 +122,15 @@ class _BillListState extends State<_BillList> with WidgetsBindingObserver {
   Future<void> _advance(RecurringBill bill) => _run(() async {
         final DateTime now = DateTime.now();
         final DateTime nextMonth = DateTime(now.year, now.month + 1);
-        final DateTime first =
-            bill.firstDue.isAfter(nextMonth) ? bill.firstDue : nextMonth;
+        final DateTime first = bill.occurrenceOnOrAfter(nextMonth);
         final DateTime? target = await showDatePicker(
           context: context,
-          helpText: 'Choose the installment month',
+          helpText: 'Choose the installment due date',
           initialDate: first,
           firstDate: first,
           lastDate: DateTime(first.year + 10, 12, 31),
+          selectableDayPredicate: (DateTime date) =>
+              bill.occurrenceOnOrAfter(date) == date,
         );
         if (target == null || !mounted) {
           return;
@@ -141,6 +142,10 @@ class _BillListState extends State<_BillList> with WidgetsBindingObserver {
         }
         if (draft.paid) {
           _showMessage('This installment is already paid.');
+          return;
+        }
+        if (draft.skipped) {
+          _showMessage('Restore this installment before recording a payment.');
           return;
         }
         await _recordPayment(draft);
@@ -195,12 +200,12 @@ class _BillListState extends State<_BillList> with WidgetsBindingObserver {
         }
         final DateTime today = DateUtils.dateOnly(DateTime.now());
         final List<BillInstallment> unpaid =
-            data.$1.where((BillInstallment item) => !item.paid).toList();
+            data.$1.where((BillInstallment item) => item.isOpen).toList();
         final List<BillInstallment> overdue = unpaid
             .where((BillInstallment item) => item.dueDate.isBefore(today))
             .toList();
         return DefaultTabController(
-          length: 5,
+          length: 6,
           initialIndex: overdue.isEmpty ? 0 : 1,
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -223,6 +228,7 @@ class _BillListState extends State<_BillList> with WidgetsBindingObserver {
                   Tab(text: 'Upcoming'),
                   Tab(text: 'Overdue'),
                   Tab(text: 'Paid'),
+                  Tab(text: 'Skipped'),
                   Tab(text: 'Paused'),
                   Tab(text: 'Schedules'),
                 ],
@@ -245,6 +251,12 @@ class _BillListState extends State<_BillList> with WidgetsBindingObserver {
                             .reversed
                             .map(_installmentCard),
                         'No payments recorded.'),
+                    _list(
+                      data.$1.reversed
+                          .where((BillInstallment item) => item.skipped)
+                          .map(_installmentCard),
+                      'No skipped installments.',
+                    ),
                     _list(
                         data.$2
                             .where((RecurringBill bill) => bill.paused)
@@ -269,13 +281,15 @@ class _BillListState extends State<_BillList> with WidgetsBindingObserver {
 
   Widget _installmentCard(BillInstallment item) => _card(
         bill: item.bill,
-        subtitle: item.paymentDate == null
-            ? 'Due ${DateFormat.yMMMd().format(item.dueDate)}'
-            : 'Paid ${DateFormat.yMMMd().format(item.paymentDate!)} · '
-                'Due ${DateFormat.yMMMd().format(item.dueDate)}',
+        subtitle: item.skipped
+            ? 'Skipped · Due ${DateFormat.yMMMd().format(item.dueDate)}'
+            : item.paymentDate == null
+                ? 'Due ${DateFormat.yMMMd().format(item.dueDate)}'
+                : 'Paid ${DateFormat.yMMMd().format(item.paymentDate!)} · '
+                    'Due ${DateFormat.yMMMd().format(item.dueDate)}',
         amount: item.paidAmount ?? item.amount,
         actions: <Widget>[
-          if (!item.paid) ...<Widget>[
+          if (item.isOpen) ...<Widget>[
             FilledButton.tonal(
               onPressed: _busy ? null : () => _run(() => _recordPayment(item)),
               child: const Text('Mark as paid'),
@@ -283,13 +297,30 @@ class _BillListState extends State<_BillList> with WidgetsBindingObserver {
             TextButton(
                 onPressed: _busy ? null : () => _editAmount(item),
                 child: const Text('Edit amount')),
+            TextButton(
+              onPressed: _busy
+                  ? null
+                  : () => _run(
+                      () => widget.repository.setSkipped(item, skipped: true)),
+              child: const Text('Skip installment'),
+            ),
           ],
+          if (item.skipped)
+            TextButton(
+              onPressed: _busy
+                  ? null
+                  : () => _run(
+                      () => widget.repository.setSkipped(item, skipped: false)),
+              child: const Text('Restore installment'),
+            ),
         ],
       );
 
   Widget _scheduleCard(RecurringBill bill) => _card(
         bill: bill,
-        subtitle: bill.paused ? 'Paused' : 'Monthly · day ${bill.firstDue.day}',
+        subtitle: bill.paused
+            ? 'Paused · ${bill.frequency.label}'
+            : '${bill.frequency.label} · First due ${DateFormat.yMMMd().format(bill.firstDue)}',
         actions: <Widget>[
           if (!bill.paused)
             FilledButton.tonal(
@@ -419,6 +450,8 @@ class _BillEditorState extends State<_BillEditor> {
       TextEditingController(text: widget.bill?.name);
   late final TextEditingController _amount =
       TextEditingController(text: widget.bill?.amount.toStringAsFixed(2));
+  late BillFrequency _frequency =
+      widget.bill?.frequency ?? BillFrequency.monthly;
   late DateTime _due =
       widget.bill?.firstDue ?? DateUtils.dateOnly(DateTime.now());
   late String? _series = widget.budgets
@@ -475,6 +508,23 @@ class _BillEditorState extends State<_BillEditor> {
                     value == null ? 'Choose a budget account' : null,
               ),
               const SizedBox(height: 12),
+              DropdownButtonFormField<BillFrequency>(
+                initialValue: _frequency,
+                decoration: const InputDecoration(labelText: 'Frequency'),
+                items: <DropdownMenuItem<BillFrequency>>[
+                  for (final BillFrequency frequency in BillFrequency.values)
+                    DropdownMenuItem<BillFrequency>(
+                      value: frequency,
+                      child: Text(frequency.label),
+                    ),
+                ],
+                onChanged: widget.bill == null
+                    ? (BillFrequency? frequency) {
+                        if (frequency != null) _frequency = frequency;
+                      }
+                    : null,
+              ),
+              const SizedBox(height: 12),
               OutlinedButton.icon(
                 icon: const Icon(Icons.event_outlined),
                 label: Text('First due ${DateFormat.yMMMd().format(_due)}'),
@@ -509,6 +559,7 @@ class _BillEditorState extends State<_BillEditor> {
                     name: _name.text,
                     amount: double.parse(_amount.text),
                     firstDue: _due,
+                    frequency: _frequency,
                     paused: widget.bill?.paused ?? false,
                   ));
             },

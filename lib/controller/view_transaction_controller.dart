@@ -5,6 +5,7 @@ import '../enum/transaction_type.dart';
 import '../model/account.dart';
 import '../model/budget_cycle.dart';
 import '../model/transaction.dart';
+import '../model/transaction_labels.dart';
 import '../notification/bill_reminder_service.dart';
 import '../notification/budget_alert_notification_service.dart';
 import '../repository/acount_repository.dart';
@@ -27,6 +28,8 @@ class ViewTransactionController extends BaseController {
   final TextEditingController titleController = TextEditingController();
   final TextEditingController amountController = TextEditingController();
   final TextEditingController remarksController = TextEditingController();
+  final TextEditingController categoryController = TextEditingController();
+  final TextEditingController tagsController = TextEditingController();
   DateTime _selectedDate = DateTime.now();
   TransactionType _transactionType = TransactionType.expense;
 
@@ -63,6 +66,8 @@ class ViewTransactionController extends BaseController {
     amountController.text = transaction.amount.toString();
     _selectedDate = transaction.date ?? DateTime.now();
     remarksController.text = transaction.remarks ?? '';
+    categoryController.text = transaction.category ?? '';
+    tagsController.text = transaction.tags.join(', ');
 
     if (transaction.transactionType == TransactionType.income.valueString) {
       _transactionType = TransactionType.income;
@@ -111,6 +116,8 @@ class ViewTransactionController extends BaseController {
         userID: _transaction.userID,
         accountID: account.accountId,
         remarks: remarksController.text,
+        category: transactionCategory(categoryController.text),
+        tags: transactionTags(tagsController.text.split(',')),
         amount: amount,
         transactionType: _transactionType.valueString,
         date: selectedDate,
@@ -135,6 +142,8 @@ class ViewTransactionController extends BaseController {
 
     _transaction.amount = amount;
     _transaction.remarks = remarksController.text;
+    _transaction.category = transactionCategory(categoryController.text);
+    _transaction.tags = transactionTags(tagsController.text.split(','));
     _transaction.updatedAT = DateTime.now();
     _transaction.date = selectedDate;
     _transaction.transactionType = _transactionType.valueString;
@@ -230,5 +239,7 @@ class ViewTransactionController extends BaseController {
     titleController.dispose();
     amountController.dispose();
     remarksController.dispose();
+    categoryController.dispose();
+    tagsController.dispose();
   }
 }

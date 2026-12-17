@@ -8,6 +8,7 @@ import '../enum/status.dart';
 import '../enum/transaction_type.dart';
 import '../model/account.dart';
 import '../model/transaction.dart';
+import '../model/transaction_labels.dart';
 import '../notification/budget_alert_notification_service.dart';
 import '../repository/acount_repository.dart';
 import '../repository/transaction_repository.dart';
@@ -29,6 +30,8 @@ class AddTransactionController extends BaseController {
 
   final TextEditingController amountController = TextEditingController();
   final TextEditingController remarksController = TextEditingController();
+  final TextEditingController categoryController = TextEditingController();
+  final TextEditingController tagsController = TextEditingController();
   final GlobalKey<FormState> formKey = GlobalKey<FormState>();
 
   DateTime _selectedDate = DateTime.now();
@@ -49,6 +52,8 @@ class AddTransactionController extends BaseController {
       amountController.text = original.amount.toStringAsFixed(2);
       remarksController.text =
           original.remarks == SYSTEM_GEN ? '' : original.remarks ?? '';
+      categoryController.text = original.category ?? '';
+      tagsController.text = original.tags.join(', ');
     }
     unawaited(getParams(preferredBudget ?? original?.account));
   }
@@ -124,6 +129,8 @@ class AddTransactionController extends BaseController {
         userID: userProvider.user.userId,
         accountID: account.accountId,
         remarks: remarksController.text,
+        category: transactionCategory(categoryController.text),
+        tags: transactionTags(tagsController.text.split(',')),
         amount: amount,
         date: selectedDate,
         transactionType: transactionType.valueString,
@@ -143,13 +150,6 @@ class AddTransactionController extends BaseController {
     }
   }
 
-  void resetFields() {
-    amountController.clear();
-    remarksController.clear();
-    _selectedDate = DateTime.now();
-    update();
-  }
-
   String? textFieldValidator(String? value) {
     final double? amount = double.tryParse(value ?? '');
     return amount == null || !amount.isFinite || amount <= 0
@@ -161,6 +161,8 @@ class AddTransactionController extends BaseController {
   void onClose() {
     amountController.dispose();
     remarksController.dispose();
+    categoryController.dispose();
+    tagsController.dispose();
     super.onClose();
   }
 }

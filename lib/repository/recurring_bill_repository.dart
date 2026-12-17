@@ -32,7 +32,7 @@ class RecurringBillRepository {
   Future<List<RecurringBill>> _list(DatabaseExecutor database) async {
     final List<Map<String, Object?>> rows = await database.rawQuery('''
       SELECT b.*, a.${DBKey.TITLE} AS budget_name,
-             SUBSTR(MAX(p.due_date), 1, 7) AS last_paid_month
+             MAX(p.due_date) AS last_paid_date
       FROM $_bills b
       LEFT JOIN ${DBKey.ACCOUNT} a
         ON a.${DBKey.BUDGET_SERIES_ID} = b.budget_series_id
@@ -55,24 +55,36 @@ class RecurringBillRepository {
         await database.query(_bills, where: 'paused = 0');
     for (final Map<String, Object?> row in schedules) {
       final RecurringBill bill = _fromRow(row);
-      final String? cursor = row['generation_month'] as String?;
-      DateTime month = cursor == null
-          ? DateTime(bill.firstDue.year, bill.firstDue.month)
-          : DateTime.parse(cursor);
-      if (!month.isBefore(cutoff)) {
+      final DateTime first = _nextUntrackedDue(bill, row);
+      if (!first.isBefore(cutoff)) {
         continue;
       }
-      while (month.isBefore(cutoff)) {
-        await _insertInstallment(database, bill, bill.dueInMonth(month));
-        month = DateTime(month.year, month.month + 1);
+      for (final DateTime due in _occurrencesBefore(bill, first, cutoff)) {
+        await _insertInstallment(database, bill, due);
       }
       await database.update(
           _bills,
           <String, Object>{
-            'generation_month': billDateKey(month),
+            'generation_month': billDateKey(cutoff),
           },
           where: 'bill_id = ?',
           whereArgs: <Object>[bill.id]);
+    }
+  }
+
+  DateTime _nextUntrackedDue(RecurringBill bill, Map<String, Object?> row) {
+    final String? cursor = row['generation_month'] as String?;
+    return bill.occurrenceOnOrAfter(
+        cursor == null ? bill.firstDue : DateTime.parse(cursor));
+  }
+
+  Iterable<DateTime> _occurrencesBefore(
+      RecurringBill bill, DateTime first, DateTime cutoff) sync* {
+    DateTime due = first;
+    while (due.isBefore(cutoff)) {
+      yield due;
+      due =
+          bill.occurrenceOnOrAfter(DateTime(due.year, due.month, due.day + 1));
     }
   }
 
@@ -101,6 +113,7 @@ class RecurringBillRepository {
             dueDate: DateTime.parse(row['due_date']! as String),
             amount: (row['amount']! as num).toDouble(),
             paid: row['paid'] == 1,
+            skipped: row['skipped'] == 1,
             paidAmount: (row['paid_amount'] as num?)?.toDouble(),
             paymentDate:
                 DateTime.tryParse(row['payment_date'] as String? ?? ''),
@@ -116,7 +129,8 @@ class RecurringBillRepository {
     return _database.transaction((Transaction transaction) async {
       await _generateThrough(transaction, today);
       final List<Map<String, Object?>> rows = await transaction.rawQuery('''
-        SELECT i.recurring_bill_id, i.due_date, p.recurring_bill_id IS NOT NULL AS paid
+        SELECT i.recurring_bill_id, i.due_date, i.skipped,
+               p.recurring_bill_id IS NOT NULL AS paid
         FROM $_installments i
         LEFT JOIN $_payments p ON p.recurring_bill_id = i.recurring_bill_id
           AND p.due_date = i.due_date AND p.reversed_at IS NULL
@@ -128,23 +142,20 @@ class RecurringBillRepository {
       };
       final List<DateTime> unpaid = <DateTime>[
         for (final Map<String, Object?> row in rows)
-          if (row['paid'] != 1) DateTime.parse(row['due_date']! as String),
+          if (row['paid'] != 1 && row['skipped'] != 1)
+            DateTime.parse(row['due_date']! as String),
       ];
       final List<Map<String, Object?>> schedules =
           await transaction.query(_bills, where: 'paused = 0');
       for (final Map<String, Object?> row in schedules) {
         final RecurringBill bill = _fromRow(row);
-        final String? cursor = row['generation_month'] as String?;
-        DateTime month = cursor == null
-            ? DateTime(bill.firstDue.year, bill.firstDue.month)
-            : DateTime.parse(cursor);
-        DateTime due = bill.dueInMonth(month);
-        while (!due.isAfter(through)) {
+        final DateTime first = _nextUntrackedDue(bill, row);
+        final DateTime cutoff =
+            DateTime(through.year, through.month, through.day + 1);
+        for (final DateTime due in _occurrencesBefore(bill, first, cutoff)) {
           if (!existing.contains((bill.id, billDateKey(due)))) {
             unpaid.add(due);
           }
-          month = DateTime(month.year, month.month + 1);
-          due = bill.dueInMonth(month);
         }
       }
       return unpaid;
@@ -177,10 +188,10 @@ class RecurringBillRepository {
         conflictAlgorithm: ConflictAlgorithm.ignore);
   }
 
-  Future<BillInstallment> advanceDraft(RecurringBill bill, DateTime month) {
+  Future<BillInstallment> advanceDraft(RecurringBill bill, DateTime due) {
     return _database.transaction((Transaction db) async {
       await _generateThrough(db, DateTime.now());
-      return _loadInstallment(db, bill.id, bill.dueInMonth(month));
+      return _loadInstallment(db, bill.id, due);
     });
   }
 
@@ -188,7 +199,7 @@ class RecurringBillRepository {
       DatabaseExecutor db, String id, DateTime due) async {
     final RecurringBill bill = await _getBill(db, id);
     final List<Map<String, Object?>> rows = await db.rawQuery('''
-      SELECT i.amount, p.recurring_bill_id IS NOT NULL AS paid
+      SELECT i.amount, i.skipped, p.recurring_bill_id IS NOT NULL AS paid
       FROM $_installments i
       LEFT JOIN $_payments p ON p.recurring_bill_id = i.recurring_bill_id
         AND p.due_date = i.due_date AND p.reversed_at IS NULL
@@ -200,13 +211,14 @@ class RecurringBillRepository {
         dueDate: due,
         amount: (rows.single['amount']! as num).toDouble(),
         paid: rows.single['paid'] == 1,
+        skipped: rows.single['skipped'] == 1,
       );
     }
     final DateTime now = DateTime.now();
     if (bill.paused ||
         due.isBefore(DateTime(now.year, now.month + 1)) ||
         due.isBefore(bill.firstDue) ||
-        bill.dueInMonth(due) != due) {
+        bill.occurrenceOnOrAfter(due) != due) {
       throw const RecurringBillException(
           'No installment is scheduled for that date.');
     }
@@ -233,9 +245,9 @@ class RecurringBillRepository {
       final String due = billDateKey(installment.dueDate);
       final BillInstallment current =
           await _loadInstallment(db, id, installment.dueDate);
-      if (current.paid) {
+      if (!current.isOpen) {
         throw const RecurringBillException(
-            'Paid installments cannot be changed.');
+            'Only unpaid, unskipped installments can be changed.');
       }
       if (future) {
         await db.delete(billAmountsTable,
@@ -251,12 +263,34 @@ class RecurringBillRepository {
       await db.rawUpdate('''
         UPDATE $_installments SET amount = ?
         WHERE recurring_bill_id = ? AND due_date $comparison ?
-        AND NOT EXISTS (
+        AND skipped = 0 AND NOT EXISTS (
           SELECT 1 FROM $_payments p
           WHERE p.recurring_bill_id = $_installments.recurring_bill_id
             AND p.due_date = $_installments.due_date AND p.reversed_at IS NULL
         )
       ''', <Object>[amount, id, due]);
+    });
+  }
+
+  Future<void> setSkipped(BillInstallment installment,
+      {required bool skipped}) {
+    return _database.transaction((Transaction db) async {
+      final BillInstallment current =
+          await _loadInstallment(db, installment.bill.id, installment.dueDate);
+      if (current.paid) {
+        throw const RecurringBillException(
+            'Paid installments cannot be skipped.');
+      }
+      final int updated = await db.update(
+        _installments,
+        <String, Object>{'skipped': skipped ? 1 : 0},
+        where: 'recurring_bill_id = ? AND due_date = ?',
+        whereArgs: <Object>[current.bill.id, billDateKey(current.dueDate)],
+      );
+      if (updated == 0) {
+        throw const RecurringBillException(
+            'No installment is scheduled for that date.');
+      }
     });
   }
 
@@ -307,6 +341,7 @@ class RecurringBillRepository {
           'name': bill.name.trim(),
           'amount': bill.amount,
           'first_due': billDateKey(bill.firstDue),
+          'frequency': bill.frequency.name,
           'paused': bill.paused ? 1 : 0,
         });
       }
@@ -329,9 +364,7 @@ class RecurringBillRepository {
       }
       final DateTime now = at ?? DateTime.now();
       final DateTime today = DateTime(now.year, now.month, now.day);
-      final DateTime first =
-          bill.firstDue.isAfter(today) ? bill.firstDue : today;
-      final int offset = bill.dueInMonth(first).isBefore(first) ? 1 : 0;
+      final DateTime nextDue = bill.occurrenceOnOrAfter(today);
       final Account? budget =
           await _budgetFor(transaction, bill.budgetSeriesId, today);
       if (budget == null || budget.autoDeduct) {
@@ -342,8 +375,7 @@ class RecurringBillRepository {
           _bills,
           <String, Object>{
             'paused': 0,
-            'generation_month':
-                billDateKey(DateTime(first.year, first.month + offset)),
+            'generation_month': billDateKey(nextDue),
           },
           where: 'bill_id = ?',
           whereArgs: <Object>[id]);
@@ -368,6 +400,10 @@ class RecurringBillRepository {
           await _loadInstallment(transaction, billId, due);
       if (installment.paid) {
         return false;
+      }
+      if (installment.skipped) {
+        throw const RecurringBillException(
+            'Restore this installment before recording a payment.');
       }
       final RecurringBill bill = installment.bill;
       final Account? budget =
@@ -451,7 +487,7 @@ class RecurringBillRepository {
       );
 
   RecurringBill _fromRow(Map<String, Object?> row) {
-    final String? lastPaid = row['last_paid_month'] as String?;
+    final String? lastPaid = row['last_paid_date'] as String?;
     return RecurringBill(
       id: row['bill_id']! as String,
       budgetSeriesId: row['budget_series_id']! as String,
@@ -460,7 +496,11 @@ class RecurringBillRepository {
       firstDue: DateTime.parse(row['first_due']! as String),
       paused: row['paused'] == 1,
       budgetName: row['budget_name'] as String?,
-      lastPaidMonth: lastPaid == null ? null : DateTime.parse('$lastPaid-01'),
+      frequency: BillFrequency.values.byName(row['frequency'] as String),
+      lastPaidDate: lastPaid == null ? null : DateTime.parse(lastPaid),
+      lastPaidMonth: lastPaid == null
+          ? null
+          : DateTime.parse('${lastPaid.substring(0, 7)}-01'),
     );
   }
 }

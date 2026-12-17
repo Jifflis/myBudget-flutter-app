@@ -125,6 +125,8 @@ void main() {
     expect(items.map((BillInstallment item) => item.paid),
         <bool>[true, true, false]);
     expect(items.first.paymentDate, isNull);
+    expect(items.first.bill.frequency, BillFrequency.monthly);
+    expect(items.every((BillInstallment item) => !item.skipped), isTrue);
     expect(items[1].paidAmount, 110);
     expect((await local.db.query(DBKey.ACCOUNT)).single[DBKey.BALANCE], 190);
     expect(await local.db.query(DBKey.TRANSACTION), hasLength(1));
@@ -262,5 +264,75 @@ void main() {
         ),
         isTrue);
     expect((await accounts.getAccount(current.accountId))!.balance, 905);
+  });
+  testWidgets('weekly skip preserves future occurrences and excludes reminders',
+      (WidgetTester tester) async {
+    final Directory directory =
+        await Directory.systemTemp.createTemp('weekly-bill');
+    final LocalDB local = LocalDB();
+    await local.initialize(databasePath: '${directory.path}/budget.db');
+    final Database db = local.db;
+    addTearDown(() async {
+      await db.close();
+      await directory.delete(recursive: true);
+    });
+
+    final DateTime now = DateTime.now();
+    final DateTime today = DateTime(now.year, now.month, now.day);
+    final Account account = Account(
+      accountId: 'utilities',
+      budgetSeriesId: 'utilities-series',
+      title: 'Utilities',
+      summaryId: monthlySummaryID(date: today),
+      userId: 'local',
+      budget: 100,
+      balance: 100,
+    );
+    await db.insert(DBKey.ACCOUNT, account.toJson());
+    final RecurringBillRepository repository = RecurringBillRepository(db);
+    final RecurringBill bill = RecurringBill(
+      id: 'weekly-bill',
+      budgetSeriesId: account.budgetSeriesId,
+      name: 'Weekly bill',
+      amount: 10,
+      frequency: BillFrequency.weekly,
+      firstDue: today,
+    );
+    await repository.save(bill);
+    final DateTime next = DateTime(today.year, today.month, today.day + 7);
+    final BillInstallment first = (await repository.installments()).first;
+    expect(first.dueDate, today);
+
+    await repository.setSkipped(first, skipped: true);
+    await repository.setSkipped(first, skipped: true);
+    final List<BillInstallment> installments =
+        await repository.installments(through: next);
+    expect(installments.first.skipped, isTrue);
+    expect(installments[1].dueDate, next);
+    expect(installments[1].isOpen, isTrue);
+    expect(
+      await repository.unpaidReminderDates(today: today, through: next),
+      <DateTime>[next],
+    );
+    await expectLater(
+      repository.recordPayment(
+          billId: bill.id, due: today, amount: 10, paymentDate: today),
+      throwsA(isA<RecurringBillException>()),
+    );
+    expect(await db.query(DBKey.TRANSACTION), isEmpty);
+    expect((await db.query(DBKey.ACCOUNT)).single[DBKey.BALANCE], 100);
+
+    await repository.setSkipped(first, skipped: false);
+    expect(await repository.unpaidReminderDates(today: today, through: next),
+        <DateTime>[today, next]);
+    expect(
+        await repository.recordPayment(
+            billId: bill.id, due: today, amount: 10, paymentDate: today),
+        isTrue);
+    await expectLater(
+      repository.setSkipped(first, skipped: true),
+      throwsA(isA<RecurringBillException>()),
+    );
+    expect(await db.query(DBKey.TRANSACTION), hasLength(1));
   });
 }

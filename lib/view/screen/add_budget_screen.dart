@@ -5,7 +5,6 @@ import 'package:oktoast/oktoast.dart';
 
 import '../../controller/add_budget_controller.dart';
 import '../../repository/acount_repository.dart';
-import '../dialog/add_account_success_dialog.dart';
 import '../widget/budget_alert_fields.dart';
 import '../widget/budget_button.dart';
 import '../widget/budget_field_label.dart';
@@ -105,23 +104,17 @@ class AddBudgetScreen extends TemplateScreen {
         return false;
       }
 
-      await controller.save(controller.getAccount()).then((bool result) {
-        if (result && context.mounted) {
-          showAddAccountSuccessDialog(
-              context: context,
-              close: () {
-                Navigator.pop(context);
-                Navigator.pop(context);
-              },
-              addAnother: () {
-                Navigator.pop(context);
-              },
-              message: 'Account has been saved!');
+      try {
+        final bool saved = await controller.save(controller.getAccount());
+        if (saved &&
+            context.mounted &&
+            ModalRoute.of(context)?.isCurrent == true) {
           controller.resetFields();
+          Navigator.pop(context);
         }
-      }).onError((dynamic error, _) {
+      } catch (error) {
         showToast(error.toString());
-      });
+      }
     }, 'Save');
   }
 }

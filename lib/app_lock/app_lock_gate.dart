@@ -184,14 +184,19 @@ class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
     );
   }
 
-  Widget _buildCover(BuildContext context) => Material(
-        color: Theme.of(context).colorScheme.surface,
-        child: SafeArea(
-          child: !_active
-              ? const Center(child: Icon(Icons.lock_outline, size: 36))
-              : _buildLock(context),
-        ),
-      );
+  Widget _buildCover(BuildContext context) {
+    if (!_mountedApp && _checking) {
+      return const ColoredBox(color: Colors.white);
+    }
+    return Material(
+      color: Theme.of(context).colorScheme.surface,
+      child: SafeArea(
+        child: !_active
+            ? const Center(child: Icon(Icons.lock_outline, size: 36))
+            : _buildLock(context),
+      ),
+    );
+  }
 
   Widget _buildLock(BuildContext context) {
     return LayoutBuilder(
