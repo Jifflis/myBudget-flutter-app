@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mybudget/util/app_logger.dart';
 
 import '../controller/base_controller.dart';
 import '../enum/transaction_type.dart';
@@ -98,6 +99,7 @@ class ViewTransactionController extends BaseController {
   ///
   ///
   Future<bool> updateTransaction() async {
+    AppLogger.info('Update transaction');
     final Account? account = _transaction.account;
     final double? amount = double.tryParse(amountController.text);
     if (_transaction.isBillPayment ||
@@ -188,6 +190,7 @@ class ViewTransactionController extends BaseController {
   ///
   ///
   Future<void> deleteTransaction() async {
+    AppLogger.info('Delete transaction');
     final Account? account = _transaction.account;
 
     if (account != null && !_transaction.isBillPayment) {

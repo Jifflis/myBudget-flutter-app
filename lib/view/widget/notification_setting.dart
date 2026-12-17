@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mybudget/util/app_logger.dart';
 
 class NotificationSetting extends StatefulWidget {
   const NotificationSetting({
@@ -22,15 +23,20 @@ class _NotificationSettingState extends State<NotificationSetting> {
   late Future<bool> _enabled = _loadEnabled();
   bool _saving = false;
 
-  Future<bool> _loadEnabled() async => widget.isEnabled();
+  Future<bool> _loadEnabled() => AppLogger.load(
+        'Notification preference could not be loaded',
+        widget.isEnabled,
+      );
 
   void _retry() {
+    AppLogger.info('Retry loading notification preference');
     setState(() {
       _enabled = _loadEnabled();
     });
   }
 
   Future<void> _setEnabled(bool value) async {
+    AppLogger.info('Change notification preference');
     setState(() => _saving = true);
     try {
       final bool enabled = await widget.setEnabled(value);
@@ -41,6 +47,7 @@ class _NotificationSettingState extends State<NotificationSetting> {
         ));
       }
     } catch (_) {
+      AppLogger.error('Notification setting update failed');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
           content: Text('Could not update notification settings. Try again.'),

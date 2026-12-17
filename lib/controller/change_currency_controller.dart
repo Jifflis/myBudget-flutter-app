@@ -1,4 +1,5 @@
 import 'package:get/get.dart';
+import 'package:mybudget/util/app_logger.dart';
 
 import '../model/currency.dart';
 import '../model/settings.dart';
@@ -24,12 +25,14 @@ class ChangeCurrencyController extends CurrencyController {
   }
 
   Future<void> save() async {
+    AppLogger.info('Save currency preference');
     final Settings settings = Get.find<SettingsProvider>().settings;
     final Currency? previousCurrency = settings.currency;
     settings.currency = selectedCurrency;
     try {
       await SettingsRepository().upsert(settings);
     } catch (_) {
+      AppLogger.error('Currency preference save failed');
       settings.currency = previousCurrency;
       rethrow;
     }

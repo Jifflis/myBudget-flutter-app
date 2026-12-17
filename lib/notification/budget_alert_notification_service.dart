@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:mybudget/util/app_logger.dart';
 
 import '../model/budget_cycle.dart';
 import '../model/account.dart';
@@ -98,6 +99,7 @@ class BudgetAlertNotificationService {
             .setStringList(_historyKey, <String>[period, ...delivered]);
       }
     } catch (_) {
+      AppLogger.error('Budget alert reconciliation failed');
       debugPrint('Could not refresh budget alert notifications.');
     }
   }

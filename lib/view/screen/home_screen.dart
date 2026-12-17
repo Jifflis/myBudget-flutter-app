@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
+import 'package:mybudget/util/app_logger.dart';
 import 'package:oktoast/oktoast.dart';
 
 import '../../model/budget_cycle.dart';
@@ -177,7 +178,10 @@ class HomePageTemplate extends TemplateScreen {
         IconButton(
           tooltip: 'Close account search',
           icon: const Icon(Icons.close),
-          onPressed: () => onSearchChanged(null),
+          onPressed: () {
+            AppLogger.info('Close budget search');
+            onSearchChanged(null);
+          },
         ),
       ];
     }
@@ -185,7 +189,10 @@ class HomePageTemplate extends TemplateScreen {
       IconButton(
         tooltip: 'Search accounts',
         icon: const Icon(Icons.search),
-        onPressed: () => onSearchChanged(''),
+        onPressed: () {
+          AppLogger.info('Open budget search');
+          onSearchChanged('');
+        },
       ),
       if (index == 0)
         buildAddAction(
@@ -203,6 +210,7 @@ class HomePageTemplate extends TemplateScreen {
   }
 
   void _openAddBudget() {
+    AppLogger.info('Open new budget form');
     Routes.pushNamed(Routes.SCREEN_ADD_BUDGET, navigator: Routes.homeNavigator)
         ?.then((_) {
       final HomeController controller = Get.find();
@@ -211,6 +219,7 @@ class HomePageTemplate extends TemplateScreen {
   }
 
   void _showCycle(int page) {
+    AppLogger.info('Change displayed budget cycle');
     pageController.animateToPage(
       page,
       duration: const Duration(milliseconds: 200),
@@ -291,7 +300,10 @@ class HomePageTemplate extends TemplateScreen {
     final DateTime today = DateUtils.dateOnly(DateTime.now());
     final DateTime weekEnd = DateTime(today.year, today.month, today.day + 6);
     return FutureBuilder<List<BillInstallment>>(
-      future: localRecurringBills().installments(),
+      future: AppLogger.load(
+        'Upcoming bills could not be loaded',
+        () => localRecurringBills().installments(),
+      ),
       builder: (BuildContext context,
           AsyncSnapshot<List<BillInstallment>> snapshot) {
         final List<BillInstallment> bills =
@@ -419,6 +431,7 @@ class BudgetItem extends StatelessWidget {
   final bool showActions;
 
   Future<void> _openAction(BuildContext context, _BudgetAction action) async {
+    AppLogger.info('Choose budget menu option ${action.name}');
     final NavigatorState navigator = Navigator.of(context);
     if (action == _BudgetAction.update) {
       await navigator

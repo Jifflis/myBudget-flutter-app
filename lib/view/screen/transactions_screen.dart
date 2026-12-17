@@ -3,6 +3,7 @@ import 'package:get/get_state_manager/get_state_manager.dart';
 import 'package:get/instance_manager.dart';
 import 'package:intl/intl.dart';
 import 'package:mybudget/enum/transaction_type.dart';
+import 'package:mybudget/util/app_logger.dart';
 
 import '../../controller/home_controller.dart';
 import '../../controller/transactions_controller.dart';
@@ -141,6 +142,7 @@ class TransactionsScreen extends TemplateScreen {
     BuildContext context,
     TransactionsController controller,
   ) {
+    AppLogger.info('Open transaction CSV export');
     final ColorScheme colors = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),

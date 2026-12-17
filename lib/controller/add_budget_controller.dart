@@ -1,4 +1,5 @@
 import 'package:flutter/cupertino.dart';
+import 'package:mybudget/util/app_logger.dart';
 
 import '../model/budget_cycle.dart';
 import '../exception/failure.dart';
@@ -20,6 +21,7 @@ class AddBudgetController extends BaseController {
   bool alertsEnabled = true;
 
   void setAlertsEnabled(bool enabled) {
+    AppLogger.info('Change new budget alerts');
     alertsEnabled = enabled;
     update();
   }
@@ -28,6 +30,7 @@ class AddBudgetController extends BaseController {
   ///
   ///
   Future<bool> save(Account account) async {
+    AppLogger.info('Create budget');
     if (await _accountRepository.getAccountByName(account.title) != null) {
       throw Failure('Account already exist');
     }

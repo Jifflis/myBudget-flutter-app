@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:flutter/cupertino.dart';
 import 'package:get/get.dart';
 import 'package:http/http.dart' as http;
+import 'package:mybudget/util/app_logger.dart';
 import 'package:oktoast/oktoast.dart';
 import 'package:package_info_plus/package_info_plus.dart';
 import 'package:path_provider/path_provider.dart';
@@ -68,6 +69,7 @@ class MaintenanceUtil {
 
       return null;
     } catch (e) {
+      AppLogger.error('Maintenance check failed');
       print('Error: ${e.toString()}');
       return null;
     }
@@ -89,6 +91,7 @@ class MaintenanceUtil {
       }
       return dialogs;
     } catch (e) {
+      AppLogger.error('Maintenance details failed to load');
       print('Parsing error:${e.toString()}');
       return null;
     }
@@ -110,6 +113,7 @@ class MaintenanceUtil {
       } else
         filePath = 'Error code: ' + response.statusCode.toString();
     } catch (ex) {
+      AppLogger.error('Maintenance response could not be read');
       filePath = 'Can not fetch url';
       print(filePath);
     }

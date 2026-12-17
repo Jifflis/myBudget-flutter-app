@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:http/http.dart' as http;
+import 'package:mybudget/util/app_logger.dart';
 
 class ApiProvider {
   final String _baseUrl = 'https://api.chucknorris.io/';
@@ -12,6 +13,7 @@ class ApiProvider {
       final http.Response response = await http.get(Uri.http(_baseUrl + url, ''));
       responseJson = _response(response);
     } on SocketException {
+      AppLogger.error('API connection failed');
       throw const HttpException('No Internet connection');
     }
     return responseJson;

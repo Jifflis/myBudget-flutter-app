@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:mybudget/routes.dart';
+import 'package:mybudget/util/app_logger.dart';
 import 'package:mybudget/view/screen/template_screen.dart';
 
 import '../../app_lock/app_lock.dart';
@@ -47,7 +48,10 @@ class SettingsScreen extends TemplateScreen {
                 title: const Text('Backup and restore'),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(builder: (_) => BackupScreen()),
+                  MaterialPageRoute<void>(builder: (_) {
+                    AppLogger.info('Open backup and restore settings');
+                    return BackupScreen();
+                  }),
                 ),
               ),
               const Divider(height: 1, indent: 56),
@@ -56,7 +60,10 @@ class SettingsScreen extends TemplateScreen {
                 title: const Text('Budget cycle'),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute<void>(builder: (_) => BudgetCycleScreen()),
+                  MaterialPageRoute<void>(builder: (_) {
+                    AppLogger.info('Open budget cycle settings');
+                    return BudgetCycleScreen();
+                  }),
                 ),
               ),
               const Divider(height: 1, indent: 56),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:intl/intl.dart';
+import 'package:mybudget/util/app_logger.dart';
 import 'package:oktoast/oktoast.dart';
 
 import '../../constant/general.dart';
@@ -190,9 +191,11 @@ class AddTransactionScreen extends TemplateScreen {
     BuildContext context,
   ) async {
     if (!(controller.formKey.currentState?.validate() ?? false)) {
+      AppLogger.error('New transaction form validation failed');
       return;
     }
     if (controller.remarksController.text == SYSTEM_GEN) {
+      AppLogger.error('Transaction remarks validation failed');
       showToast('Invalid remarks!');
       return;
     }
@@ -201,6 +204,7 @@ class AddTransactionScreen extends TemplateScreen {
     try {
       saved = await controller.save();
     } catch (error) {
+      AppLogger.error('Transaction creation failed');
       if (context.mounted) {
         showToast(error is MissingCycleBudget
             ? error.toString()

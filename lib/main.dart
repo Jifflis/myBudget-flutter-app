@@ -1,3 +1,5 @@
+import 'dart:ui';
+
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:mybudget/routes.dart';
@@ -5,8 +7,25 @@ import 'package:oktoast/oktoast.dart';
 
 import 'app_lock/app_lock.dart';
 import 'app_lock/app_lock_gate.dart';
+import 'util/app_logger.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+  await AppLogger.initialize();
+
+  final previousFlutterError = FlutterError.onError;
+  FlutterError.onError = (details) {
+    AppLogger.error('Unhandled Flutter error');
+    previousFlutterError?.call(details);
+  };
+  final dispatcher = PlatformDispatcher.instance;
+  final previousPlatformError = dispatcher.onError;
+  dispatcher.onError = (error, stackTrace) {
+    AppLogger.error('Unhandled Dart error');
+    return previousPlatformError?.call(error, stackTrace) ?? false;
+  };
+
+  AppLogger.info('Application started');
   runApp(MyApp());
 }
 

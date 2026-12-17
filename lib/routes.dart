@@ -1,6 +1,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/services.dart';
 import 'package:get/get.dart';
+import 'package:mybudget/util/app_logger.dart';
 
 import 'controller/view_budget_controller.dart';
 import 'model/account.dart';
@@ -176,6 +177,7 @@ class Routes {
     }
 
     if (screen == null) return null;
+    AppLogger.info('Open screen ${settings.name}');
 
     return CupertinoPageRoute<Widget>(
       builder: (_) {

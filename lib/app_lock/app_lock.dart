@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:local_auth/local_auth.dart';
+import 'package:mybudget/util/app_logger.dart';
 import 'package:pointycastle/export.dart';
 
 typedef LockOptions = ({int secondsAway, bool biometrics});
@@ -95,6 +96,7 @@ class AppLock {
     try {
       return (await _localAuth.getAvailableBiometrics()).isNotEmpty;
     } catch (_) {
+      AppLogger.error('Biometric availability check failed');
       return false;
     }
   }
@@ -106,6 +108,7 @@ class AppLock {
         options: const AuthenticationOptions(biometricOnly: true),
       );
     } catch (_) {
+      AppLogger.error('Biometric authentication failed');
       return false;
     }
   }

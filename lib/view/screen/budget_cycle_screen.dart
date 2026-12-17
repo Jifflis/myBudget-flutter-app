@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:mybudget/util/app_logger.dart';
 
 import '../../model/budget_cycle.dart';
 import '../../repository/budget_cycle_repository.dart';
@@ -29,6 +30,7 @@ class _CycleSettingsState extends State<_CycleSettings> {
   bool _saving = false;
 
   Future<void> _save(int day) async {
+    AppLogger.info('Save budget cycle setting');
     setState(() => _saving = true);
     try {
       await BudgetCycleRepository().schedule(DateTime.now(), day);
@@ -44,6 +46,7 @@ class _CycleSettingsState extends State<_CycleSettings> {
         );
       }
     } catch (_) {
+      AppLogger.error('Budget cycle setting failed');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(

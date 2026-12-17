@@ -1,3 +1,4 @@
+import 'package:mybudget/util/app_logger.dart';
 import 'package:sqflite/sqflite.dart';
 
 import '../model/budget_cycle.dart';
@@ -274,6 +275,7 @@ class RecurringBillRepository {
 
   Future<void> setSkipped(BillInstallment installment,
       {required bool skipped}) {
+    AppLogger.info(skipped ? 'Skip bill installment' : 'Restore bill installment');
     return _database.transaction((Transaction db) async {
       final BillInstallment current =
           await _loadInstallment(db, installment.bill.id, installment.dueDate);
@@ -315,6 +317,7 @@ class RecurringBillRepository {
   }
 
   Future<void> save(RecurringBill bill) async {
+    AppLogger.info('Save recurring bill schedule');
     if (bill.name.trim().isEmpty || !bill.amount.isFinite || bill.amount <= 0) {
       throw const RecurringBillException('Enter a bill name and valid amount.');
     }
@@ -349,6 +352,7 @@ class RecurringBillRepository {
   }
 
   Future<void> pause(String id, {DateTime? at}) {
+    AppLogger.info('Pause recurring bill schedule');
     return _database.transaction((Transaction transaction) async {
       await _generateThrough(transaction, at ?? DateTime.now());
       await transaction.update(_bills, <String, Object>{'paused': 1},
@@ -357,6 +361,7 @@ class RecurringBillRepository {
   }
 
   Future<void> resume(String id, {DateTime? at}) {
+    AppLogger.info('Resume recurring bill schedule');
     return _database.transaction((Transaction transaction) async {
       final RecurringBill bill = await _getBill(transaction, id);
       if (!bill.paused) {

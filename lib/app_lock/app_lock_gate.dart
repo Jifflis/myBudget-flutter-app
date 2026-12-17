@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:mybudget/util/app_logger.dart';
 
 import 'app_lock.dart';
 
@@ -83,6 +84,7 @@ class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
         _mountedApp |= !_locked;
       });
     } catch (_) {
+      AppLogger.error('App lock state check failed');
       if (mounted && checkId == _checkId) {
         setState(() {
           _locked = true;
@@ -94,6 +96,7 @@ class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
   }
 
   Future<void> _unlock({bool biometric = false}) async {
+    AppLogger.info('Attempt app unlock');
     if (_busy) {
       return;
     }
@@ -141,11 +144,13 @@ class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
         });
       }
     } on LockAttemptException catch (error) {
+      AppLogger.error('Unlock attempt rejected');
       if (mounted) {
         _code.clear();
         setState(() => _error = error.message);
       }
     } catch (_) {
+      AppLogger.error('Unlock failed');
       if (mounted) {
         setState(() => _error = 'Could not unlock My Budget. Try again.');
       }
