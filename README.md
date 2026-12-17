@@ -6,6 +6,8 @@ My Budget is a Flutter app for managing budget accounts, recording income and ex
 - [Feature specifications](docs/features/) contain implementation details and verification history.
 - [Roadmap](ROADMAP.md) tracks planned work.
 
+In the app, open **Settings → My Budget guide** to read the guide offline.
+
 ## Run locally
 
 With Flutter and your target platform's tooling installed, run these commands from the repository root.

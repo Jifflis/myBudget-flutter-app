@@ -32,6 +32,7 @@ dependencies:
   simple_app_logger: ^0.1.0
   shared_preferences: ^2.5.3
   timezone: ^0.10.1
+  flutter_markdown_plus: 1.0.3
   flutter_svg: ^2.2.3
   get: ^4.7.3
   http: ^1.6.0
@@ -71,6 +72,7 @@ flutter:
   assets:
     - images/
     - environment.json
+    - docs/functional-guide.md
 
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/assets-and-images/#resolution-aware.
