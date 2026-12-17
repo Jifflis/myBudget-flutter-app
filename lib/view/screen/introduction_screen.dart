@@ -8,6 +8,7 @@ import '../../model/currency.dart';
 import '../../repository/currency_repository.dart';
 import '../../repository/settings_repository.dart';
 import '../../routes.dart';
+import '../widget/currency_picker.dart';
 import 'app_lock_settings_screen.dart';
 
 class IntroductionScreen extends StatelessWidget {
@@ -90,25 +91,13 @@ class IntroductionScreen extends StatelessWidget {
           return Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: <Widget>[
-              DropdownButtonFormField<Currency>(
-                initialValue: controller.selectedCurrency,
-                isExpanded: true,
-                decoration: const InputDecoration(labelText: 'Currency'),
-                items: controller.currencyList
-                    .map(
-                      (Currency currency) => DropdownMenuItem<Currency>(
-                        value: currency,
-                        child: Text(currency.name),
-                      ),
-                    )
-                    .toList(),
+              CurrencyPicker(
+                currencies: controller.currencyList,
+                selected: controller.selectedCurrency,
                 onChanged: saving
                     ? null
-                    : (Currency? currency) {
-                        if (currency != null) {
-                          controller.selectedCurrency = currency;
-                        }
-                      },
+                    : (Currency currency) =>
+                        controller.selectedCurrency = currency,
               ),
               _AppLockSetupOption(saving: saving),
               if (controller.status == Status.ERROR) ...<Widget>[
@@ -126,7 +115,9 @@ class IntroductionScreen extends StatelessWidget {
                     : () async {
                         final Status status = await controller.save();
                         if (status == Status.COMPLETED) {
-                          Routes.pushReplacementNamed(Routes.SCREEN_MAIN);
+                          Routes.pushReplacementNamed(
+                            Routes.SCREEN_FIRST_LAUNCH_TUTORIAL,
+                          );
                         }
                       },
                 child: Text(saving ? 'Saving…' : 'Continue'),

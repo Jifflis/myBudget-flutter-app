@@ -11,6 +11,7 @@ import 'package:mybudget/model/user.dart';
 import 'package:mybudget/provider/user_provider.dart';
 import 'package:mybudget/repository/currency_repository.dart';
 import 'package:mybudget/repository/settings_repository.dart';
+import 'package:mybudget/routes.dart';
 import 'package:mybudget/view/screen/introduction_screen.dart';
 
 class TestCurrencyRepository extends Fake implements CurrencyRepository {
@@ -47,11 +48,35 @@ void main() {
     final IntroductionController controller = Get.put(
       IntroductionController(TestCurrencyRepository(), settings),
     );
-    controller.selectedCurrency = controller.currencyList
-        .firstWhere((currency) => currency.name == 'USD');
 
     await tester.pumpWidget(MaterialApp(home: IntroductionScreen()));
     await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Currency'));
+    await tester.pumpAndSettle();
+    final Finder search = find.widgetWithText(TextField, 'Search currencies');
+    await tester.enterText(search, 'nonexistent currency');
+    await tester.pumpAndSettle();
+    expect(find.text('No matching currencies.'), findsOneWidget);
+
+    await tester.tap(find.byTooltip('Clear search'));
+    await tester.pumpAndSettle();
+    expect(find.text('Philippine Peso'), findsOneWidget);
+    await tester.enterText(search, ' Us DoL ');
+    await tester.pumpAndSettle();
+    expect(find.text('Philippine Peso'), findsNothing);
+    expect(find.text('US Dollar'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(controller.selectedCurrency.currencyID, 'PHP');
+
+    await tester.tap(find.text('Currency'));
+    await tester.pumpAndSettle();
+    await tester.enterText(search, 'usd');
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('US Dollar'));
+    await tester.pumpAndSettle();
+    expect(controller.selectedCurrency.currencyID, 'USD');
 
     final Finder appLockRow = find.widgetWithText(
       ListTile,
@@ -92,4 +117,62 @@ void main() {
       isNotNull,
     );
   });
+
+  for (final bool skip in <bool>[false, true]) {
+    testWidgets(
+        skip
+            ? 'new users can skip the tutorial'
+            : 'new users can finish the tutorial', (WidgetTester tester) async {
+      await tester.binding.setSurfaceSize(const Size(320, 480));
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      addTearDown(Get.reset);
+
+      final PendingSettingsRepository settings = PendingSettingsRepository();
+      Get.put(UserProvider(User.factory()));
+      Get.put(IntroductionController(TestCurrencyRepository(), settings));
+      await tester.pumpWidget(MaterialApp(
+        navigatorKey: Routes.rootNavigatorKey,
+        home: IntroductionScreen(),
+        onGenerateRoute: (RouteSettings settings) {
+          if (settings.name == Routes.SCREEN_MAIN) {
+            return MaterialPageRoute<void>(
+              builder: (_) => const Scaffold(body: Text('Home')),
+            );
+          }
+          return Routes.onGenerateRoute(settings);
+        },
+        builder: (BuildContext context, Widget? child) => MediaQuery(
+          data: MediaQuery.of(context)
+              .copyWith(textScaler: const TextScaler.linear(1.3)),
+          child: child!,
+        ),
+      ));
+      await tester.pumpAndSettle();
+
+      Future<void> tapAction(String label) async {
+        final Finder action = find.text(label);
+        await tester.scrollUntilVisible(action, 70);
+        await tester.tap(action);
+        await tester.pumpAndSettle();
+      }
+
+      await tapAction('Continue');
+      settings.pendingSave.complete();
+      await tester.pumpAndSettle();
+      expect(find.text('Create your first budget'), findsOneWidget);
+      if (skip) {
+        await tapAction('Skip tutorial');
+      } else {
+        await tapAction('Next');
+        expect(find.text('Record income and expenses'), findsOneWidget);
+        await tapAction('Previous step');
+        expect(find.text('Create your first budget'), findsOneWidget);
+        await tapAction('Next');
+        await tapAction('Next');
+        expect(find.text('Keep track of regular bills'), findsOneWidget);
+        await tapAction('Start budgeting');
+      }
+      expect(find.text('Home'), findsOneWidget);
+    });
+  }
 }
