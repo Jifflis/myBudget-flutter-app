@@ -10,15 +10,23 @@ abstract final class AppLogger {
 
   static Future<void> initialize() async {
     const String key = String.fromEnvironment('APP_LOGGER_API_KEY');
-    if (kIsWeb || key.trim().isEmpty) {
+    if (kIsWeb) {
+      return;
+    }
+    if (key.trim().isEmpty) {
+      _diagnostic('Remote logging disabled: APP_LOGGER_API_KEY is missing.');
       return;
     }
 
     try {
       await SimpleAppLogger.init(key: key.trim());
       _enabled = SimpleAppLogger.isInit;
-    } catch (_) {
-      developer.log('App logger initialization failed', name: 'My Budget');
+      if (_enabled && kDebugMode) {
+        _reportDeliveryStatus(SimpleAppLogger.deliveryStatus);
+        SimpleAppLogger.deliveryStates.listen(_reportDeliveryStatus);
+      }
+    } catch (error) {
+      _diagnostic('Logger initialization failed: ${error.runtimeType}.');
     }
   }
 
@@ -41,8 +49,21 @@ abstract final class AppLogger {
   static Future<void> _write(Future<void> Function() write) async {
     try {
       await write();
-    } catch (_) {
-      developer.log('App logger write failed', name: 'My Budget');
+    } catch (error) {
+      _diagnostic('Logger write failed: ${error.runtimeType}.');
+    }
+  }
+
+  static void _reportDeliveryStatus(LogDeliveryStatus status) {
+    _diagnostic(
+      'Delivery ${status.state.name}; queued logs: ${status.queuedLogs}.',
+    );
+  }
+
+  static void _diagnostic(String message) {
+    developer.log(message, name: 'My Budget logger');
+    if (kDebugMode) {
+      debugPrint('My Budget logger: $message');
     }
   }
 

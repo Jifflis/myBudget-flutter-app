@@ -13,3 +13,5 @@ Screen navigation is logged when the visible page changes on the root navigator 
 ## Successful action names
 
 Attach an App Logger action only after the corresponding write or export succeeds. The supported names are `add_account`, `add_transaction`, `add_bill`, `export_transaction`, `export_backup`, `restore_backup`, `change_currency`, `save_budget_cycle`, `pause_bill`, `advance_payment`, `update_account`, `update_transaction`, and `enable_applock`. Keep attempt and error messages untagged. Verify that cancellations, failed writes, a repeated bill pause, and a duplicate payment do not emit these success events. Bill edits and app lock updates do not count as new setups. No database or migration changes are required.
+
+For a local macOS run, use `flutter run -d macos --dart-define-from-file=.env`. The debug console reports when the build is missing the key and shows delivery state and queue size without printing credentials. A macOS debug run with the configured local key delivered its four startup and navigation events, returning the queue to zero.
