@@ -7,10 +7,12 @@ import 'package:mybudget/view/dialog/budget_dialog.dart';
 import 'package:mybudget/view/dialog/confirmation_dialog.dart';
 import 'package:mybudget/view/dialog/success_dialog.dart';
 
-import '../../model/budget_cycle.dart';
 import '../../controller/view_budget_controller.dart';
+import '../../model/account.dart';
+import '../../model/budget_cycle.dart';
 import '../../repository/recurring_bill_repository.dart';
 import '../../routes.dart';
+import '../widget/account_type_field.dart';
 import '../widget/budget_alert_fields.dart';
 import '../widget/budget_alert_indicator.dart';
 import '../widget/budget_button.dart';
@@ -79,6 +81,11 @@ class ViewBudgetScreen extends TemplateScreen {
           const SizedBox(height: 12),
           _buildAccountField(controller),
           const SizedBox(height: 24),
+          AccountTypeField(
+            value: controller.accountType,
+            onChanged: controller.isEnabled ? controller.setAccountType : null,
+          ),
+          const SizedBox(height: 24),
           const BudgetFieldLabel(label: 'Budget amount'),
           const SizedBox(height: 12),
           _buildAmountField(controller),
@@ -94,7 +101,8 @@ class ViewBudgetScreen extends TemplateScreen {
             Text(
                 'Spending alerts at ${controller.account.budgetAlertPercent}%'),
           const SizedBox(height: 24),
-          if (controller.account.autoDeduct) ...<Widget>[
+          if (controller.account.autoDeduct &&
+              controller.accountType == AccountType.regular) ...<Widget>[
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
               title: const Text('Auto-deduction'),

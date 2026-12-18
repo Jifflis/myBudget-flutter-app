@@ -24,7 +24,7 @@ Home account rows show the remaining balance in orange when it is positive and a
 
 ## Account list alert shortcut
 
-Each current account row has a bell icon immediately before its three-dot menu. The icon indicates whether the alert is enabled and opens the existing alert controls for that account. Saving updates only its alert threshold and checks whether a notification is due under the existing permissions and delivery rules. This uses the existing account data offline. Historical accounts retain their saved alerts. Verify enabling, changing, disabling, and canceling from the bell.
+Choose **Spending alerts** from the three-dot menu on a current account to open its alert controls. Saving updates only its alert threshold and checks whether a notification is due under the existing permissions and delivery rules. This uses the existing account data offline. Historical accounts retain their saved alerts. Verify enabling, changing, disabling, and canceling from the menu.
 
 ## Acceptance checks
 

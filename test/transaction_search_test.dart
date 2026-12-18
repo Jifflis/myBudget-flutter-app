@@ -82,11 +82,10 @@ void main() {
     repository.requests.single.complete(<Transaction>[groceries, salary]);
     await tester.pumpAndSettle();
 
-    final Finder export = find.descendant(
-      of: find.byType(AppBar),
-      matching: find.byTooltip('Export CSV'),
-    );
-    await tester.tap(export);
+    await tester.tap(find.byTooltip('More transaction actions'));
+    await tester.pumpAndSettle();
+    expect(find.text('Reports'), findsOneWidget);
+    await tester.tap(find.text('Export CSV'));
     await tester.pump();
     repository.requests.last.complete(<Transaction>[groceries, salary]);
     await tester.pumpAndSettle();
@@ -115,7 +114,12 @@ void main() {
     }
 
     await tester.enterText(search, 'Food');
+    await tester.tap(find.byTooltip('Filters'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Budget cycle'));
+    await tester.pumpAndSettle();
+    expect(repository.requests, hasLength(2));
+    await tester.tap(find.text('Apply filters'));
     await tester.pump();
     repository.requests.last.completeError(StateError('Read failed'));
     await tester.pumpAndSettle();
@@ -138,10 +142,14 @@ void main() {
     repository.requests.last.complete(<Transaction>[groceries, salary]);
     await refresh;
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.text('Category or tag'));
+    await tester.tap(find.byTooltip('Filters'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Category or tag'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Category · Groceries'));
+    await tester.pumpAndSettle();
+    expect(controller.filteredTransaction, hasLength(2));
+    await tester.tap(find.text('Apply filters'));
     await tester.pumpAndSettle();
     expect(controller.filteredTransaction.single.transactionID, '1');
     expect(controller.totalIncome, 0);
@@ -151,6 +159,15 @@ void main() {
     await tester.enterText(search, 'Pay');
     await tester.pumpAndSettle();
     expect(controller.filteredTransaction, isEmpty);
+
+    await tester.tap(find.byTooltip('Filters'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Reset'));
+    await tester.pumpAndSettle();
+    expect(find.text('Category or tag'), findsOneWidget);
+    await tester.tapAt(const Offset(4, 4));
+    await tester.pumpAndSettle();
+    expect(controller.labelFilter, isNotNull);
   });
 
   test('older period loads cannot overwrite search results', () async {

@@ -172,12 +172,13 @@ class _BudgetTransactionsState extends State<_BudgetTransactions> {
                           '${budgetDateKey(_dateRange?.start ?? _period.start)}'
                           '-to-${budgetDateKey(_dateRange?.end ?? dayBefore(_period.end))}.csv',
                     ),
-                    IconButton.filledTonal(
-                      tooltip: 'Add transaction',
-                      icon: const Icon(Icons.add),
-                      onPressed: () =>
-                          _open(Routes.SCREEN_ADD_TRANSACTION, widget.budget),
-                    ),
+                    if (!widget.budget.isInactive)
+                      IconButton.filledTonal(
+                        tooltip: 'Add transaction',
+                        icon: const Icon(Icons.add),
+                        onPressed: () =>
+                            _open(Routes.SCREEN_ADD_TRANSACTION, widget.budget),
+                      ),
                   ],
                 ),
                 const SizedBox(height: 8),

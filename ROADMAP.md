@@ -23,6 +23,8 @@ Implement features one at a time using the release plan below. Each feature is c
 
 **Acceptance check** — Set up a monthly rent bill, see when it is due, record a payment, and confirm that the next due date appears. Repeated taps and app restarts leave one transaction for that bill occurrence.
 
+**Current navigation** — Open recurring bills from the **Bills** tab. Home groups budget accounts into [Regular, Occasional, and Inactive tabs](docs/features/account-types.md).
+
 ### Follow-up — Independent installments and more schedules
 
 [Feature specification](docs/features/recurring-bill-installments.md)

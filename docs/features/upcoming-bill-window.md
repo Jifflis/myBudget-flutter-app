@@ -1,15 +1,19 @@
 # Upcoming bills window
 
-Upcoming bills and the Home bill shortcut show unpaid, unskipped installments due today through 10 calendar days from today, inclusive. In Settings, Upcoming bills lets the user save a window from 0 to 365 days. Zero shows only bills due today. The Upcoming tab identifies the window when there are no matching bills. Overdue installments retain their own tab and still count toward the Home shortcut.
+Upcoming bills show unpaid, unskipped installments due today through 10 calendar days from today, inclusive. In Settings, Upcoming bills lets the user save a window from 0 to 365 days. Zero shows only bills due today. The Upcoming tab identifies the window when there are no matching bills. Overdue installments have their own tab.
 
 The setting is stored locally and works offline. Existing installations default to 10 days without a database migration. The upcoming window may cross month or year boundaries. Viewing future bills does not advance the generation cursor or change reminder timing. Future installments can still be paid, edited, or skipped.
 
 The Upcoming and Overdue tabs display a badge when their list has at least one entry. The Upcoming count uses the saved window. Counts refresh with the lists after bill changes.
 
+Upcoming cards are ordered from the nearest due date, with ties sorted by bill name. Each card shows a highlighted calendar-day countdown, including **Due today** and **1 day left**. Bills due today have the strongest highlight, and bills due within the next three days have a separate highlight. The card also shows the estimated amount, due date, and linked budget, with compact buttons for **Mark as paid**, **Edit amount**, and **Skip installment**.
+
+Overdue cards use the same layout and buttons. They show a highlighted label such as **1 day overdue** or **5 days overdue**, with the oldest due dates first.
+
 ## Acceptance checks
 
 - With the default, show bills due today and 10 days from today, including when the window crosses a month boundary. Exclude bills due 11 days out.
-- Save a different window, revisit Bills and Home, and verify that both use the saved value after restart.
+- Save a different window, revisit Bills, and verify that it uses the saved value after restart.
 - Verify that overdue, paid, and skipped installments stay in their respective tabs.
 
 ## Verification

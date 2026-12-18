@@ -3,9 +3,11 @@ import 'package:flutter/material.dart';
 import '../../model/account.dart';
 
 class BudgetAlertIndicator extends StatelessWidget {
-  const BudgetAlertIndicator({super.key, required this.account});
+  const BudgetAlertIndicator(
+      {super.key, required this.account, this.fontWeight});
 
   final Account account;
+  final FontWeight? fontWeight;
 
   @override
   Widget build(BuildContext context) {
@@ -40,7 +42,7 @@ class BudgetAlertIndicator extends StatelessWidget {
               Flexible(
                 child: Text(overBudget ? 'Over budget' : 'Approaching limit',
                     style: theme.textTheme.labelMedium
-                        ?.copyWith(color: foreground)),
+                        ?.copyWith(color: foreground, fontWeight: fontWeight)),
               ),
             ],
           ),

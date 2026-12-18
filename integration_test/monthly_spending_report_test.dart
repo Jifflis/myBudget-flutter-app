@@ -70,7 +70,9 @@ void main() {
       onGenerateRoute: Routes.onGenerateRoute,
     ));
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Reports'));
+    await tester.tap(find.byTooltip('More transaction actions'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Reports'));
     await tester.pumpAndSettle();
     expect(find.text('P 500.00'), findsOneWidget);
     expect(find.text('P 40.00'), findsOneWidget);
@@ -92,6 +94,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('View Transaction'), findsOneWidget);
 
+    await tester.ensureVisible(find.text('Delete'));
     await tester.tap(find.text('Delete'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Yes'));

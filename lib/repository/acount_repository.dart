@@ -21,8 +21,45 @@ class AccountRepository {
 
   final LocalProvider _localProvider = LocalProvider();
 
-  Future<void> upsert(Account account) async {
-    await _localProvider.upsert<Account>(account);
+  Future<void> upsert(Account account) => _save(account, updateType: false);
+
+  Future<void> updateBudget(Account account) =>
+      _save(account, updateType: true);
+
+  Future<void> _save(Account account, {required bool updateType}) async {
+    await _localProvider.db.transaction((sqlite.Transaction database) async {
+      final List<Map<String, Object?>> existing = await database.query(
+        DBKey.ACCOUNT,
+        columns: <String>[DBKey.ACCOUNT_INACTIVE, DBKey.ACCOUNT_TYPE],
+        where: '${DBKey.ACCOUNT_ID} = ?',
+        whereArgs: <String>[account.accountId],
+        limit: 1,
+      );
+      await database.insert(
+        DBKey.ACCOUNT,
+        <String, Object?>{
+          ...account.toJson(),
+          if (existing.isNotEmpty)
+            DBKey.ACCOUNT_INACTIVE: existing.single[DBKey.ACCOUNT_INACTIVE],
+          if (!updateType && existing.isNotEmpty)
+            DBKey.ACCOUNT_TYPE: existing.single[DBKey.ACCOUNT_TYPE],
+        },
+        conflictAlgorithm: sqlite.ConflictAlgorithm.replace,
+      );
+    });
+  }
+
+  Future<bool> setInactive(String accountId, {required bool inactive}) async {
+    final int updated = await _localProvider.db.update(
+      DBKey.ACCOUNT,
+      <String, Object>{DBKey.ACCOUNT_INACTIVE: inactive ? 1 : 0},
+      where: 'COALESCE(${DBKey.BUDGET_SERIES_ID}, ${DBKey.ACCOUNT_ID}) = ('
+          'SELECT COALESCE(${DBKey.BUDGET_SERIES_ID}, ${DBKey.ACCOUNT_ID}) '
+          'FROM ${DBKey.ACCOUNT} WHERE ${DBKey.ACCOUNT_ID} = ? '
+          'AND ${DBKey.MONTHLY_SUMMARY_ID} = ?)',
+      whereArgs: <String>[accountId, budgetCycles.at(DateTime.now()).id],
+    );
+    return updated > 0;
   }
 
   Future<bool> updateSpendingAlert(String accountId, int? percent) async {
@@ -58,13 +95,22 @@ class AccountRepository {
     return await _localProvider.list<Account>(orderBy: 'id desc');
   }
 
-  Future<List<Account>> getAccountsForMonth(DateTime date) {
+  Future<List<Account>> getAccountsForMonth(DateTime date,
+      {bool activeOnly = false}) {
     return _localProvider.list<Account>(
-      where: '${DBKey.MONTHLY_SUMMARY_ID} = ?',
+      where: '${DBKey.MONTHLY_SUMMARY_ID} = ?'
+          '${activeOnly ? ' AND ${DBKey.ACCOUNT_INACTIVE} = 0' : ''}',
       whereArgs: <String>[budgetCycles.at(date).id],
       orderBy: 'id desc',
     );
   }
+
+  Future<List<Account>> getInactiveAccounts() => _localProvider.list<Account>(
+        where:
+            '${DBKey.MONTHLY_SUMMARY_ID} = ? AND ${DBKey.ACCOUNT_INACTIVE} = 1',
+        whereArgs: <String>[budgetCycles.at(DateTime.now()).id],
+        orderBy: '${DBKey.TITLE} COLLATE NOCASE',
+      );
 
   Future<Account?> getAccountByName(String accountName) async {
     print(accountName);
@@ -108,14 +154,21 @@ class AccountRepository {
           continue;
         }
         final String id = randomID();
-        final double budget = (account[DBKey.BUDGET] as num?)?.toDouble() ?? 0;
-        final bool automatic = account[DBKey.AUTO_DEDUCT] == 1;
+        final bool occasional =
+            account[DBKey.ACCOUNT_TYPE] == AccountType.occasional.storageValue;
+        final String openingAmount = occasional ? DBKey.BALANCE : DBKey.BUDGET;
+        final double budget = (account[openingAmount] as num?)?.toDouble() ?? 0;
+        final bool automatic = !occasional &&
+            account[DBKey.AUTO_DEDUCT] == 1 &&
+            account[DBKey.ACCOUNT_INACTIVE] == 0;
         await database.insert(DBKey.ACCOUNT, <String, Object?>{
           ...account,
           'id': null,
           DBKey.ACCOUNT_ID: id,
           DBKey.BUDGET_SERIES_ID: series,
           DBKey.MONTHLY_SUMMARY_ID: newMonthlySummaryID,
+          DBKey.BUDGET: budget,
+          if (occasional) DBKey.AUTO_DEDUCT: 0,
           DBKey.BALANCE: automatic ? 0.0 : budget,
           DBKey.EXPENSE: automatic ? budget : 0.0,
           DBKey.INCOME: 0.0,

@@ -24,7 +24,7 @@ const Map<String, String> _columns = <String, String>{
       'expense budget adjusted income balance created_at updated_at',
   DBKey.ACCOUNT: 'id account_id budget_series_id monthly_summary_id title '
       'budget expense balance adjusted income auto_deduct budget_alert_percent '
-      'created_at updated_at user_id',
+      'created_at updated_at user_id ${DBKey.ACCOUNT_INACTIVE} ${DBKey.ACCOUNT_TYPE}',
   DBKey.TRANSACTION: 'id transaction_id user_id account_id amount remarks '
       'transaction_date transaction_type created_at updated_at category tags',
   'recurring_bills':
@@ -56,6 +56,7 @@ const Set<String> _integers = <String>{
   'paused',
   'skipped',
   'budget_alert_percent',
+  DBKey.ACCOUNT_INACTIVE,
 };
 
 const Map<String, Set<String>> _modelRequired = <String, Set<String>>{
@@ -67,7 +68,14 @@ const Map<String, Set<String>> _modelRequired = <String, Set<String>>{
     'updated_at'
   },
   DBKey.CURRENCY: <String>{'name', 'symbol'},
-  DBKey.ACCOUNT: <String>{'monthly_summary_id', 'budget', 'expense', 'balance'},
+  DBKey.ACCOUNT: <String>{
+    'monthly_summary_id',
+    'budget',
+    'expense',
+    'balance',
+    DBKey.ACCOUNT_INACTIVE,
+    DBKey.ACCOUNT_TYPE,
+  },
   DBKey.TRANSACTION: <String>{'account_id', 'amount'},
   'recurring_bills': <String>{'frequency'},
   billInstallmentsTable: <String>{'skipped'},
@@ -87,7 +95,7 @@ class BudgetBackup {
   Uint8List encode() => Uint8List.fromList(utf8.encode(jsonEncode(
         <String, Object>{
           'format': 'my-budget-backup',
-          'version': 5,
+          'version': 7,
           'createdAt': createdAt.toIso8601String(),
           'tables': _rows,
         },
@@ -148,7 +156,7 @@ class BackupRepository {
       throw const FormatException('This file is not a My Budget backup.');
     }
     final Object? version = document['version'];
-    if (version is! int || version < 1 || version > 5) {
+    if (version is! int || version < 1 || version > 7) {
       throw const FormatException('This backup version is unsupported.');
     }
     final bool legacy = version == 1;
@@ -184,6 +192,12 @@ class BackupRepository {
       if (version < 5 && table.key == 'recurring_bills') {
         columns.remove(billAutopayColumn);
       }
+      if (version < 6 && table.key == DBKey.ACCOUNT) {
+        columns.remove(DBKey.ACCOUNT_INACTIVE);
+      }
+      if (version < 7 && table.key == DBKey.ACCOUNT) {
+        columns.remove(DBKey.ACCOUNT_TYPE);
+      }
       if (values is! List<dynamic>) {
         throw const FormatException('The backup is missing required records.');
       }
@@ -204,6 +218,10 @@ class BackupRepository {
           if (version < 4 && table.key == billInstallmentsTable) 'skipped': 0,
           if (version < 5 && table.key == 'recurring_bills')
             billAutopayColumn: null,
+          if (version < 6 && table.key == DBKey.ACCOUNT)
+            DBKey.ACCOUNT_INACTIVE: 0,
+          if (version < 7 && table.key == DBKey.ACCOUNT)
+            DBKey.ACCOUNT_TYPE: 'regular',
         };
       }).toList();
     }
@@ -252,6 +270,16 @@ class BackupRepository {
 
     if (table == DBKey.TRANSACTION && column == DBKey.TAGS) {
       decodeTransactionTags(value as String?);
+    }
+    if (column == DBKey.ACCOUNT_INACTIVE && value != 0 && value != 1) {
+      throw const FormatException(
+          'The backup contains an invalid account status.');
+    }
+    if (column == DBKey.ACCOUNT_TYPE &&
+        value != 'regular' &&
+        value != 'unregular') {
+      throw const FormatException(
+          'The backup contains an invalid account type.');
     }
     if (column == billAutopayColumn && value is String) {
       final DateTime? date = DateTime.tryParse(value);

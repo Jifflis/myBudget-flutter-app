@@ -88,8 +88,7 @@ class Transaction extends BaseModel {
     map[DBKey.TAGS] = tags.isEmpty ? null : jsonEncode(transactionTags(tags));
     map[DBKey.AMOUNT] = amount;
     map[DBKey.TRANSACTION_TYPE] = transactionType;
-    map[DBKey.CREATED_AT] =
-        DateFormat('yyyy-MM-dd HH:mm:ss').format(createdAt ?? dateNow);
+    map[DBKey.CREATED_AT] = (createdAt ?? dateNow).toString();
     map[DBKey.UPDATED_AT] =
         DateFormat('yyyy-MM-dd HH:mm:ss').format(updatedAT ?? dateNow);
     map[DBKey.TRANSACTION_DATE] =

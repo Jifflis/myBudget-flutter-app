@@ -1,10 +1,10 @@
 # Budget account menu
 
-On Home, each account in the current cycle has an overflow menu with **Update** and **View transactions**. Update opens the existing budget editor. Cancel returns to Home without saving. View transactions lists income and expenses for that account in the current budget cycle, using recorded dates and the budget series to recognize references to earlier copies. Show the covered dates and total income and expenses from the listed entries. Empty cycles show zero totals, and a failed load offers a retry action. Selecting a transaction opens its existing details and reloads the list on return.
+On Home, each visible account in the current cycle has a three-dot menu with **Update**, **View transactions**, **Spending alerts**, and **Make inactive** or **Reactivate**. **Update** opens the budget editor, where users can change the account type. **Cancel** returns to Home without saving. **View transactions** lists income and expenses for the account, using recorded dates and the budget series to include activity from earlier copies. The list shows the covered dates and totals for the displayed entries. Empty ranges show zero totals, and a failed load offers a retry. Selecting a transaction opens its details and reloads the list on return.
 
 The account list opens on the current cycle. **Date range** accepts an inclusive start and end date through today, including ranges that cross cycles. Applying a range updates the list and both totals together. Canceling the picker keeps the current filter, and **Current cycle** restores the default. **Last cycle** selects the immediately preceding budget period, including a transition period. **Last 30 days** includes today and the previous 29 calendar days. Returning from transaction details retains the selected filter.
 
-Past cycles stay read-only on Home. Tapping the body of a current account still opens Add Transaction. This feature uses the local database and needs no migration, account, or network.
+Past cycles are read-only on Home. Tapping the body of an active account in the current cycle opens **Add transaction**. The menu works offline.
 
 ## Acceptance checks
 

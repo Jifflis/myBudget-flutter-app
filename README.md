@@ -2,6 +2,8 @@
 
 My Budget is a Flutter app for managing budget accounts, recording income and expenses, tracking recurring bills, and reviewing spending. Budgeting works offline with data stored on the device.
 
+Use **Regular** accounts for expenses you expect most cycles, such as groceries and utilities. Use **Occasional** accounts for one-off or infrequent expenses, such as a trip or a home repair. Home shows separate totals for each group and an **Inactive** tab for past activity.
+
 - [Complete functionality guide](docs/functional-guide.md) covers setup, daily workflows, settings, exports, recovery, and feature limits.
 - [Feature specifications](docs/features/) contain implementation details and verification history.
 - [Roadmap](ROADMAP.md) tracks planned work.
