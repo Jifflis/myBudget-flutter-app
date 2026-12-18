@@ -3,6 +3,8 @@ import 'package:mybudget/util/app_logger.dart';
 import 'dart:async';
 import 'dart:collection';
 
+import 'package:flutter/material.dart';
+
 import '../constant/db_keys.dart';
 import '../enum/status.dart';
 import '../enum/transaction_type.dart';
@@ -40,6 +42,24 @@ class TransactionsController extends BaseController {
   }
 
   bool get hasFilter => hasSearchQuery || _labelFilter != null;
+
+  void applyFilters({
+    required TransactionViewType viewType,
+    required DateTime date,
+    required TransactionLabel? label,
+  }) {
+    final bool periodChanged = viewType != _transactionViewType ||
+        !DateUtils.isSameDay(date, _selectedDate);
+    if (periodChanged) {
+      _transactionViewType = viewType;
+      _selectedDate = date;
+      _labelFilter = label;
+      setIsCurrentDate();
+      getTransactionList();
+    } else if (label != _labelFilter) {
+      setLabelFilter(label);
+    }
+  }
 
   bool get hasSearchQuery => _query.isNotEmpty;
 

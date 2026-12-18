@@ -1,8 +1,8 @@
 # Add transactions from account activity
 
-Add an **Add transaction** button to the budget account's transaction list, including when the list is empty, and to the read-only transaction details screen. Both buttons open the standard transaction form with a fresh draft and the current-cycle account selected when available. The details screen still offers Duplicate for copying an existing entry.
+**Add transaction** is available on the transaction list of an active budget account, including an empty list, and on the read-only transaction details screen. Both entry points open a fresh draft and select the current-cycle account when it is active and available. Transaction details also offers **Duplicate** for copying an existing entry.
 
-Returning to the account's transaction list reloads its entries and totals while keeping its date filter. Returning to transaction details refreshes the original entry and the registered Home and Transactions controllers. If the account is unavailable in the current cycle, the standard form allows choosing another account or creating one when the list is empty.
+Returning to the account's transaction list reloads its entries and totals while keeping its date filter. Returning to transaction details refreshes the original entry, Home, and Transactions. The form lists active Regular and Occasional accounts in the current cycle. If the original account is unavailable, choose another active account. If the list is empty, create an account or reactivate one from Home.
 
 The existing local save flow handles validation and storage. No data migration or network connection is required. Verify both entry points, including an empty account, a historical account, and cancellation. Confirm a new entry appears under the account when it matches the selected date filter.
 

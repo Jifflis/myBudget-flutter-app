@@ -107,6 +107,9 @@ class ResourceHelper {
         LocalProvider localProvider,
       ) async {
         final MonthlySummary summary = MonthlySummary(json: json);
+        final String periodId = json[DBKey.MONTHLY_SUMMARY_ID] ??
+            budgetCycles.at(DateTime.now()).id;
+        final BudgetPeriod period = budgetCycles.fromId(periodId);
         final List<Map<String, Object?>> accounts =
             await localProvider.db.rawQuery(
           """
@@ -115,16 +118,25 @@ class ResourceHelper {
           LEFT JOIN ${DBKey.TRANSACTION} AS t
             ON t.${DBKey.ACCOUNT_ID} = a.${DBKey.ACCOUNT_ID}
           WHERE a.${DBKey.MONTHLY_SUMMARY_ID} = ?
+            AND (a.${DBKey.ACCOUNT_INACTIVE} = 0 OR EXISTS (
+              SELECT 1 FROM ${DBKey.ACCOUNT} AS related
+              JOIN ${DBKey.TRANSACTION} AS entry
+                ON entry.${DBKey.ACCOUNT_ID} = related.${DBKey.ACCOUNT_ID}
+              WHERE COALESCE(related.${DBKey.BUDGET_SERIES_ID}, related.${DBKey.ACCOUNT_ID})
+                  = COALESCE(a.${DBKey.BUDGET_SERIES_ID}, a.${DBKey.ACCOUNT_ID})
+                AND COALESCE(NULLIF(entry.${DBKey.TRANSACTION_DATE}, ''), entry.${DBKey.UPDATED_AT}) >= ?
+                AND COALESCE(NULLIF(entry.${DBKey.TRANSACTION_DATE}, ''), entry.${DBKey.UPDATED_AT}) < ?
+            ))
           GROUP BY a.id
-          ORDER BY MAX(
-            strftime('%Y-%m-%d %H:%M:%f',
-              COALESCE(NULLIF(t.${DBKey.TRANSACTION_DATE}, ''), t.${DBKey.UPDATED_AT}))
-            || '|' || printf('%020d', t.id)
+          ORDER BY a.${DBKey.ACCOUNT_INACTIVE}, MAX(
+            COALESCE(a.${DBKey.CREATED_AT}, ''),
+            COALESCE(MAX(t.${DBKey.CREATED_AT}), '')
           ) DESC, a.id DESC
           """,
           <String>[
-            json[DBKey.MONTHLY_SUMMARY_ID] ??
-                budgetCycles.at(DateTime.now()).id,
+            periodId,
+            budgetDateKey(period.start),
+            budgetDateKey(period.end),
           ],
         );
         summary.accountList = accounts.map(_buildAccount).toList();

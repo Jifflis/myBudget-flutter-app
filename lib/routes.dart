@@ -92,7 +92,7 @@ class Routes {
   /// [MaterialApp.onGenerateRoute] callback.
   ///
   ///
-  static CupertinoPageRoute<Widget>? onGenerateRoute(RouteSettings settings) {
+  static CupertinoPageRoute<dynamic>? onGenerateRoute(RouteSettings settings) {
     Widget? screen;
 
     switch (settings.name) {
@@ -138,8 +138,13 @@ class Routes {
         break;
 
       case SCREEN_ADD_BUDGET:
-        screen = AddBudgetScreen();
-        break;
+        return CupertinoPageRoute<AccountType>(
+          builder: (_) => AddBudgetScreen(
+            initialAccountType:
+                settings.arguments as AccountType? ?? AccountType.regular,
+          ),
+          settings: settings,
+        );
 
       case SCREEN_VIEW_BUDGET:
         final Object? arguments = settings.arguments;
@@ -334,8 +339,7 @@ class SubNavigator extends StatefulWidget {
 }
 
 class _SubNavigatorState extends State<SubNavigator> {
-  final ScreenNavigationObserver _navigationLogger =
-      ScreenNavigationObserver();
+  final ScreenNavigationObserver _navigationLogger = ScreenNavigationObserver();
 
   @override
   Widget build(BuildContext context) {

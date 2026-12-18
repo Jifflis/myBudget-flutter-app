@@ -3,6 +3,17 @@ import 'base_model.dart';
 
 enum BudgetAlertStatus { approachingLimit, overBudget }
 
+enum AccountType {
+  regular('Regular', 'regular'),
+  // Preserve the value used by existing databases and backups.
+  occasional('Occasional', 'unregular');
+
+  const AccountType(this.label, this.storageValue);
+
+  final String label;
+  final String storageValue;
+}
+
 class Account extends BaseModel {
   static const int defaultAlertPercent = 80;
 
@@ -18,6 +29,8 @@ class Account extends BaseModel {
     this.income = 0.0,
     this.adjusted,
     this.autoDeduct = false,
+    this.isInactive = false,
+    this.type = AccountType.regular,
     this.budgetAlertPercent,
     DateTime? createdAt,
     DateTime? updatedAT,
@@ -40,6 +53,8 @@ class Account extends BaseModel {
   double? adjusted;
   double income;
   bool autoDeduct;
+  bool isInactive;
+  AccountType type;
   int? budgetAlertPercent;
   String userId;
   String summaryId;
@@ -69,6 +84,10 @@ class Account extends BaseModel {
     expense = json[DBKey.EXPENSE];
     balance = json[DBKey.BALANCE];
     autoDeduct = json[DBKey.AUTO_DEDUCT] != 0;
+    isInactive = json[DBKey.ACCOUNT_INACTIVE] == 1;
+    type = json[DBKey.ACCOUNT_TYPE] == AccountType.occasional.storageValue
+        ? AccountType.occasional
+        : AccountType.regular;
     budgetAlertPercent = (json[DBKey.BUDGET_ALERT_PERCENT] as num?)?.toInt();
     adjusted = json[DBKey.ADJUSTED];
     createdAt = DateTime.parse(json[DBKey.CREATED_AT]);
@@ -96,6 +115,8 @@ class Account extends BaseModel {
     map[DBKey.ADJUSTED] = adjusted;
     map[DBKey.INCOME] = income;
     map[DBKey.AUTO_DEDUCT] = autoDeduct ? 1 : 0;
+    map[DBKey.ACCOUNT_INACTIVE] = isInactive ? 1 : 0;
+    map[DBKey.ACCOUNT_TYPE] = type.storageValue;
     map[DBKey.BUDGET_ALERT_PERCENT] = budgetAlertPercent;
     map[DBKey.CREATED_AT] = createdAt.toString();
     map[DBKey.UPDATED_AT] = updatedAT.toString();

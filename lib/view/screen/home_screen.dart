@@ -1,26 +1,18 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:mybudget/util/app_logger.dart';
 import 'package:oktoast/oktoast.dart';
 
-import '../../model/budget_cycle.dart';
 import '../../controller/home_controller.dart';
-import '../../controller/main_controller.dart';
 import '../../enum/status.dart';
 import '../../model/account.dart';
+import '../../model/budget_cycle.dart';
 import '../../model/monthly_summary.dart';
-import '../../model/bill_installment.dart';
-import '../../notification/budget_alert_notification_service.dart';
 import '../../repository/acount_repository.dart';
-import '../../repository/recurring_bill_repository.dart';
-import '../../repository/upcoming_bill_preferences.dart';
 import '../../routes.dart';
 import '../../util/number_util.dart';
 import '../../view/screen/template_screen.dart';
 import '../widget/app_bar_search_field.dart';
-import '../widget/budget_alert_fields.dart';
 import '../widget/budget_alert_indicator.dart';
 import '../widget/summary_totals.dart';
 import 'budget_transactions_screen.dart';
@@ -55,9 +47,46 @@ class PageViewer extends StatefulWidget {
   State<PageViewer> createState() => _PageViewerState();
 }
 
-class _PageViewerState extends State<PageViewer> {
+enum _AccountTab {
+  regular('Regular', AccountType.regular),
+  occasional('Occasional', AccountType.occasional),
+  inactive('Inactive', null);
+
+  const _AccountTab(this.label, this.type);
+
+  final String label;
+  final AccountType? type;
+
+  bool includes(Account account) => this == inactive
+      ? account.isInactive
+      : !account.isInactive && account.type == type;
+}
+
+class _PageViewerState extends State<PageViewer>
+    with SingleTickerProviderStateMixin {
   int _page = 0;
   String? _query;
+  late final TabController _tabs;
+  int _tabIndex = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _tabs = TabController(length: _AccountTab.values.length, vsync: this)
+      ..addListener(_onTabChanged);
+  }
+
+  void _onTabChanged() {
+    if (_tabIndex != _tabs.index) {
+      setState(() => _tabIndex = _tabs.index);
+    }
+  }
+
+  @override
+  void dispose() {
+    _tabs.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -76,6 +105,7 @@ class _PageViewerState extends State<PageViewer> {
         index: index,
         hasPreviousCycle: index + 1 < cycles.length,
         pageController: controller.pageController,
+        accountTabs: _tabs,
         searchQuery: index == _page ? _query : null,
         onSearchChanged: (String? query) => setState(() {
           _page = index;
@@ -95,6 +125,7 @@ class HomePageTemplate extends TemplateScreen {
     required this.index,
     required this.hasPreviousCycle,
     required this.pageController,
+    required this.accountTabs,
     required this.searchQuery,
     required this.onSearchChanged,
   });
@@ -106,8 +137,11 @@ class HomePageTemplate extends TemplateScreen {
   final int index;
   final bool hasPreviousCycle;
   final PageController pageController;
+  final TabController accountTabs;
   final String? searchQuery;
   final ValueChanged<String?> onSearchChanged;
+
+  _AccountTab get _accountTab => _AccountTab.values[accountTabs.index];
 
   @override
   Widget get title {
@@ -142,37 +176,59 @@ class HomePageTemplate extends TemplateScreen {
   Widget buildBody(BuildContext context) {
     final HomeController controller = Get.find();
     final String currency = controller.getCurrency();
-    return _buildItems(currency, <Widget>[
-      if (hasPreviousCycle || index > 0)
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-          child: Row(
-            children: <Widget>[
-              Expanded(
-                child: TextButton.icon(
-                  icon: const Icon(Icons.chevron_left),
-                  label: const Text('Previous cycle'),
-                  onPressed:
-                      hasPreviousCycle ? () => _showCycle(index + 1) : null,
-                ),
-              ),
-              Expanded(
-                child: TextButton.icon(
-                  iconAlignment: IconAlignment.end,
-                  icon: const Icon(Icons.chevron_right),
-                  label: const Text('Next cycle'),
-                  onPressed: index > 0 ? () => _showCycle(index - 1) : null,
-                ),
-              ),
-            ],
-          ),
-        ),
-      _buildHeader(context, currency),
-      if (index == 0) _buildBillShortcut(),
+    final List<Account> accounts =
+        monthlyBudgetModel.accountList.where(_accountTab.includes).toList();
+    return Column(children: <Widget>[
       Padding(
-        padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-        child: Text('Budget accounts',
-            style: Theme.of(context).textTheme.titleMedium),
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: TabBar(
+          controller: accountTabs,
+          tabs: <Widget>[
+            for (final _AccountTab tab in _AccountTab.values)
+              Tab(text: tab.label),
+          ],
+        ),
+      ),
+      Expanded(
+        child: _buildItems(context, currency, accounts, <Widget>[
+          if (hasPreviousCycle || index > 0)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+              child: Row(
+                children: <Widget>[
+                  Expanded(
+                    child: TextButton.icon(
+                      icon: const Icon(Icons.chevron_left),
+                      label: const Text('Previous cycle'),
+                      onPressed:
+                          hasPreviousCycle ? () => _showCycle(index + 1) : null,
+                    ),
+                  ),
+                  Expanded(
+                    child: TextButton.icon(
+                      iconAlignment: IconAlignment.end,
+                      icon: const Icon(Icons.chevron_right),
+                      label: const Text('Next cycle'),
+                      onPressed: index > 0 ? () => _showCycle(index - 1) : null,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          if (_accountTab != _AccountTab.inactive)
+            _buildHeader(context, currency, accounts)
+          else if (index == 0)
+            Align(
+              alignment: Alignment.centerRight,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16),
+                child: TextButton(
+                  onPressed: () => _showInactiveAccounts(context),
+                  child: const Text('Manage inactive accounts'),
+                ),
+              ),
+            ),
+        ]),
       ),
     ]);
   }
@@ -204,7 +260,7 @@ class HomePageTemplate extends TemplateScreen {
         buildAddAction(
           context,
           label: 'Add budget',
-          onPressed: _openAddBudget,
+          onPressed: () => _openAddBudget(context),
         )
       else
         IconButton(
@@ -215,13 +271,58 @@ class HomePageTemplate extends TemplateScreen {
     ];
   }
 
-  void _openAddBudget() {
+  Future<void> _openAddBudget(BuildContext context) async {
     AppLogger.info('Open new budget form');
-    Routes.pushNamed(Routes.SCREEN_ADD_BUDGET, navigator: Routes.homeNavigator)
-        ?.then((_) {
-      final HomeController controller = Get.find();
-      controller.updateCurrentMonthlyBudgetList();
-    });
+    final Object? type = await Routes.pushNamed(
+      Routes.SCREEN_ADD_BUDGET,
+      navigator: Routes.homeNavigator,
+      arguments: _accountTab.type ?? AccountType.regular,
+    );
+    if (type is AccountType && context.mounted) {
+      await Get.find<HomeController>().updateCurrentMonthlyBudgetList();
+      if (context.mounted) {
+        accountTabs.animateTo(_AccountTab.values
+            .indexWhere((_AccountTab tab) => tab.type == type));
+      }
+    }
+  }
+
+  Future<void> _showInactiveAccounts(BuildContext context) async {
+    final List<Account> accounts;
+    try {
+      accounts = await AccountRepository().getInactiveAccounts();
+    } catch (_) {
+      AppLogger.error('Inactive accounts could not be loaded');
+      showToast('Could not load inactive accounts.');
+      return;
+    }
+    if (!context.mounted) {
+      return;
+    }
+    final Account? account = await showDialog<Account>(
+      context: context,
+      builder: (BuildContext dialogContext) => SimpleDialog(
+        title: const Text('Inactive accounts'),
+        children: <Widget>[
+          if (accounts.isEmpty)
+            const Padding(
+              padding: EdgeInsets.fromLTRB(24, 8, 24, 16),
+              child: Text('No inactive accounts.'),
+            ),
+          for (final Account account in accounts)
+            ListTile(
+              title: Text(account.title),
+              trailing: TextButton(
+                onPressed: () => Navigator.pop(dialogContext, account),
+                child: const Text('Reactivate'),
+              ),
+            ),
+        ],
+      ),
+    );
+    if (account != null) {
+      await _toggleAccountStatus(account);
+    }
   }
 
   void _showCycle(int page) {
@@ -247,15 +348,26 @@ class HomePageTemplate extends TemplateScreen {
   ///  divider with drop down shadow
   ///
   ///
-  Widget _buildHeader(BuildContext context, String currency) {
+  Widget _buildHeader(
+      BuildContext context, String currency, List<Account> accounts) {
     final ThemeData theme = Theme.of(context);
     final ColorScheme colors = theme.colorScheme;
     final TextStyle? labelStyle =
         theme.textTheme.bodyMedium?.copyWith(color: colors.onSurfaceVariant);
+    double balance = 0;
+    double budget = 0;
+    double income = 0;
+    double expenses = 0;
+    for (final Account account in accounts) {
+      balance += account.balance;
+      budget += account.budget;
+      income += account.income;
+      expenses += account.expense;
+    }
     final List<(String, double)> totals = <(String, double)>[
-      ('Budget', monthlyBudgetModel.budget),
-      ('Income', monthlyBudgetModel.income),
-      ('Expenses', monthlyBudgetModel.expense),
+      ('Budget', budget),
+      ('Income', income),
+      ('Expenses', expenses),
     ];
 
     return Card(
@@ -282,11 +394,10 @@ class HomePageTemplate extends TemplateScreen {
                 Text('Balance', style: labelStyle),
                 const SizedBox(height: 4),
                 Text(
-                  '$currency ${amountFormatter(monthlyBudgetModel.balance)}',
+                  '$currency ${amountFormatter(balance)}',
                   style: theme.textTheme.headlineMedium?.copyWith(
-                    color: monthlyBudgetModel.balance < 0
-                        ? colors.error
-                        : colors.onPrimaryContainer,
+                    color:
+                        balance < 0 ? colors.error : colors.onPrimaryContainer,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
@@ -302,78 +413,12 @@ class HomePageTemplate extends TemplateScreen {
     );
   }
 
-  Widget _buildBillShortcut() {
-    final DateTime today = DateUtils.dateOnly(DateTime.now());
-    return FutureBuilder<({int days, List<BillInstallment> bills})>(
-      future: AppLogger.load(
-        'Upcoming bills could not be loaded',
-        () async {
-          final int days = await UpcomingBillPreferences().readDays();
-          return (
-            days: days,
-            bills: await localRecurringBills().installments(
-              through: today,
-              upcomingThrough: UpcomingBillPreferences.endDate(today, days),
-            ),
-          );
-        },
-      ),
-      builder: (BuildContext context,
-          AsyncSnapshot<({int days, List<BillInstallment> bills})> snapshot) {
-        final ({int days, List<BillInstallment> bills})? data = snapshot.data;
-        if (data == null) {
-          return const SizedBox.shrink();
-        }
-        final List<BillInstallment> bills = data.bills;
-        final DateTime end = UpcomingBillPreferences.endDate(today, data.days);
-        final int overdue = bills
-            .where((BillInstallment item) =>
-                item.isOpen && item.dueDate.isBefore(today))
-            .length;
-        final int dueSoon = bills
-            .where((BillInstallment item) =>
-                item.isOpen &&
-                !item.dueDate.isBefore(today) &&
-                !item.dueDate.isAfter(end))
-            .length;
-        if (overdue + dueSoon == 0) {
-          return const SizedBox.shrink();
-        }
-        final String when = switch (data.days) {
-          0 => 'today',
-          1 => 'through tomorrow',
-          _ => 'within ${data.days} days',
-        };
-        final String label = switch ((overdue, dueSoon)) {
-          (0, 1) => '1 bill due $when',
-          (0, _) => '$dueSoon bills due $when',
-          (1, 0) => '1 overdue bill',
-          (_, 0) => '$overdue overdue bills',
-          _ => '${overdue + dueSoon} bills need attention',
-        };
-        return Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Card(
-            margin: EdgeInsets.zero,
-            elevation: 0,
-            child: ListTile(
-              leading: const Icon(Icons.event_repeat_outlined),
-              title: Text(label),
-              trailing: const Icon(Icons.chevron_right),
-              onTap: () => Get.find<MainController>().selectTab(MainTab.bills),
-            ),
-          ),
-        );
-      },
-    );
-  }
-
   /// Details section
   ///
   ///
-  Widget _buildItems(String currency, List<Widget> header) {
+  Widget _buildItems(BuildContext context, String currency,
+      List<Account> allAccounts, List<Widget> header) {
     final String query = searchQuery?.trim().toLowerCase() ?? '';
-    final List<Account> allAccounts = monthlyBudgetModel.accountList;
     final List<Account> accounts = query.isEmpty
         ? allAccounts
         : allAccounts
@@ -381,6 +426,8 @@ class HomePageTemplate extends TemplateScreen {
                 account.title.toLowerCase().contains(query))
             .toList();
     return ListView.builder(
+      key: PageStorageKey<(String, _AccountTab)>(
+          (monthlyBudgetModel.monthlySummaryId, _accountTab)),
       itemBuilder: (BuildContext context, int position) {
         if (position < header.length) {
           return header[position];
@@ -396,11 +443,14 @@ class HomePageTemplate extends TemplateScreen {
             padding: const EdgeInsets.all(24),
             child: Column(
               children: <Widget>[
-                const Text('No budget accounts yet.'),
-                if (index == 0) ...<Widget>[
+                Text(_accountTab == _AccountTab.inactive
+                    ? 'No inactive accounts with transactions in this cycle.'
+                    : 'No ${_accountTab.label.toLowerCase()} accounts yet.'),
+                if (index == 0 &&
+                    _accountTab != _AccountTab.inactive) ...<Widget>[
                   const SizedBox(height: 12),
                   FilledButton.icon(
-                    onPressed: _openAddBudget,
+                    onPressed: () => _openAddBudget(context),
                     icon: const Icon(Icons.add),
                     label: const Text('Create account'),
                   ),
@@ -411,20 +461,23 @@ class HomePageTemplate extends TemplateScreen {
         }
         final Account account = accounts[position - header.length];
         return InkWell(
-          onTap: () {
-            if (monthlyBudgetModel.monthlySummaryId !=
-                budgetCycles.at(DateTime.now()).id) {
-              showToast('You must be in current month to do this action!');
-              return;
-            }
+          onTap: account.isInactive
+              ? null
+              : () {
+                  if (monthlyBudgetModel.monthlySummaryId !=
+                      budgetCycles.at(DateTime.now()).id) {
+                    showToast(
+                        'You must be in current month to do this action!');
+                    return;
+                  }
 
-            Routes.pushNamed(Routes.SCREEN_ADD_TRANSACTION,
-                    navigator: Routes.homeNavigator, arguments: account)
-                ?.then((_) {
-              final HomeController controller = Get.find();
-              controller.updateCurrentMonthlyBudgetList();
-            });
-          },
+                  Routes.pushNamed(Routes.SCREEN_ADD_TRANSACTION,
+                          navigator: Routes.homeNavigator, arguments: account)
+                      ?.then((_) {
+                    final HomeController controller = Get.find();
+                    controller.updateCurrentMonthlyBudgetList();
+                  });
+                },
           child: BudgetItem(
             budget: account,
             currency: currency,
@@ -454,6 +507,9 @@ class BudgetItem extends StatelessWidget {
   final bool showActions;
 
   Color _balanceColor(ColorScheme colors) {
+    if (budget.isInactive) {
+      return colors.onSurfaceVariant;
+    }
     final double remaining = (budget.balance * 100).roundToDouble();
     final double limit = (budget.budget * 100).roundToDouble();
     if (remaining <= 0) {
@@ -467,30 +523,12 @@ class BudgetItem extends StatelessWidget {
     return colors.primary;
   }
 
-  Future<void> _editSpendingAlert(BuildContext context) async {
-    await showDialog<void>(
-      context: context,
-      builder: (_) => BudgetAlertDialog(
-        account: budget,
-        save: (int? percent) async {
-          final bool saved = await AccountRepository()
-              .updateSpendingAlert(budget.accountId, percent);
-          if (saved) {
-            budget.budgetAlertPercent = percent;
-            AppLogger.info('Account spending alert updated');
-            unawaited(budgetAlertNotifications.refresh());
-            if (Get.isRegistered<HomeController>()) {
-              Get.find<HomeController>().update();
-            }
-          }
-          return saved;
-        },
-      ),
-    );
-  }
-
   Future<void> _openAction(BuildContext context, _BudgetAction action) async {
     AppLogger.info('Choose budget menu option ${action.name}');
+    if (action == _BudgetAction.toggleInactive) {
+      await _toggleAccountStatus(budget);
+      return;
+    }
     final NavigatorState navigator = Navigator.of(context);
     if (action == _BudgetAction.update) {
       await navigator
@@ -511,9 +549,12 @@ class BudgetItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
     final ColorScheme colors = theme.colorScheme;
-    final TextStyle? detailStyle =
-        theme.textTheme.bodySmall?.copyWith(color: colors.onSurfaceVariant);
-    final int? alertPercent = budget.budgetAlertPercent;
+    final FontWeight? rowFontWeight =
+        budget.isInactive ? FontWeight.w300 : null;
+    final TextStyle? detailStyle = theme.textTheme.bodySmall?.copyWith(
+      color: colors.onSurfaceVariant,
+      fontWeight: rowFontWeight,
+    );
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: Column(
@@ -524,8 +565,12 @@ class BudgetItem extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
                 CircleAvatar(
-                  backgroundColor: colors.secondaryContainer,
-                  foregroundColor: colors.onSecondaryContainer,
+                  backgroundColor: budget.isInactive
+                      ? colors.surfaceContainerHighest
+                      : colors.secondaryContainer,
+                  foregroundColor: budget.isInactive
+                      ? colors.onSurfaceVariant
+                      : colors.onSecondaryContainer,
                   child: const Icon(Icons.account_balance_wallet_outlined),
                 ),
                 const SizedBox(width: 12),
@@ -533,12 +578,39 @@ class BudgetItem extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: <Widget>[
-                      Text(budget.title, style: theme.textTheme.titleMedium),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: <Widget>[
+                          Text(budget.title,
+                              style: theme.textTheme.titleMedium
+                                  ?.copyWith(fontWeight: rowFontWeight)),
+                          if (budget.isInactive)
+                            DecoratedBox(
+                              decoration: BoxDecoration(
+                                color: colors.surfaceContainerHighest,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                    horizontal: 8, vertical: 3),
+                                child: Text(
+                                  'Inactive',
+                                  style: theme.textTheme.labelMedium?.copyWith(
+                                    color: colors.onSurfaceVariant,
+                                    fontWeight: rowFontWeight,
+                                  ),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
                       Text(
                         '$currency ${amountFormatter(budget.balance)} remaining',
                         style: theme.textTheme.bodyMedium?.copyWith(
                           color: _balanceColor(colors),
-                          fontWeight: FontWeight.w600,
+                          fontWeight: rowFontWeight ?? FontWeight.w600,
                         ),
                       ),
                       const SizedBox(height: 6),
@@ -554,37 +626,34 @@ class BudgetItem extends StatelessWidget {
                               style: detailStyle),
                         ],
                       ),
-                      BudgetAlertIndicator(account: budget),
+                      BudgetAlertIndicator(
+                          account: budget, fontWeight: rowFontWeight),
                     ],
                   ),
                 ),
-                if (showActions) ...<Widget>[
-                  IconButton(
-                    tooltip: alertPercent == null
-                        ? 'Set spending alert'
-                        : 'Edit spending alert at $alertPercent% spent',
-                    onPressed: () => _editSpendingAlert(context),
-                    icon: Icon(alertPercent == null
-                        ? Icons.notifications_none_outlined
-                        : Icons.notifications_active_outlined),
-                  ),
+                if (showActions)
                   PopupMenuButton<_BudgetAction>(
                     tooltip: 'Budget account actions',
                     icon: const Icon(Icons.more_vert),
                     onSelected: (_BudgetAction action) =>
                         _openAction(context, action),
-                    itemBuilder: (_) => const <PopupMenuEntry<_BudgetAction>>[
-                      PopupMenuItem<_BudgetAction>(
+                    itemBuilder: (_) => <PopupMenuEntry<_BudgetAction>>[
+                      const PopupMenuItem<_BudgetAction>(
                         value: _BudgetAction.update,
                         child: Text('Update'),
                       ),
-                      PopupMenuItem<_BudgetAction>(
+                      const PopupMenuItem<_BudgetAction>(
                         value: _BudgetAction.transactions,
                         child: Text('View transactions'),
                       ),
+                      PopupMenuItem<_BudgetAction>(
+                        value: _BudgetAction.toggleInactive,
+                        child: Text(
+                            budget.isInactive ? 'Reactivate' : 'Make inactive'),
+                      ),
                     ],
-                  ),
-                ] else
+                  )
+                else
                   IconButton(
                     tooltip: 'View budget',
                     icon: const Icon(Icons.chevron_right),
@@ -603,4 +672,20 @@ class BudgetItem extends StatelessWidget {
   }
 }
 
-enum _BudgetAction { update, transactions }
+enum _BudgetAction { update, transactions, toggleInactive }
+
+Future<void> _toggleAccountStatus(Account account) async {
+  try {
+    final bool saved = await AccountRepository()
+        .setInactive(account.accountId, inactive: !account.isInactive);
+    if (!saved) {
+      showToast('Could not update account status.');
+    } else if (Get.isRegistered<HomeController>()) {
+      await Get.find<HomeController>()
+          .reloadMonthlySummaries(showLoading: false);
+    }
+  } catch (_) {
+    AppLogger.error('Account status update failed');
+    showToast('Could not update account status.');
+  }
+}

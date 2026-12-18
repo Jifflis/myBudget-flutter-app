@@ -71,6 +71,8 @@ void main() {
       'created_at': _timestamp,
       'updated_at': _timestamp,
       'budget_alert_percent': 80,
+      DBKey.ACCOUNT_INACTIVE: 1,
+      DBKey.ACCOUNT_TYPE: 'unregular',
     });
     await source.insert(DBKey.TRANSACTION, <String, Object>{
       'transaction_id': 'payment',
@@ -159,13 +161,18 @@ void main() {
             <String, dynamic>{...row as Map<String, dynamic>}
               ..removeWhere((String key, _) => keys.contains(key)),
         ];
-    for (final int version in <int>[4, 3, 2, 1]) {
+    for (final int version in <int>[6, 5, 4, 3, 2, 1]) {
       final Map<String, dynamic> legacyTables = <String, dynamic>{
         ...currentTables,
-        'recurring_bills': omit('recurring_bills', <String>[
-          billAutopayColumn,
-          if (version < 4) 'frequency',
+        DBKey.ACCOUNT: omit(DBKey.ACCOUNT, <String>[
+          DBKey.ACCOUNT_TYPE,
+          if (version < 6) DBKey.ACCOUNT_INACTIVE,
         ]),
+        if (version < 5)
+          'recurring_bills': omit('recurring_bills', <String>[
+            billAutopayColumn,
+            if (version < 4) 'frequency',
+          ]),
         if (version < 4)
           billInstallmentsTable:
               omit(billInstallmentsTable, <String>['skipped']),
@@ -185,12 +192,18 @@ void main() {
           jsonDecode(utf8.decode(legacy.encode())) as Map<String, dynamic>;
       final Map<String, dynamic> upgradedTables =
           upgraded['tables'] as Map<String, dynamic>;
+      expect(upgradedTables[DBKey.ACCOUNT].single[DBKey.ACCOUNT_INACTIVE],
+          version < 6 ? 0 : 1);
       expect(
-          upgradedTables['recurring_bills'].single[billAutopayColumn], isNull);
+          upgradedTables[DBKey.ACCOUNT].single[DBKey.ACCOUNT_TYPE], 'regular');
+      if (version < 5) {
+        expect(upgradedTables['recurring_bills'].single[billAutopayColumn],
+            isNull);
+      }
       expect(upgradedTables['recurring_bills'].single['frequency'],
-          version == 4 ? 'quarterly' : 'monthly');
+          version >= 4 ? 'quarterly' : 'monthly');
       expect(upgradedTables[billInstallmentsTable].last['skipped'],
-          version == 4 ? 1 : 0);
+          version >= 4 ? 1 : 0);
     }
     final Map<String, dynamic> tables =
         document['tables'] as Map<String, dynamic>;
@@ -211,6 +224,10 @@ void main() {
     expect((await target.query(DBKey.USER)).single['user_id'], 'target-user');
 
     await repository.restore(preview);
+    expect((await target.query(DBKey.ACCOUNT)).single[DBKey.ACCOUNT_TYPE],
+        'unregular');
+    expect(
+        (await target.query(DBKey.ACCOUNT)).single[DBKey.ACCOUNT_INACTIVE], 1);
     expect(
         (await target.query(DBKey.USER)).single['password'], 'device-password');
     expect((await target.query('notification_preferences')).single['value'],

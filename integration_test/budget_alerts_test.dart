@@ -25,8 +25,8 @@ import 'package:mybudget/repository/transaction_repository.dart';
 import 'package:mybudget/resources/local_db.dart';
 import 'package:mybudget/resources/local_provider.dart';
 import 'package:mybudget/resources/recurring_installment_migration.dart';
+import 'package:mybudget/routes.dart';
 import 'package:mybudget/util/id_util.dart';
-import 'package:mybudget/view/screen/add_budget_screen.dart';
 import 'package:mybudget/view/screen/home_screen.dart';
 import 'package:mybudget/view/screen/view_budget_screen.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -91,14 +91,17 @@ void main() {
     Get.put(SettingsProvider(Settings()));
     final AccountRepository accounts = AccountRepository();
     final TransactionRepository transactions = TransactionRepository();
+    AccountType? savedType;
 
     await tester.pumpWidget(GetMaterialApp(
+      onGenerateRoute: Routes.onGenerateRoute,
       home: Scaffold(
         body: Builder(
           builder: (BuildContext context) => TextButton(
-            onPressed: () => Navigator.of(context).push(
-              MaterialPageRoute<void>(builder: (_) => AddBudgetScreen()),
-            ),
+            onPressed: () async {
+              savedType = await Navigator.of(context)
+                  .pushNamed<AccountType>(Routes.SCREEN_ADD_BUDGET);
+            },
             child: const Text('Open Add Budget'),
           ),
         ),
@@ -108,6 +111,14 @@ void main() {
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextFormField).at(0), 'Groceries');
     await tester.enterText(find.byType(TextFormField).at(1), '100');
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.pumpAndSettle();
+    final Finder accountType = find.byType(DropdownButton<AccountType>);
+    await tester.ensureVisible(accountType);
+    await tester.tap(accountType);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Occasional').last);
+    await tester.pumpAndSettle();
     await tester.ensureVisible(find.byType(Switch));
     expect(tester.widget<Switch>(find.byType(Switch)).value, isTrue);
     expect(find.text('80'), findsOneWidget);
@@ -126,9 +137,11 @@ void main() {
     await tester.tap(save);
     await tester.pumpAndSettle();
     expect(find.text('Open Add Budget'), findsOneWidget);
+    expect(savedType, AccountType.occasional);
 
     final Account created = (await accounts.getAccounts()).single;
     expect(created.budgetAlertPercent, 80);
+    expect(created.type, AccountType.occasional);
 
     Future<Account> reload() async =>
         (await accounts.getAccount(created.accountId))!;
@@ -184,7 +197,9 @@ void main() {
     await details.edit();
     await tester.pumpAndSettle();
     details.alertPercentController.text = '75';
+    details.setAccountType(AccountType.regular);
     expect(await details.updateAccount(), isTrue);
+    expect((await reload()).type, AccountType.regular);
     expect(
         (await reload()).budgetAlertStatus, BudgetAlertStatus.approachingLimit);
 

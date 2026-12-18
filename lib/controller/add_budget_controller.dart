@@ -9,9 +9,13 @@ import '../util/id_util.dart';
 import 'base_controller.dart';
 
 class AddBudgetController extends BaseController {
-  AddBudgetController(this._accountRepository);
+  AddBudgetController(this._accountRepository,
+      {this.initialAccountType = AccountType.regular})
+      : accountType = initialAccountType;
 
   final AccountRepository _accountRepository;
+  final AccountType initialAccountType;
+  AccountType accountType;
 
   final GlobalKey<FormState> formKey = GlobalKey<FormState>();
   TextEditingController accountController = TextEditingController();
@@ -19,6 +23,11 @@ class AddBudgetController extends BaseController {
   final TextEditingController alertPercentController =
       TextEditingController(text: Account.defaultAlertPercent.toString());
   bool alertsEnabled = true;
+
+  void setAccountType(AccountType type) {
+    accountType = type;
+    update();
+  }
 
   void setAlertsEnabled(bool enabled) {
     AppLogger.info('Change new budget alerts');
@@ -47,6 +56,7 @@ class AddBudgetController extends BaseController {
         summaryId: budgetCycles.at(DateTime.now()).id,
         accountId: randomID(),
         title: accountController.text,
+        type: accountType,
         budget: double.parse(amountController.text),
         balance: double.parse(amountController.text),
         budgetAlertPercent:
@@ -60,6 +70,7 @@ class AddBudgetController extends BaseController {
   void resetFields() {
     accountController.clear();
     amountController.clear();
+    accountType = initialAccountType;
     alertPercentController.text = Account.defaultAlertPercent.toString();
     setAlertsEnabled(true);
   }

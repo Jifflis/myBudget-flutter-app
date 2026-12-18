@@ -8,7 +8,7 @@ A change takes effect at the exclusive end of the active period. If the selected
 
 ## Data and compatibility
 
-Store changes by effective date locally, without rewriting existing budget or transaction rows. Historical periods use the rules that applied at the time. Opening or resuming the app catches up missing budget periods. Each rollover carries the configured budget, spending alert threshold, and legacy automatic deduction behavior into a new period. Transition periods get their own full budget and an explicit label.
+Store changes by effective date locally. Historical periods retain their saved date ranges. Opening or resuming the app catches up missing budget periods. Regular accounts restart with their configured budget and keep any legacy automatic deduction. Occasional accounts carry their closing balance into the new cycle. Both types retain spending alert thresholds. Transition periods use these same rollover rules and have an explicit label.
 
 Budget alerts reset for each period. Reports and the Transactions period filter use recorded dates and show period boundaries. New dated entries and payment transactions use the budget copy for their recorded date when custom cycles are in use. If that budget did not exist in the selected period, show an error before writing the entry. Recurring schedules, installment due dates, and reminder dates remain calendar-based. Backup and restore include cycle rules and accept earlier backups that have none. No account or network is required.
 

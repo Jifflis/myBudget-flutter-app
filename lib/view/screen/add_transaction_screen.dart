@@ -69,7 +69,7 @@ class AddTransactionScreen extends TemplateScreen {
               const Icon(Icons.account_balance_wallet_outlined, size: 36),
               const SizedBox(height: 16),
               const Text(
-                'Add a budget account before recording a transaction.',
+                'Add or reactivate a budget account before recording a transaction.',
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 20),
@@ -206,7 +206,7 @@ class AddTransactionScreen extends TemplateScreen {
     } catch (error) {
       AppLogger.error('Transaction creation failed');
       if (context.mounted) {
-        showToast(error is MissingCycleBudget
+        showToast(error is MissingCycleBudget || error is InactiveAccount
             ? error.toString()
             : 'Could not save the transaction. Try again.');
       }

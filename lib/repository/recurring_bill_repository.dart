@@ -456,7 +456,8 @@ class RecurringBillRepository {
   Future<List<Account>> availableBudgets() async {
     final List<Map<String, Object?>> rows = await _database.query(
       DBKey.ACCOUNT,
-      where: '${DBKey.MONTHLY_SUMMARY_ID} = ? AND ${DBKey.AUTO_DEDUCT} = 0',
+      where: '${DBKey.MONTHLY_SUMMARY_ID} = ? AND ${DBKey.AUTO_DEDUCT} = 0 '
+          'AND ${DBKey.ACCOUNT_INACTIVE} = 0',
       whereArgs: <Object>[budgetCycles.at(DateTime.now()).id],
       orderBy: DBKey.TITLE,
     );
@@ -482,9 +483,9 @@ class RecurringBillRepository {
         await _database.transaction((Transaction transaction) async {
       final Account? budget =
           await _budgetFor(transaction, bill.budgetSeriesId, DateTime.now());
-      if (budget == null || budget.autoDeduct) {
+      if (budget == null || budget.autoDeduct || budget.isInactive) {
         throw const RecurringBillException(
-            'Choose a current budget with auto-deduction turned off.');
+            'Choose an active budget with auto-deduction turned off.');
       }
       final String today = billDateKey(DateTime.now());
       final int autopayEnabled = bill.autopay ? 1 : 0;
@@ -605,6 +606,14 @@ class RecurringBillRepository {
     if (budget == null || budget.autoDeduct) {
       throw const RecurringBillException(
           'The payment date needs a budget with auto-deduction turned off.');
+    }
+    final DateTime today = DateTime.now();
+    final Account? currentBudget = budget.summaryId == budgetCycles.at(today).id
+        ? budget
+        : await _budgetFor(transaction, bill.budgetSeriesId, today);
+    if (budget.isInactive || currentBudget?.isInactive == true) {
+      throw const RecurringBillException(
+          'Reactivate the budget account before recording a payment.');
     }
 
     final Account? dueBudget = due == paymentDate

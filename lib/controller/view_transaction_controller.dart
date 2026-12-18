@@ -110,7 +110,8 @@ class ViewTransactionController extends BaseController {
       return false;
     }
 
-    if (budgetCycles.changeAt(DateTime.now()) != null &&
+    if ((account.type == AccountType.occasional ||
+            budgetCycles.changeAt(DateTime.now()) != null) &&
         budgetCycles.at(selectedDate).id !=
             budgetCycles.at(_transaction.date ?? DateTime.now()).id) {
       final Transaction edited = Transaction(

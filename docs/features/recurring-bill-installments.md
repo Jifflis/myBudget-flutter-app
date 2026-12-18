@@ -12,6 +12,12 @@ Keep three records separate:
 - An **installment** represents one obligation, with its own due date, amount, and payment status.
 - A **transaction** records the actual payment amount and date and updates the budget for that date.
 
+### Choose a budget account
+
+In **Add recurring bill** or **Edit recurring bill**, type any part of an eligible account’s name into **Budget account**. Suggestions match without regard to case. Select a suggestion to link the account. A new bill starts with the first eligible budget selected. Editing keeps the linked account selected when it is eligible. If you change the text, choose a suggestion before saving. Only active accounts with legacy auto-deduction turned off are eligible.
+
+The macOS bill workflow verified case-insensitive partial matching, validation when no eligible account matches, and saving the selected account.
+
 ## Implementation phases
 
 | Phase | Scope |
@@ -30,7 +36,7 @@ Phase 1 continues to use manual payment confirmation and supports one active pay
 - Generate missing installments through the **current billing period** when the app opens, resumes, or needs to refresh the Bills list. In Phase 1 the billing period is the calendar month. If the user returns after several months, generate each missed installment within the schedule’s tracked active history, starting from the migration baseline for existing schedules.
 - Generate a future installment on demand when the user chooses that due date for an advance payment. Avoid creating an indefinite list of future installments. Reuse the existing installment for that schedule and date if it was already generated.
 - An unpaid installment due before today appears in **Overdue**. An unpaid installment due today or later appears in **Upcoming**. Settled installments appear in **Paid**. An installment’s status is independent of other installments for the same schedule.
-- If a May bill is unpaid in July, May and June can both appear in Overdue while July appears in Upcoming. The Home due-soon shortcut counts unpaid installments according to their due dates.
+- If a May bill is unpaid in July, May and June can both appear in Overdue while July appears in Upcoming.
 
 ### Editing installments
 

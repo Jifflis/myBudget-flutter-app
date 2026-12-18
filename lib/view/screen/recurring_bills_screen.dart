@@ -261,7 +261,15 @@ class _BillListState extends State<_BillList> with WidgetsBindingObserver {
             .where((BillInstallment item) =>
                 !item.dueDate.isBefore(data.today) &&
                 !item.dueDate.isAfter(data.upcomingThrough))
-            .toList();
+            .toList()
+          ..sort((BillInstallment first, BillInstallment second) {
+            final int byDate = first.dueDate.compareTo(second.dueDate);
+            return byDate == 0
+                ? first.bill.name
+                    .toLowerCase()
+                    .compareTo(second.bill.name.toLowerCase())
+                : byDate;
+          });
         final List<BillInstallment> paid = data.installments.reversed
             .where((BillInstallment item) => item.paid)
             .toList();
@@ -304,10 +312,16 @@ class _BillListState extends State<_BillList> with WidgetsBindingObserver {
                   children: <Widget>[
                     _list(
                       upcoming,
-                      _installmentCard,
+                      (BillInstallment item) =>
+                          _installmentCard(item, today: data.today),
                       'No bills due through ${DateFormat.yMMMd().format(data.upcomingThrough)}.',
                     ),
-                    _list(overdue, _installmentCard, 'No overdue bills.'),
+                    _list(
+                      overdue,
+                      (BillInstallment item) =>
+                          _installmentCard(item, today: data.today),
+                      'No overdue bills.',
+                    ),
                     _list(paid, _installmentCard, 'No payments recorded.'),
                     _list(
                       skipped,
@@ -351,42 +365,96 @@ class _BillListState extends State<_BillList> with WidgetsBindingObserver {
             items.isEmpty ? Text(empty) : buildItem(items[index]),
       );
 
-  Widget _installmentCard(BillInstallment item) => _card(
-        bill: item.bill,
-        subtitle: item.skipped
-            ? 'Skipped · Due ${DateFormat.yMMMd().format(item.dueDate)}'
-            : item.paymentDate == null
-                ? 'Due ${DateFormat.yMMMd().format(item.dueDate)}'
-                : 'Paid ${DateFormat.yMMMd().format(item.paymentDate!)} · '
-                    'Due ${DateFormat.yMMMd().format(item.dueDate)}',
-        amount: item.paidAmount ?? item.amount,
-        actions: <Widget>[
-          if (item.isOpen) ...<Widget>[
-            FilledButton.tonal(
-              onPressed: _busy ? null : () => _run(() => _recordPayment(item)),
-              child: const Text('Mark as paid'),
-            ),
-            TextButton(
-                onPressed: _busy ? null : () => _editAmount(item),
-                child: const Text('Edit amount')),
-            TextButton(
-              onPressed: _busy
-                  ? null
-                  : () => _run(
-                      () => widget.repository.setSkipped(item, skipped: true)),
-              child: const Text('Skip installment'),
-            ),
-          ],
-          if (item.skipped)
-            TextButton(
-              onPressed: _busy
-                  ? null
-                  : () => _run(
-                      () => widget.repository.setSkipped(item, skipped: false)),
-              child: const Text('Restore installment'),
-            ),
+  static const ButtonStyle _compactActionStyle = ButtonStyle(
+    minimumSize: WidgetStatePropertyAll<Size>(Size(48, 32)),
+    padding: WidgetStatePropertyAll<EdgeInsetsGeometry>(
+        EdgeInsets.symmetric(horizontal: 8)),
+    tapTargetSize: MaterialTapTargetSize.padded,
+  );
+  static const TextStyle _compactActionText = TextStyle(fontSize: 12);
+
+  Widget _installmentCard(BillInstallment item, {DateTime? today}) {
+    final bool compact = today != null;
+    return _card(
+      bill: item.bill,
+      compact: compact,
+      dueStatus: today == null ? null : _dueStatusBadge(item.dueDate, today),
+      subtitle: item.skipped
+          ? 'Skipped · Due ${DateFormat.yMMMd().format(item.dueDate)}'
+          : item.paymentDate == null
+              ? 'Due ${DateFormat.yMMMd().format(item.dueDate)}'
+              : 'Paid ${DateFormat.yMMMd().format(item.paymentDate!)} · '
+                  'Due ${DateFormat.yMMMd().format(item.dueDate)}',
+      amount: item.paidAmount ?? item.amount,
+      actions: <Widget>[
+        if (item.isOpen) ...<Widget>[
+          FilledButton.tonal(
+            style: compact ? _compactActionStyle : null,
+            onPressed: _busy ? null : () => _run(() => _recordPayment(item)),
+            child: Text('Mark as paid',
+                style: compact ? _compactActionText : null),
+          ),
+          TextButton(
+            style: compact ? _compactActionStyle : null,
+            onPressed: _busy ? null : () => _editAmount(item),
+            child:
+                Text('Edit amount', style: compact ? _compactActionText : null),
+          ),
+          TextButton(
+            style: compact ? _compactActionStyle : null,
+            onPressed: _busy ? null : () => _skip(item),
+            child: Text('Skip installment',
+                style: compact ? _compactActionText : null),
+          ),
         ],
-      );
+        if (item.skipped)
+          TextButton(
+            onPressed: _busy
+                ? null
+                : () => _run(
+                    () => widget.repository.setSkipped(item, skipped: false)),
+            child: const Text('Restore installment'),
+          ),
+      ],
+    );
+  }
+
+  Widget _dueStatusBadge(DateTime due, DateTime today) {
+    final int days = DateTime.utc(due.year, due.month, due.day)
+        .difference(DateTime.utc(today.year, today.month, today.day))
+        .inDays;
+    final ColorScheme colors = Theme.of(context).colorScheme;
+    final (Color background, Color foreground) = switch (days) {
+      <= 0 => (colors.errorContainer, colors.onErrorContainer),
+      <= 3 => (colors.tertiaryContainer, colors.onTertiaryContainer),
+      _ => (colors.secondaryContainer, colors.onSecondaryContainer),
+    };
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+        child: Text(
+          switch (days) {
+            -1 => '1 day overdue',
+            < -1 => '${-days} days overdue',
+            0 => 'Due today',
+            1 => '1 day left',
+            _ => '$days days left',
+          },
+          style: Theme.of(context)
+              .textTheme
+              .labelMedium
+              ?.copyWith(color: foreground),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _skip(BillInstallment item) =>
+      _run(() => widget.repository.setSkipped(item, skipped: true));
 
   Widget _scheduleCard(RecurringBill bill) => _card(
         bill: bill,
@@ -422,23 +490,60 @@ class _BillListState extends State<_BillList> with WidgetsBindingObserver {
     required String subtitle,
     required List<Widget> actions,
     double? amount,
+    bool compact = false,
+    Widget? dueStatus,
   }) =>
       Card(
         margin: const EdgeInsets.only(bottom: 12),
         child: Padding(
-          padding: const EdgeInsets.all(16),
+          padding: EdgeInsets.all(compact ? 12 : 16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: <Widget>[
-              Text(bill.name, style: Theme.of(context).textTheme.titleMedium),
-              if (amount != null)
-                Text('${widget.currency} ${amountFormatter(amount)}'),
-              Text(subtitle),
+              if (compact && amount != null)
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Expanded(
+                      flex: 2,
+                      child: Text(bill.name,
+                          style: Theme.of(context).textTheme.titleMedium),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                          '${widget.currency} ${amountFormatter(amount)}',
+                          textAlign: TextAlign.end,
+                          style: Theme.of(context).textTheme.titleMedium),
+                    ),
+                  ],
+                )
+              else ...<Widget>[
+                Text(bill.name, style: Theme.of(context).textTheme.titleMedium),
+                if (amount != null)
+                  Text('${widget.currency} ${amountFormatter(amount)}'),
+              ],
+              if (dueStatus == null)
+                Text(subtitle)
+              else
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: <Widget>[Text(subtitle), dueStatus],
+                  ),
+                ),
               Text(bill.budgetName ?? 'Budget account unavailable',
                   style: Theme.of(context).textTheme.bodySmall),
               if (actions.isNotEmpty) ...<Widget>[
                 const SizedBox(height: 8),
-                Wrap(spacing: 8, children: actions),
+                Wrap(
+                  spacing: compact ? 4 : 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: actions,
+                ),
               ],
             ],
           ),
@@ -531,17 +636,68 @@ class _BillEditorState extends State<_BillEditor> {
   late bool _autopay = widget.bill?.autopay ?? false;
   late DateTime _due =
       widget.bill?.firstDue ?? DateUtils.dateOnly(DateTime.now());
-  late String? _series = widget.budgets
+  late Account? _budget = widget.bill == null
+      ? widget.budgets.firstOrNull
+      : widget.budgets
           .where((Account budget) =>
               budget.budgetSeriesId == widget.bill?.budgetSeriesId)
-          .firstOrNull
-          ?.budgetSeriesId ??
-      (widget.bill == null ? widget.budgets.first.budgetSeriesId : null);
+          .firstOrNull;
+
+  late final TextEditingController _budgetName =
+      TextEditingController(text: _budget?.title);
+  bool _showBudgetSuggestions = false;
+
+  List<Account> get _budgetMatches {
+    final String query = _budgetName.text.trim().toLowerCase();
+    return widget.budgets
+        .where((Account account) => account.title.toLowerCase().contains(query))
+        .toList();
+  }
+
+  void _selectBudget(Account account) {
+    setState(() {
+      _budget = account;
+      _budgetName.text = account.title;
+      _showBudgetSuggestions = false;
+    });
+    FocusScope.of(context).unfocus();
+  }
+
+  Widget _buildBudgetSuggestions() {
+    final List<Account> matches = _budgetMatches;
+    if (matches.isEmpty) {
+      return const Padding(
+        padding: EdgeInsets.only(top: 8),
+        child: Text('No matching budget accounts.'),
+      );
+    }
+    final ColorScheme colors = Theme.of(context).colorScheme;
+    return Material(
+      color: colors.surface,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+        side: BorderSide(color: colors.outlineVariant),
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          for (final Account account in matches)
+            ListTile(
+              dense: true,
+              title: Text(account.title),
+              onTap: () => _selectBudget(account),
+            ),
+        ],
+      ),
+    );
+  }
 
   @override
   void dispose() {
     _name.dispose();
     _amount.dispose();
+    _budgetName.dispose();
     super.dispose();
   }
 
@@ -569,21 +725,32 @@ class _BillEditorState extends State<_BillEditor> {
                 _amountField(_amount, label: 'Estimated amount'),
                 const SizedBox(height: 12),
               ],
-              DropdownButtonFormField<String>(
-                initialValue: _series,
-                isExpanded: true,
-                decoration: const InputDecoration(labelText: 'Budget account'),
-                items: widget.budgets
-                    .map((Account account) => DropdownMenuItem<String>(
-                          value: account.budgetSeriesId,
-                          child: Text(account.title,
-                              overflow: TextOverflow.ellipsis),
-                        ))
-                    .toList(),
-                onChanged: (String? value) => _series = value,
-                validator: (String? value) =>
-                    value == null ? 'Choose a budget account' : null,
+              TextFormField(
+                controller: _budgetName,
+                decoration: const InputDecoration(
+                  labelText: 'Budget account',
+                  hintText: 'Type to search accounts',
+                ),
+                onTap: () {
+                  if (_budget != null) {
+                    _budgetName.selection = TextSelection(
+                        baseOffset: 0, extentOffset: _budgetName.text.length);
+                  }
+                },
+                onChanged: (_) => setState(() {
+                  _budget = null;
+                  _showBudgetSuggestions = true;
+                }),
+                onFieldSubmitted: (_) {
+                  if (_budgetMatches.length == 1) {
+                    _selectBudget(_budgetMatches.single);
+                  }
+                },
+                validator: (_) => _budget == null
+                    ? 'Choose a budget account from the suggestions'
+                    : null,
               ),
+              if (_showBudgetSuggestions) _buildBudgetSuggestions(),
               const SizedBox(height: 12),
               DropdownButtonFormField<BillFrequency>(
                 initialValue: _frequency,
@@ -643,7 +810,7 @@ class _BillEditorState extends State<_BillEditor> {
                   context,
                   RecurringBill(
                     id: widget.bill?.id ?? randomID(),
-                    budgetSeriesId: _series!,
+                    budgetSeriesId: _budget!.budgetSeriesId,
                     name: _name.text,
                     amount: double.parse(_amount.text),
                     firstDue: _due,

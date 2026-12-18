@@ -15,6 +15,8 @@ class DBKey {
   static const String TITLE = 'title';
   static const String BUDGET = 'budget';
   static const String BUDGET_ALERT_PERCENT = 'budget_alert_percent';
+  static const String ACCOUNT_INACTIVE = 'inactive';
+  static const String ACCOUNT_TYPE = 'account_type';
   static const String EXPENSE = 'expense';
   static const String BALANCE = 'balance';
   static const String INCOME = 'income';

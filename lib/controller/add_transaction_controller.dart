@@ -89,7 +89,8 @@ class AddTransactionController extends BaseController {
     status = Status.LOADING;
     final List<Account> accounts;
     try {
-      accounts = await accountRepository.getAccountsForMonth(DateTime.now());
+      accounts = await accountRepository.getAccountsForMonth(DateTime.now(),
+          activeOnly: true);
     } catch (_) {
       AppLogger.error('Transaction form initialization failed');
       if (!isClosed) {

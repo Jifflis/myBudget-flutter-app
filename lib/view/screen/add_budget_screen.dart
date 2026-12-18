@@ -5,7 +5,9 @@ import 'package:mybudget/util/app_logger.dart';
 import 'package:oktoast/oktoast.dart';
 
 import '../../controller/add_budget_controller.dart';
+import '../../model/account.dart';
 import '../../repository/acount_repository.dart';
+import '../widget/account_type_field.dart';
 import '../widget/budget_alert_fields.dart';
 import '../widget/budget_button.dart';
 import '../widget/budget_field_label.dart';
@@ -13,6 +15,10 @@ import '../widget/budget_text_field.dart';
 import 'template_screen.dart';
 
 class AddBudgetScreen extends TemplateScreen {
+  AddBudgetScreen({this.initialAccountType = AccountType.regular});
+
+  final AccountType initialAccountType;
+
   @override
   Widget getLeading(BuildContext context) => IconButton(
         tooltip: 'Back',
@@ -30,7 +36,8 @@ class AddBudgetScreen extends TemplateScreen {
   @override
   Widget buildBody(BuildContext context) {
     final AddBudgetController controller = Get.put(
-      AddBudgetController(AccountRepository()),
+      AddBudgetController(AccountRepository(),
+          initialAccountType: initialAccountType),
     );
     return Padding(
       padding: const EdgeInsets.fromLTRB(24, 0, 24, 24),
@@ -56,6 +63,11 @@ class AddBudgetScreen extends TemplateScreen {
           const BudgetFieldLabel(label: 'Account name'),
           const SizedBox(height: 12),
           _buildAccountField(controller),
+          const SizedBox(height: 24),
+          AccountTypeField(
+            value: controller.accountType,
+            onChanged: controller.setAccountType,
+          ),
           const SizedBox(height: 24),
           const BudgetFieldLabel(label: 'Budget amount'),
           const SizedBox(height: 12),
@@ -107,12 +119,13 @@ class AddBudgetScreen extends TemplateScreen {
       }
 
       try {
-        final bool saved = await controller.save(controller.getAccount());
+        final Account account = controller.getAccount();
+        final bool saved = await controller.save(account);
         if (saved &&
             context.mounted &&
             ModalRoute.of(context)?.isCurrent == true) {
           controller.resetFields();
-          Navigator.pop(context);
+          Navigator.pop<AccountType>(context, account.type);
         }
       } catch (error) {
         AppLogger.error('Budget creation failed');

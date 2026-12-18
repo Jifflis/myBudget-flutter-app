@@ -1,5 +1,6 @@
 import 'package:sqflite/sqflite.dart';
 
+import '../constant/db_keys.dart';
 import '../repository/budget_cycle_repository.dart';
 import 'migrations_script.dart';
 import 'recurring_installment_migration.dart';
@@ -22,6 +23,15 @@ const int VERSION_10 = 10;
 const int VERSION_11 = 11;
 const int VERSION_12 = 12;
 const int VERSION_13 = 13;
+const int VERSION_14 = 14;
+const int VERSION_15 = 15;
+
+const String accountInactiveColumn =
+    '${DBKey.ACCOUNT_INACTIVE} INTEGER NOT NULL DEFAULT 0 '
+    'CHECK (${DBKey.ACCOUNT_INACTIVE} IN (0, 1))';
+const String accountTypeColumn =
+    "${DBKey.ACCOUNT_TYPE} TEXT NOT NULL DEFAULT 'regular' "
+    "CHECK (${DBKey.ACCOUNT_TYPE} IN ('regular', 'unregular'))";
 
 /// List of migrations script
 ///
@@ -42,6 +52,12 @@ final Map<int, List<String>> _migrationScript = <int, List<String>>{
   VERSION_11: flexibleBillSchema,
   VERSION_12: <String>[billAutopaySchema],
   VERSION_13: billAutopayIndexes,
+  VERSION_14: <String>[
+    'ALTER TABLE ${DBKey.ACCOUNT} ADD COLUMN $accountInactiveColumn',
+  ],
+  VERSION_15: <String>[
+    'ALTER TABLE ${DBKey.ACCOUNT} ADD COLUMN $accountTypeColumn',
+  ],
 };
 
 /// A logic for updating the database schema.

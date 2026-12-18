@@ -70,6 +70,16 @@ class TransactionRepository {
   Future<void> recordEntry(
       Transaction entry, Account account, String? settingsId) {
     return _localProvider.db.transaction((sqlite.Transaction database) async {
+      final List<Map<String, Object?>> active = await database.query(
+        DBKey.ACCOUNT,
+        columns: <String>[DBKey.ACCOUNT_ID],
+        where: '${DBKey.ACCOUNT_ID} = ? AND ${DBKey.ACCOUNT_INACTIVE} = 0',
+        whereArgs: <String>[account.accountId],
+        limit: 1,
+      );
+      if (active.isEmpty) {
+        throw const InactiveAccount();
+      }
       final String target = await _datedAccount(
         database,
         account,
@@ -102,7 +112,8 @@ class TransactionRepository {
     Account account,
     DateTime date,
   ) async {
-    if (budgetCycles.changeAt(DateTime.now()) == null) {
+    if (account.type == AccountType.regular &&
+        budgetCycles.changeAt(DateTime.now()) == null) {
       return account.accountId;
     }
     final String period = budgetCycles.at(date).id;
@@ -111,7 +122,7 @@ class TransactionRepository {
     }
     final List<Map<String, Object?>> rows = await database.query(
       DBKey.ACCOUNT,
-      columns: <String>[DBKey.ACCOUNT_ID],
+      columns: <String>[DBKey.ACCOUNT_ID, DBKey.ACCOUNT_INACTIVE],
       where:
           '${DBKey.BUDGET_SERIES_ID} = ? AND ${DBKey.MONTHLY_SUMMARY_ID} = ?',
       whereArgs: <String>[account.budgetSeriesId, period],
@@ -119,6 +130,9 @@ class TransactionRepository {
     );
     if (rows.isEmpty) {
       throw const MissingCycleBudget();
+    }
+    if (rows.single[DBKey.ACCOUNT_INACTIVE] == 1) {
+      throw const InactiveAccount();
     }
     return rows.single[DBKey.ACCOUNT_ID]! as String;
   }
@@ -239,4 +253,11 @@ class MissingCycleBudget implements Exception {
 
   @override
   String toString() => 'This budget has no account for that date.';
+}
+
+class InactiveAccount implements Exception {
+  const InactiveAccount();
+
+  @override
+  String toString() => 'Choose an active budget account.';
 }

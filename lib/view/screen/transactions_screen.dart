@@ -11,6 +11,7 @@ import '../../enum/status.dart';
 import '../../enum/transaction_view_type.dart';
 import '../../model/budget_cycle.dart';
 import '../../model/transaction.dart';
+import '../../model/transaction_labels.dart';
 import '../../repository/transaction_repository.dart';
 import '../../routes.dart';
 import '../../util/number_util.dart';
@@ -67,25 +68,26 @@ class TransactionsScreen extends TemplateScreen {
         onPressed: controller.openSearch,
         icon: const Icon(Icons.search),
       ),
-      IconButton(
-        tooltip: 'Reports',
-        icon: const Icon(Icons.bar_chart),
-        onPressed: () async {
-          await Navigator.of(context).pushNamed(
-            Routes.SCREEN_MONTHLY_SPENDING_REPORT,
-          );
-          if (Get.isRegistered<TransactionsController>()) {
-            await Get.find<TransactionsController>().getTransactionList();
-          }
-          if (Get.isRegistered<HomeController>()) {
-            await Get.find<HomeController>().updateCurrentMonthlyBudgetList();
+      PopupMenuButton<_TransactionAction>(
+        tooltip: 'More transaction actions',
+        onSelected: (_TransactionAction action) {
+          switch (action) {
+            case _TransactionAction.reports:
+              _openReports(context);
+            case _TransactionAction.export:
+              _exportCsv(context, controller);
           }
         },
-      ),
-      IconButton(
-        tooltip: 'Export CSV',
-        icon: const Icon(Icons.download_outlined),
-        onPressed: () => _exportCsv(context, controller),
+        itemBuilder: (_) => const <PopupMenuEntry<_TransactionAction>>[
+          PopupMenuItem<_TransactionAction>(
+            value: _TransactionAction.reports,
+            child: Text('Reports'),
+          ),
+          PopupMenuItem<_TransactionAction>(
+            value: _TransactionAction.export,
+            child: Text('Export CSV'),
+          ),
+        ],
       ),
       buildAddAction(
         context,
@@ -113,8 +115,20 @@ class TransactionsScreen extends TemplateScreen {
     return _buildItems(controller, _buildHeader(context, controller));
   }
 
+  Future<void> _openReports(BuildContext context) async {
+    await Navigator.of(context)
+        .pushNamed(Routes.SCREEN_MONTHLY_SPENDING_REPORT);
+    if (Get.isRegistered<TransactionsController>()) {
+      await Get.find<TransactionsController>().getTransactionList();
+    }
+    if (Get.isRegistered<HomeController>()) {
+      await Get.find<HomeController>().updateCurrentMonthlyBudgetList();
+    }
+  }
+
   Future<void> _exportCsv(
       BuildContext context, TransactionsController controller) async {
+    AppLogger.info('Open transaction CSV export');
     final (:start, :endExclusive) = controller.selectedPeriod;
     final DateTime today = DateUtils.dateOnly(DateTime.now());
     final DateTime periodEnd = dayBefore(endExclusive);
@@ -142,13 +156,46 @@ class TransactionsScreen extends TemplateScreen {
     BuildContext context,
     TransactionsController controller,
   ) {
-    AppLogger.info('Open transaction CSV export');
     final ColorScheme colors = Theme.of(context).colorScheme;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: <Widget>[
+          Row(
+            children: <Widget>[
+              IconButton(
+                tooltip: 'Previous period',
+                onPressed: controller.previous,
+                icon: const Icon(Icons.chevron_left),
+              ),
+              Expanded(
+                child: TextButton(
+                  onPressed: () async {
+                    final DateTime? date =
+                        await _pickDate(context, controller.selectedDate);
+                    if (date != null) controller.selectedDate = date;
+                  },
+                  child:
+                      Text(controller.getTitle(), textAlign: TextAlign.center),
+                ),
+              ),
+              IconButton(
+                tooltip: 'Next period',
+                onPressed: controller.isCurrentDate ? null : controller.next,
+                icon: const Icon(Icons.chevron_right),
+              ),
+              IconButton(
+                tooltip: 'Filters',
+                onPressed: () => _showFilters(context),
+                icon: Badge(
+                  isLabelVisible: controller.labelFilter != null,
+                  child: const Icon(Icons.tune),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
           if (controller.status == Status.COMPLETED)
             Card(
               elevation: 0,
@@ -176,64 +223,125 @@ class TransactionsScreen extends TemplateScreen {
                 ),
               ),
             ),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 8,
-            runSpacing: 4,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: <Widget>[
-              ChoiceChip(
-                label: const Text('Day'),
-                selected:
-                    controller.transactionViewType == TransactionViewType.day,
-                onSelected: (_) =>
-                    controller.transactionViewType = TransactionViewType.day,
-              ),
-              ChoiceChip(
-                label: const Text('Budget cycle'),
-                selected:
-                    controller.transactionViewType == TransactionViewType.month,
-                onSelected: (_) =>
-                    controller.transactionViewType = TransactionViewType.month,
-              ),
-              OutlinedButton.icon(
-                icon: const Icon(Icons.calendar_today_outlined, size: 16),
-                label: Text(controller.getTitle()),
-                onPressed: () async {
-                  final DateTime? date = await showDatePicker(
-                    context: context,
-                    initialDate: controller.selectedDate,
-                    firstDate: DateTime(1900),
-                    lastDate: DateTime.now(),
-                  );
-                  if (date != null) controller.selectedDate = date;
-                },
-              ),
-              TransactionLabelFilter(
-                options: controller.labelOptions,
-                selected: controller.labelFilter,
-                onChanged: controller.setLabelFilter,
-              ),
-              if (!controller.isCurrentDay)
-                TextButton(
-                  onPressed: controller.viewTodayTransaction,
-                  child: const Text('Today'),
-                ),
-              IconButton(
-                tooltip: 'Previous period',
-                onPressed: controller.previous,
-                icon: const Icon(Icons.chevron_left),
-              ),
-              IconButton(
-                tooltip: 'Next period',
-                onPressed: controller.isCurrentDate ? null : controller.next,
-                icon: const Icon(Icons.chevron_right),
-              ),
-            ],
-          ),
         ],
       ),
     );
+  }
+
+  Future<DateTime?> _pickDate(BuildContext context, DateTime selectedDate) =>
+      showDatePicker(
+        context: context,
+        initialDate: selectedDate,
+        firstDate: DateTime(1900),
+        lastDate: DateTime.now(),
+      );
+
+  Future<void> _showFilters(BuildContext context) async {
+    final TransactionsController controller = Get.find();
+    TransactionViewType viewType = controller.transactionViewType;
+    DateTime date = controller.selectedDate;
+    TransactionLabel? label = controller.labelFilter;
+    final bool? apply = await showModalBottomSheet<bool>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      useSafeArea: true,
+      builder: (BuildContext sheetContext) => StatefulBuilder(
+        builder: (BuildContext context, StateSetter setState) => SafeArea(
+          top: false,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: <Widget>[
+                Text('Transaction filters',
+                    style: Theme.of(context).textTheme.titleLarge),
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: <Widget>[
+                    for (final (type, title)
+                        in const <(TransactionViewType, String)>[
+                      (TransactionViewType.day, 'Day'),
+                      (TransactionViewType.month, 'Budget cycle'),
+                    ])
+                      ChoiceChip(
+                        label: Text(title),
+                        selected: viewType == type,
+                        onSelected: (bool selected) {
+                          if (selected) setState(() => viewType = type);
+                        },
+                      ),
+                  ],
+                ),
+                Wrap(
+                  spacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: <Widget>[
+                    TextButton.icon(
+                      icon: const Icon(Icons.calendar_today_outlined, size: 16),
+                      label: Text(DateFormat.yMMMd().format(date)),
+                      onPressed: () async {
+                        final DateTime? selected =
+                            await _pickDate(context, date);
+                        if (selected != null && context.mounted) {
+                          setState(() => date = selected);
+                        }
+                      },
+                    ),
+                    if (!DateUtils.isSameDay(date, DateTime.now()) ||
+                        viewType != TransactionViewType.day)
+                      TextButton(
+                        onPressed: () => setState(() {
+                          date = DateTime.now();
+                          viewType = TransactionViewType.day;
+                        }),
+                        child: const Text('Today'),
+                      ),
+                  ],
+                ),
+                TransactionLabelFilter(
+                  options: controller.labelOptions,
+                  selected: label,
+                  onChanged: (TransactionLabel? value) =>
+                      setState(() => label = value),
+                ),
+                const SizedBox(height: 12),
+                const Divider(height: 1),
+                const SizedBox(height: 12),
+                Row(
+                  children: <Widget>[
+                    Expanded(
+                      child: OutlinedButton(
+                        onPressed: () => setState(() {
+                          viewType = TransactionViewType.day;
+                          date = DateTime.now();
+                          label = null;
+                        }),
+                        child: const Text('Reset'),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      flex: 2,
+                      child: FilledButton(
+                        onPressed: () => Navigator.pop(sheetContext, true),
+                        child: const Text('Apply filters'),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    if (apply == true && !controller.isClosed) {
+      controller.applyFilters(viewType: viewType, date: date, label: label);
+    }
   }
 
   Widget _buildItems(TransactionsController controller, Widget header) {
@@ -274,6 +382,8 @@ class TransactionsScreen extends TemplateScreen {
     );
   }
 }
+
+enum _TransactionAction { reports, export }
 
 /// Transaction Item
 ///

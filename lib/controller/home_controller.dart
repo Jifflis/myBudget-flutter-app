@@ -44,24 +44,9 @@ class HomeController extends BaseController {
     status = Status.COMPLETED;
   }
 
-  /// Update current monthly budget list
-  ///
-  ///
-  Future<void> updateCurrentMonthlyBudgetList() async {
-    await _monthlySummaryRepository
-        .updateMonthlySummary(budgetCycles.at(DateTime.now()).id);
-    final MonthlySummary? monthlySummary =
-        await _monthlySummaryRepository.currentMonthlySummary();
-
-    if (monthlySummary != null) {
-      if (_monthlyBudgetList.isEmpty) {
-        _monthlyBudgetList.add(monthlySummary);
-      } else {
-        _monthlyBudgetList[0] = monthlySummary;
-      }
-      update();
-    }
-  }
+  /// Refresh account visibility after changes that can affect multiple cycles.
+  Future<void> updateCurrentMonthlyBudgetList() =>
+      reloadMonthlySummaries(showLoading: false);
 
   String getCurrency() {
     final Currency? currency = settingsProvider.settings.currency;

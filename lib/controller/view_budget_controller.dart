@@ -26,6 +26,7 @@ class ViewBudgetController extends BaseController {
   bool _isFieldEnabled = false;
   bool _isAutoDeduct = false;
   late Account _account;
+  late AccountType accountType;
   final GlobalKey<FormState> formKey = GlobalKey<FormState>();
   final TextEditingController accountNameController = TextEditingController();
   final TextEditingController budgetAmountController = TextEditingController();
@@ -40,6 +41,11 @@ class ViewBudgetController extends BaseController {
   }
 
   Account get account => _account;
+
+  void setAccountType(AccountType type) {
+    accountType = type;
+    update();
+  }
 
   /// set data [_isFieldEnabled]
   ///
@@ -62,12 +68,13 @@ class ViewBudgetController extends BaseController {
 
   /// get data [_isAutoDeduct]
   ///
-  bool get isAutoDeduct => _isAutoDeduct;
+  bool get isAutoDeduct => accountType == AccountType.regular && _isAutoDeduct;
 
   /// get params from route
   ///
   void initAccount(Account account) {
     _account = account;
+    accountType = account.type;
     accountNameController.text = account.title;
     budgetAmountController.text = amountFormatter(account.budget);
     _isAutoDeduct = account.autoDeduct;
@@ -99,7 +106,9 @@ class ViewBudgetController extends BaseController {
     _account.budgetAlertPercent =
         alertsEnabled ? int.parse(alertPercentController.text) : null;
 
-    if (isAutoDeduct && _account.budget != previousBudget) {
+    if (!_account.isInactive &&
+        isAutoDeduct &&
+        _account.budget != previousBudget) {
       await _transactionRepository
           .deleteSystemGeneratedTransaction(_account.accountId);
       _account.expense += _account.budget - previousBudget;
@@ -115,7 +124,8 @@ class ViewBudgetController extends BaseController {
     }
     _account.balance = _account.budget - _account.expense;
 
-    await _accountRepository.upsert(_account);
+    _account.type = accountType;
+    await _accountRepository.updateBudget(_account);
     AppLogger.info('Budget updated', action: 'update_account');
     await budgetAlertNotifications.refresh();
 

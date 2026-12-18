@@ -106,10 +106,16 @@ void main() {
     );
     await accounts.upsert(budget);
     await accounts.upsert(automatic);
+    await accounts.upsert(Account(
+      accountId: 'food',
+      title: 'Food',
+      summaryId: budget.summaryId,
+      userId: budget.userId,
+    ));
     expect(
         (await bills.availableBudgets())
             .map((Account account) => account.title),
-        <String>['Housing']);
+        <String>['Food', 'Housing']);
 
     await tester
         .pumpWidget(MaterialApp(home: RecurringBillsScreen(currency: 'USD')));
@@ -120,10 +126,32 @@ void main() {
         find.widgetWithText(TextFormField, 'Bill name'), 'Rent');
     await tester.enterText(
         find.widgetWithText(TextFormField, 'Estimated amount'), '150');
+    final Finder budgetField =
+        find.widgetWithText(TextFormField, 'Budget account');
+    await tester.enterText(budgetField, 'utilities');
+    await tester.pumpAndSettle();
+    expect(find.text('Utilities'), findsNothing);
+    expect(find.text('No matching budget accounts.'), findsOneWidget);
+    await tester.tap(find.text('Save bill'));
+    await tester.pumpAndSettle();
+    expect(find.text('Choose a budget account from the suggestions'),
+        findsOneWidget);
+    await tester.ensureVisible(budgetField);
+    await tester.tap(budgetField);
+    await tester.pump();
+    await tester.enterText(budgetField, '  OUS  ');
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextFormField>(budgetField).controller!.text.trim(),
+        'OUS');
+    expect(find.text('Food'), findsNothing);
+    await tester.ensureVisible(find.text('Housing'));
+    await tester.tap(find.text('Housing'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Save bill'));
     await tester.pumpAndSettle();
 
     final RecurringBill bill = (await bills.list()).single;
+    expect(bill.budgetSeriesId, budget.budgetSeriesId);
     expect(bill.nextDue, today);
     expect(find.text('Upcoming'), findsOneWidget);
     expect(find.text('Housing'), findsOneWidget);
@@ -141,13 +169,21 @@ void main() {
       onGenerateRoute: Routes.onGenerateRoute,
     ));
     await tester.pumpAndSettle();
-    expect(find.text('Budget accounts'), findsOneWidget);
+    expect(find.widgetWithText(Tab, 'Regular'), findsOneWidget);
     expect(find.text('Rent'), findsNothing);
-    await tester.tap(find.text('1 bill due in the next 7 days'));
+    await tester.tap(find.text('Bills'));
     await tester.pumpAndSettle();
     expect(find.text('Recurring bills'), findsOneWidget);
     expect(find.text('Rent'), findsOneWidget);
-    expect(find.text('Budget accounts'), findsNothing);
+    expect(find.text('Due today'), findsOneWidget);
+    expect(find.widgetWithText(Tab, 'Regular'), findsNothing);
+
+    expect(find.text('Edit amount'), findsOneWidget);
+    expect(find.text('Skip installment'), findsOneWidget);
+    await tester.tap(find.text('Edit amount'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Cancel'));
+    await tester.pumpAndSettle();
 
     await tester.tap(find.text('Mark as paid'));
     await tester.pumpAndSettle();
@@ -157,7 +193,7 @@ void main() {
     expect(find.text('Payment recorded.'), findsOneWidget);
     expect(find.text('Mark as paid'), findsNothing);
     expect(find.text('Rent'), findsNothing);
-    expect(find.text('No upcoming bills.'), findsOneWidget);
+    expect(find.textContaining('No bills due through'), findsOneWidget);
 
     await tester.tap(find.text('Paid'));
     await tester.pumpAndSettle();
@@ -211,7 +247,7 @@ void main() {
         .where((Account account) =>
             account.summaryId == monthlySummaryID(date: nextMonth))
         .toList();
-    expect(copies, hasLength(2));
+    expect(copies, hasLength(3));
     expect(
         copies.any((Account account) =>
             account.budgetSeriesId == bill.budgetSeriesId &&
@@ -241,13 +277,32 @@ void main() {
       amount: 30,
       firstDue: DateTime(today.year, today.month, today.day - 1),
     ));
+    for (final (name, days) in <(String, int)>[
+      ('Earlier alphabetically', 5),
+      ('Sooner bill', 1),
+    ]) {
+      await reopened.save(RecurringBill(
+        id: name,
+        budgetSeriesId: budget.budgetSeriesId,
+        name: name,
+        amount: 20,
+        firstDue: DateTime(today.year, today.month, today.day + days),
+      ));
+    }
     await tester
         .pumpWidget(MaterialApp(home: RecurringBillsScreen(currency: 'USD')));
     await tester.pumpAndSettle();
     expect(find.text('Internet'), findsOneWidget);
+    expect(find.text('1 day overdue'), findsOneWidget);
     expect(find.text('Rent'), findsNothing);
     await tester.tap(find.text('Upcoming'));
     await tester.pumpAndSettle();
+    expect(find.text('1 day left'), findsOneWidget);
+    expect(find.text('5 days left'), findsOneWidget);
+    expect(
+      tester.getTopLeft(find.text('Sooner bill')).dy,
+      lessThan(tester.getTopLeft(find.text('Earlier alphabetically')).dy),
+    );
     expect(find.text('Rent'), findsNothing);
     expect(
         find.text('Internet'), today.day == 1 ? findsOneWidget : findsNothing);

@@ -19,11 +19,11 @@ My Budget keeps budget accounts, transactions, bills, and reports on the device.
 1. On first launch, open **Currency** and search by name or code to choose your currency.
 2. Optionally select **Set up App Lock** on a supported device. You can also enable it later in Settings.
 3. Select **Continue** to save your choices. Follow the three-step tutorial or select **Skip tutorial** to open Home. If saving fails, retry with the same currency selection.
-4. From **Home**, select **Add budget** and create an account such as Groceries. Select the account to open the transaction form.
+4. From **Home**, select **Add budget**, create an account such as Groceries, and choose its type. Open the account from its Home tab to start a transaction.
 
 | Tab | What you can do |
 | --- | --- |
-| Home | Review cycle totals and budget accounts, search accounts, and open bills that need attention. |
+| Home | Review Regular, Occasional, and Inactive accounts, and search within each tab. |
 | Transactions | Record and review transactions, search and filter, open Reports, and export CSV. |
 | Bills | Manage recurring schedules and track individual installments and payments. |
 | Settings | Change the upcoming bill window, notifications, backup and restore, budget cycle, currency, App Lock, and the My Budget guide. |
@@ -32,17 +32,22 @@ My Budget keeps budget accounts, transactions, bills, and reports on the device.
 
 ## Budget accounts and Home
 
-- **Create.** Choose **Add budget**, enter an account name and budget amount, and review the optional spending-alert threshold before saving.
-- **Review.** Home shows the selected cycle, summary totals, and remaining balances per account. Accounts with activity are ordered by most recent recorded transaction date. Accounts without activity appear below them, newest account first. The remaining balance turns orange when it is positive and at most 20% of a positive budget, and red at zero or below. The balance color and spending alert have separate rules.
-- **Search.** Select **Search accounts** and enter part of a name. Matching ignores case and surrounding spaces. Cycle totals stay visible while you search. Close search to restore the full list. Changing cycles also closes search.
+Use **Regular** for expenses you plan for in most budget cycles, such as groceries, utilities, and commuting. The amount can vary from cycle to cycle. Use **Occasional** for infrequent expenses, such as a planned trip, an appliance replacement, or an unexpected repair.
+
+If you budget $500 for groceries, the next cycle starts again with $500. If you set aside $1,000 for a trip and spend $300 on flights, the next cycle starts with $700 available in the trip account. Occasional accounts carry over any shortfall as well. Edit the current budget when you want to set aside more money. Use **Bills** to schedule a recurring expense.
+
+- **Create.** Choose **Add budget**, enter an account name and budget amount, select **Regular** or **Occasional**, and review the optional spending-alert threshold before saving. Accounts created before account types were introduced start as Regular. Saving a new account opens its tab.
+- **Review.** The **Regular** and **Occasional** tabs each show the budget, income, expenses, and balance for their active accounts in the selected cycle. Creating an account or adding a transaction moves that account to the top of its tab. The remaining balance turns orange when it is positive and at most 20% of a positive budget, and red at zero or below. The balance color and spending alert have separate rules.
+- **Search.** Select **Search accounts** and enter part of a name. Matching ignores case and surrounding spaces. The selected tab's totals stay visible while you search. Close search to restore the full tab list. Changing cycles also closes search.
 - **Record.** Tap the body of a current-cycle account to start a transaction with that account selected. The account activity screen also has **Add transaction**.
-- **Update or delete.** Open the account’s three-dot menu and select **Update**. Edit its name, budget amount, or alert settings, then save. Use **Cancel** to discard edits. The account detail screen offers **Delete** with confirmation. Deleting a budget removes transactions attached to that budget record and can affect linked bills.
+- **Update or delete.** Open the account’s three-dot menu and select **Update**. Edit its name, type, budget amount, or alert settings, then save. Use **Cancel** to discard edits. The account detail screen offers **Delete** with confirmation. Deleting a budget removes transactions attached to that budget record and can affect linked bills.
+- **Make inactive.** Open the account’s three-dot menu and select **Make inactive**. The **Inactive** tab shows accounts with transactions dated in the selected cycle. Inactive rows have an **Inactive** badge, lighter text, and a gray wallet icon and balance. They keep their history and are unavailable for new transactions or bill payments. To reactivate any inactive account, choose **Manage inactive accounts** in the current cycle’s Inactive tab and select **Reactivate**.
 - **Review account activity.** Open the three-dot menu and select **View transactions**. The screen lists income and expenses and totals them for the selected range. Choose **Current cycle**, **Last cycle**, **Last 30 days** including today, or an inclusive custom **Date range** through today. Ranges can span cycles and follow the same budget across its copies. Open a row for details and return to the same filter. An empty range shows zero totals, and a failed load offers a retry.
 - **Review history.** Use **Previous cycle**, **Next cycle**, and **Current cycle** to browse Home. Historical account rows are read-only on Home.
 
-Existing budgets with legacy **Auto-deduction** can retain their automatic expenses at rollover or turn the setting off for future periods while keeping recorded expenses. Updating the amount with legacy auto-deduction active can replace the system-generated expense for the active budget. Use Bills to schedule expenses for new budgets. A recurring schedule needs a budget compatible with recurring bills.
+Regular accounts with legacy **Auto-deduction** can retain their automatic expenses at rollover or turn the setting off for future periods while keeping recorded expenses. Updating the amount with legacy auto-deduction active can replace the system-generated expense for the active budget. Occasional accounts carry their balance without generating a legacy automatic expense.
 
-[Create accounts](features/home-create-account.md) · [Account menu](features/budget-account-menu.md) · [Direct transaction entry](features/add-transaction-from-account.md) · [Search](features/home-account-search.md) · [Sort order](features/home-account-order.md)
+[Account types](features/account-types.md) · [Inactive accounts](features/inactive-accounts.md) · [Create accounts](features/home-create-account.md) · [Account menu](features/budget-account-menu.md) · [Direct transaction entry](features/add-transaction-from-account.md) · [Search](features/home-account-search.md) · [Sort order](features/home-account-order.md)
 
 ## Budget cycles
 
@@ -50,7 +55,7 @@ From **Settings → Budget cycle**, choose a monthly start day from 1 to 31. The
 
 Changes begin after the active period ends. For example, changing from the 1st to the 15th during June leaves June 1–30 intact, creates a July 1–14 transition, and starts the next regular cycle on July 15. If the requested start day falls past the end of a shorter month, the cycle starts on the last day of that month and returns to the requested day when it exists.
 
-Opening or resuming the app catches up missing cycles. Rollover carries budget amounts and alert thresholds forward, and transition periods receive their own full budget. Past cycle dates are preserved. Home, cycle-based Transactions, Reports, and spending alerts use the saved period boundaries. When a dated entry requires a budget copy for its period, choose an eligible date or budget if that copy is unavailable. Recurring bill dates follow each schedule's own calendar rules.
+Opening or resuming the app catches up missing cycles. Regular accounts restart with their full budget, and Occasional accounts start with their closing balance from the prior cycle. The same rules apply to transition periods. Both types carry alert thresholds forward and start with fresh income and expense totals. Opening balances are set when a cycle is created. For expenses across cycles, use **View transactions → Date range**. Home, cycle-based Transactions, Reports, and spending alerts use the saved period boundaries. When a dated entry requires a budget copy for its period, choose an eligible date or budget if that copy is unavailable. Recurring bill dates follow each schedule's own calendar rules.
 
 [Custom budget cycles](features/custom-budget-cycles.md)
 
@@ -58,7 +63,7 @@ Opening or resuming the app catches up missing cycles. Rollover carries budget a
 
 ### Add, edit, duplicate, and delete
 
-1. Select **Add transaction** from Transactions, or open it from a current budget account. Transactions defaults to the last successfully used budget when available, then the first available account. Entry from a specific account selects that account. Use **Add budget account** if the list is empty.
+1. Select **Add transaction** from Transactions, or open it from an active account in the current cycle. Transactions defaults to the last successfully used active account, then the first available account. Entry from a specific active account selects that account. If the list is empty, add a budget account or reactivate one from Home.
 2. Select **Expense** or **Income**, enter the amount, and review the budget and date. Add remarks if needed.
 3. Optionally enter a free-text category and comma-separated tags. Labels match across budgets without regard to case. Entries without a category appear as **Uncategorized** in spending reports.
 4. Select **Save**. Open the entry from Transactions or account activity to review it.
@@ -67,15 +72,15 @@ In **View Transaction**, choose **Edit** to update a regular entry, including it
 
 ### Browse, search, and filter
 
-- Switch between **Day** and **Budget cycle**, use the date selector or period arrows, and use **Today** to return from a past selection when available.
+- Use the date selector or arrows to move between periods. Open **Filters** to switch between **Day** and **Budget cycle**, choose a date, or return to **Today**. Choose **Apply filters** to save your selection. **Reset** prepares today’s daily view and clears the category or tag.
 - Use **Search transactions** in the app bar to match remarks, account names, or amounts in the selected period. Partial text, case-insensitive names, and formatted amounts are supported. The query stays active when you change periods or return from editing. Closing search clears the query.
-- Apply a category or tag filter across accounts. Label filtering combines with text search. The income and expense totals reflect the matching entries. An empty period and a search with no matches have separate messages. Use **Retry** if the period fails to load.
+- Choose a category or tag in **Filters** and apply it to narrow the list across accounts. Label filtering combines with text search. The income and expense totals reflect the matching entries. An empty period and a search with no matches have separate messages. Use **Retry** if the period fails to load.
 
-[Add Transaction form](features/add-transaction-design.md) · [Transaction details](features/view-transaction-design.md) · [Faster entry and duplication](features/faster-transaction-entry.md) · [Search](features/transaction-search.md) · [Categories and tags](features/transaction-categories-and-tags.md)
+[Add Transaction form](features/add-transaction-design.md) · [Transaction details](features/view-transaction-design.md) · [Faster entry and duplication](features/faster-transaction-entry.md) · [List controls](features/transaction-list-controls.md) · [Search](features/transaction-search.md) · [Categories and tags](features/transaction-categories-and-tags.md)
 
 ## Spending reports
 
-Open **Transactions → Reports** from the app bar. Use the period arrows to select a budget cycle. The report shows recorded income and expenses, compares spending with the preceding cycle, and identifies transition periods in the comparison. Choose a category or tag to filter the report across budgets.
+Open **More transaction actions → Reports** from the Transactions app bar. Use the period arrows to select a budget cycle. The report shows recorded income and expenses, compares spending with the preceding cycle, and identifies transition periods in the comparison. Choose a category or tag to filter the report across budgets.
 
 Review expense totals under **Spending by category**, including **Uncategorized**, and **Spending by budget**. Select a budget to see its expenses for the displayed period. If you edit or delete an entry, the report reflects the refreshed transaction data. To reconcile totals, use the same period and label filter in Transactions.
 
@@ -87,7 +92,7 @@ A **schedule** defines the bill’s name, linked budget, default amount, and due
 
 ### Set up and find bills
 
-Open **Bills → Add bill**, enter the name and amount, choose an eligible budget, frequency, and first due date, then save. Weekly schedules keep the original weekday. Monthly, quarterly, and yearly schedules keep the preferred day, using the last day of shorter months when necessary. For example, a monthly schedule anchored on March 31 is due April 30 and May 31. A yearly February 29 schedule uses February 28 in non-leap years.
+Open **Bills → Add bill** and enter the name and amount. In **Budget account**, type part of an account name and select a suggestion, or keep the preselected account. Choose the frequency and first due date, then save. Weekly schedules keep the original weekday. Monthly, quarterly, and yearly schedules keep the preferred day, using the last day of shorter months when necessary. For example, a monthly schedule anchored on March 31 is due April 30 and May 31. A yearly February 29 schedule uses February 28 in non-leap years.
 
 | View | What it shows |
 | --- | --- |
@@ -98,7 +103,7 @@ Open **Bills → Add bill**, enter the name and amount, choose an eligible budge
 | Paused | Schedules with future generation paused. |
 | Schedules | Schedule management, including editing, advance payment, and pause or resume when available. |
 
-In **Settings → Upcoming bills**, choose 0–365 days. The default is 10 days and 0 shows installments due today. Home’s bill shortcut includes overdue and upcoming installments. The two Bills tabs display a count when nonempty. The window changes which bills are shown and leaves reminder timing governed by the reminder schedule.
+In **Settings → Upcoming bills**, choose 0–365 days. The default is 10 days and 0 shows installments due today. Upcoming lists the nearest due dates first and shows a highlighted countdown. Overdue lists the oldest due dates first and shows how many days each bill is overdue. Both tabs show counts when nonempty and have compact buttons for paying, editing the amount, and skipping. Reminder timing follows the reminder schedule.
 
 ### Manage installments and payments
 
@@ -121,7 +126,7 @@ The app checks on launch, resume, and a day change while open, and catches up af
 
 ### Spending alerts
 
-New budget accounts start with an 80% warning threshold. Set **Spending alerts** when creating or editing a budget, or use the bell on a current account’s Home row. Choose a whole percentage from 1 to 100 or turn alerts off. Older accounts without a threshold can enable one manually.
+New budget accounts start with an 80% warning threshold. Set **Spending alerts** when creating a budget or by choosing **Update** from an account’s Home menu and editing its alert settings. Choose a whole percentage from 1 to 100 or turn alerts off. Older accounts without a threshold can enable one manually.
 
 **Approaching limit** appears when expenses reach the threshold through the full budget amount. **Over budget** appears once expenses exceed the budget. A zero budget becomes over budget when it has spending. Income and unpaid bills leave the recorded expense total unchanged. Editing or deleting expenses, updating the budget amount, or changing the threshold can clear the status. In-app indicators are independent of system notification permission.
 
@@ -149,7 +154,7 @@ Enter your current passcode to change settings or turn off App Lock. If you forg
 
 | Where to export | Included transactions |
 | --- | --- |
-| **Transactions → Export CSV** | The inclusive export date range through today, optionally restricted to one budget across cycles. The range defaults to the selected day or cycle. |
+| **Transactions → More transaction actions → Export CSV** | The inclusive export date range through today, optionally restricted to one budget across cycles. The range defaults to the selected day or cycle. |
 | **Account activity → Export CSV** | Transactions in that budget’s active activity range. |
 | **View Transaction → Export CSV** | The open transaction. |
 
