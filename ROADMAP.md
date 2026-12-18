@@ -15,15 +15,13 @@ Implement features one at a time using the release plan below. Each feature is c
 
 ## 1. Recurring bills
 
-**Initial implementation** — Open recurring bills from the Bills tab or the due-soon shortcut on Home. Home keeps the full list of budget accounts, and Bills has separate Upcoming, Overdue, Paid, and Paused tabs. Paid bills return to Upcoming in their next due month. Monthly bills are paid manually against budgets with auto-deduction turned off. Each successful payment records one expense and advances the next due date. New budgets use Recurring Bills for scheduled expenses. Existing auto-deduction budgets can turn off future automatic entries while retaining their recorded expenses.
+Open recurring bills from the **Bills** tab. Home groups budget accounts into [Regular, Occasional, and Inactive tabs](docs/features/account-types.md). Bills tracks [independent installments](docs/features/recurring-bill-installments.md) across Upcoming, Overdue, Paid, and Skipped, with Paused and Schedules for schedule management. [Upcoming and Overdue](docs/features/upcoming-bill-window.md) show highlighted due-date labels and compact payment and installment actions.
 
-- Add a Recurring bills screen where users can link a bill to a budget account, set an amount and schedule, and pause or edit the bill.
-- Show upcoming bills on Home. Start with monthly bills and a manual **Mark as paid** action so users can confirm the actual amount and date before recording the expense.
-- Preserve existing auto-deduction behavior and prevent auto-deduction and a recurring bill from recording the same expense twice.
+- Search for an eligible budget account when adding or editing a recurring bill. Set its amount and schedule, then manage it from Bills.
+- Select **Mark as paid** to confirm the actual amount and date before recording an expense.
+- Use active accounts with legacy auto-deduction turned off for recurring bill payments.
 
 **Acceptance check** — Set up a monthly rent bill, see when it is due, record a payment, and confirm that the next due date appears. Repeated taps and app restarts leave one transaction for that bill occurrence.
-
-**Current navigation** — Open recurring bills from the **Bills** tab. Home groups budget accounts into [Regular, Occasional, and Inactive tabs](docs/features/account-types.md).
 
 ### Follow-up — Independent installments and more schedules
 

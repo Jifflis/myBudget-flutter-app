@@ -22,8 +22,12 @@ Include the local profile, monthly budget history, transactions, currency and pr
 - Verify malformed, unsupported, and inconsistent files cannot replace existing data. Verify failure to write the recovery copy blocks replacement.
 - Restore the recovery copy and confirm the previous dataset is available again.
 
+Format version 7 includes [Regular and Occasional account types](account-types.md). Backups from versions 1 through 6 restore accounts as Regular. Version 6 includes [inactive account status](inactive-accounts.md). Backups from versions 1 through 5 restore accounts as active. The backup stores each cycle’s budget and balance, including amounts carried into Occasional accounts.
+
 Format version 5 includes [recurring bill autopay](recurring-bill-autopay.md). Format version 4 includes [bill frequency and skipped installments](flexible-recurring-bills.md). Format version 3 includes [transaction categories and tags](transaction-categories-and-tags.md). Version 2 includes [custom cycle history](custom-budget-cycles.md). Version 1 backups restore the default calendar-month schedule. Versions 1 and 2 restore transactions without labels. Versions 1 through 4 restore bills with autopay off.
 
 ## Verification
 
 All 27 Flutter tests passed. The macOS integration test verified a round trip into a fresh database with an initialized local profile, password exclusion and device credential preservation, recurrence links, invalid and unsupported input, recovery write failure, and restoring the recovery copy. Native picker interactions and mobile builds were not verified.
+
+The account types integration check restored an inactive Occasional account from version 7 and verified the defaults for backup versions 1 through 6.

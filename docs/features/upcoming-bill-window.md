@@ -15,7 +15,10 @@ Overdue cards use the same layout and buttons. They show a highlighted label suc
 - With the default, show bills due today and 10 days from today, including when the window crosses a month boundary. Exclude bills due 11 days out.
 - Save a different window, revisit Bills, and verify that it uses the saved value after restart.
 - Verify that overdue, paid, and skipped installments stay in their respective tabs.
+- Verify the Upcoming order and day-count labels, the Overdue badge, and direct access to all three installment actions on both lists.
 
 ## Verification
 
 All 47 Flutter unit and widget tests and four macOS recurring-installment integration tests passed. The new integration test covers inclusive month-boundary dates, editing a future installment, and skipping it. The settings flow has yet to be verified on an Android device.
+
+The macOS bill workflow also verified **Due today**, singular and plural countdowns, nearest-first Upcoming order, and the **1 day overdue** label. It exercised the compact **Edit amount** and **Mark as paid** actions.

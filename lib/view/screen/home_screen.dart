@@ -1,5 +1,3 @@
-import 'dart:async';
-
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import 'package:mybudget/util/app_logger.dart';
@@ -10,13 +8,11 @@ import '../../enum/status.dart';
 import '../../model/account.dart';
 import '../../model/budget_cycle.dart';
 import '../../model/monthly_summary.dart';
-import '../../notification/budget_alert_notification_service.dart';
 import '../../repository/acount_repository.dart';
 import '../../routes.dart';
 import '../../util/number_util.dart';
 import '../../view/screen/template_screen.dart';
 import '../widget/app_bar_search_field.dart';
-import '../widget/budget_alert_fields.dart';
 import '../widget/budget_alert_indicator.dart';
 import '../widget/summary_totals.dart';
 import 'budget_transactions_screen.dart';
@@ -527,34 +523,8 @@ class BudgetItem extends StatelessWidget {
     return colors.primary;
   }
 
-  Future<void> _editSpendingAlert(BuildContext context) async {
-    await showDialog<void>(
-      context: context,
-      builder: (_) => BudgetAlertDialog(
-        account: budget,
-        save: (int? percent) async {
-          final bool saved = await AccountRepository()
-              .updateSpendingAlert(budget.accountId, percent);
-          if (saved) {
-            budget.budgetAlertPercent = percent;
-            AppLogger.info('Account spending alert updated');
-            unawaited(budgetAlertNotifications.refresh());
-            if (Get.isRegistered<HomeController>()) {
-              Get.find<HomeController>().update();
-            }
-          }
-          return saved;
-        },
-      ),
-    );
-  }
-
   Future<void> _openAction(BuildContext context, _BudgetAction action) async {
     AppLogger.info('Choose budget menu option ${action.name}');
-    if (action == _BudgetAction.spendingAlert) {
-      await _editSpendingAlert(context);
-      return;
-    }
     if (action == _BudgetAction.toggleInactive) {
       await _toggleAccountStatus(budget);
       return;
@@ -676,10 +646,6 @@ class BudgetItem extends StatelessWidget {
                         value: _BudgetAction.transactions,
                         child: Text('View transactions'),
                       ),
-                      const PopupMenuItem<_BudgetAction>(
-                        value: _BudgetAction.spendingAlert,
-                        child: Text('Spending alerts'),
-                      ),
                       PopupMenuItem<_BudgetAction>(
                         value: _BudgetAction.toggleInactive,
                         child: Text(
@@ -706,7 +672,7 @@ class BudgetItem extends StatelessWidget {
   }
 }
 
-enum _BudgetAction { update, transactions, spendingAlert, toggleInactive }
+enum _BudgetAction { update, transactions, toggleInactive }
 
 Future<void> _toggleAccountStatus(Account account) async {
   try {

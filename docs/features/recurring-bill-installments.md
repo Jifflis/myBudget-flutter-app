@@ -16,6 +16,8 @@ Keep three records separate:
 
 In **Add recurring bill** or **Edit recurring bill**, type any part of an eligible account’s name into **Budget account**. Suggestions match without regard to case. Select a suggestion to link the account. A new bill starts with the first eligible budget selected. Editing keeps the linked account selected when it is eligible. If you change the text, choose a suggestion before saving. Only active accounts with legacy auto-deduction turned off are eligible.
 
+The macOS bill workflow verified case-insensitive partial matching, validation when no eligible account matches, and saving the selected account.
+
 ## Implementation phases
 
 | Phase | Scope |

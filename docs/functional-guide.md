@@ -103,7 +103,7 @@ Open **Bills → Add bill** and enter the name and amount. In **Budget account**
 | Paused | Schedules with future generation paused. |
 | Schedules | Schedule management, including editing, advance payment, and pause or resume when available. |
 
-In **Settings → Upcoming bills**, choose 0–365 days. The default is 10 days and 0 shows installments due today. The two Bills tabs display a count when nonempty. The window changes which bills are shown and leaves reminder timing governed by the reminder schedule.
+In **Settings → Upcoming bills**, choose 0–365 days. The default is 10 days and 0 shows installments due today. Upcoming lists the nearest due dates first and shows a highlighted countdown. Overdue lists the oldest due dates first and shows how many days each bill is overdue. Both tabs show counts when nonempty and have compact buttons for paying, editing the amount, and skipping. Reminder timing follows the reminder schedule.
 
 ### Manage installments and payments
 
@@ -126,7 +126,7 @@ The app checks on launch, resume, and a day change while open, and catches up af
 
 ### Spending alerts
 
-New budget accounts start with an 80% warning threshold. Set **Spending alerts** when creating or editing a budget, or choose **Spending alerts** from the three-dot menu on a current account’s Home row. Choose a whole percentage from 1 to 100 or turn alerts off. Older accounts without a threshold can enable one manually.
+New budget accounts start with an 80% warning threshold. Set **Spending alerts** when creating a budget or by choosing **Update** from an account’s Home menu and editing its alert settings. Choose a whole percentage from 1 to 100 or turn alerts off. Older accounts without a threshold can enable one manually.
 
 **Approaching limit** appears when expenses reach the threshold through the full budget amount. **Over budget** appears once expenses exceed the budget. A zero budget becomes over budget when it has spending. Income and unpaid bills leave the recorded expense total unchanged. Editing or deleting expenses, updating the budget amount, or changing the threshold can clear the status. In-app indicators are independent of system notification permission.
 

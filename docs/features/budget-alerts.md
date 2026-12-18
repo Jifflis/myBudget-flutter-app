@@ -24,7 +24,7 @@ Home account rows show the remaining balance in orange when it is positive and a
 
 ## Account list alert shortcut
 
-Choose **Spending alerts** from the three-dot menu on a current account to open its alert controls. Saving updates only its alert threshold and checks whether a notification is due under the existing permissions and delivery rules. This uses the existing account data offline. Historical accounts retain their saved alerts. Verify enabling, changing, disabling, and canceling from the menu.
+To change a current account’s alert threshold from Home, open its three-dot menu, choose **Update**, and edit **Spending alerts** in the budget form. Historical accounts retain their saved alerts.
 
 ## Acceptance checks
 
