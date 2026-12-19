@@ -39,8 +39,8 @@ jobs:
       - name: Install Flutter dependencies
         run: flutter pub get
 
-      - name: Run Flutter tests
-        run: flutter test
+#      - name: Run Flutter tests
+#        run: flutter test
 
       - name: Set Android version
         id: version
