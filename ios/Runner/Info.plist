@@ -2,6 +2,12 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
 <dict>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>My Budgeter accesses your photo library only when you choose an image in the file picker.</string>
+	<key>NSCameraUsageDescription</key>
+	<string>My Budgeter accesses your camera only when you choose to take a photo in the file picker.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>My Budgeter uses your location only to tag a photo when you choose to take a picture with the file picker.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>Use Face ID to unlock My Budgeter.</string>
 	<key>CADisableMinimumFrameDurationOnPhone</key>

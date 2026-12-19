@@ -15,3 +15,7 @@ Each spec should cover:
 - Acceptance criteria and how to verify them.
 
 Before handing off, confirm the docs and specs describe the implemented behavior. Record what was verified and any known limits. Include the documentation with the implementation in the same pull request. When the feature comes from [ROADMAP.md](ROADMAP.md), link its spec from the corresponding entry.
+
+## Building the iOS app
+
+Use the release workflow in [docs/features/ios-release.md](docs/features/ios-release.md) when archiving or exporting iOS builds. Keep `PRODUCT_BUNDLE_IDENTIFIER` scoped to the Runner target in Xcode project settings. Do not pass it as a global `xcodebuild` command-line setting, because that overrides bundle IDs on embedded plugin bundles and creates duplicate identifiers that App Store validation rejects. For App Logger builds, map the local `.env` `apploggerkey` value to the Dart define `APP_LOGGER_API_KEY` through a temporary, untracked defines file. Never print or commit the key or the generated defines file.
