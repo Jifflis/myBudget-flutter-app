@@ -153,7 +153,7 @@ class BackupRepository {
     final Object? document = jsonDecode(utf8.decode(bytes));
     if (document is! Map<String, dynamic> ||
         document['format'] != 'my-budget-backup') {
-      throw const FormatException('This file is not a My Budget backup.');
+      throw const FormatException('This file is not a My Budgeter backup.');
     }
     final Object? version = document['version'];
     if (version is! int || version < 1 || version > 7) {

@@ -339,7 +339,7 @@ class HomePageTemplate extends TemplateScreen {
   ///
   String _buildTitle(int index, MonthlySummary model) {
     if (index == 0) {
-      return 'My Budget';
+      return 'My Budgeter';
     }
     final BudgetPeriod period = budgetCycles.fromId(model.monthlySummaryId);
     return period.isTransition ? 'Transition period' : period.label;

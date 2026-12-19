@@ -83,7 +83,7 @@ class BudgetAlertNotificationService {
 
         await localNotifications.plugin.show(
           _notificationId('$period:$key'),
-          'My Budget · Spending alert',
+          'My Budgeter · Spending alert',
           isOverBudget
               ? 'A budget is over its spending limit.'
               : 'A budget is approaching its spending limit.',

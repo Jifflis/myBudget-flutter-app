@@ -92,7 +92,7 @@ class BillReminderService {
     for (final BillReminder reminder in desired.values) {
       await localNotifications.plugin.zonedSchedule(
         reminder.id,
-        'My Budget · Bill reminders',
+        'My Budgeter · Bill reminders',
         reminder.body,
         tz.TZDateTime.from(reminder.at.toUtc(), tz.UTC),
         const NotificationDetails(

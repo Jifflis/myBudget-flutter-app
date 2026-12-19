@@ -12,7 +12,7 @@ void main() {
 
     await tester.pumpWidget(MaterialApp(home: SettingsScreen()));
     await tester.pumpAndSettle();
-    final Finder entry = find.text('My Budget guide');
+    final Finder entry = find.text('My Budgeter guide');
     await tester.drag(find.byType(ListView), const Offset(0, -550));
     await tester.pumpAndSettle();
     await tester.runAsync(() async {

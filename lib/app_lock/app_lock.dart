@@ -105,7 +105,7 @@ class AppLock {
     try {
       return await _localAuth
           .authenticate(
-        localizedReason: 'Unlock or enable biometric access to My Budget',
+        localizedReason: 'Unlock or enable biometric access to My Budgeter',
         options: const AuthenticationOptions(biometricOnly: true),
       )
           .timeout(

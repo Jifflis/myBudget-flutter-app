@@ -124,12 +124,12 @@ void main() {
     expect(find.text(budgetCycles.at(firstRegular).label), findsOneWidget);
     await tester.tap(find.text('Next cycle'));
     await tester.pumpAndSettle();
-    expect(find.text('My Budget'), findsOneWidget);
+    expect(find.text('My Budgeter'), findsOneWidget);
     await tester.tap(find.text('Previous cycle'));
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Current cycle'));
     await tester.pumpAndSettle();
-    expect(find.text('My Budget'), findsOneWidget);
+    expect(find.text('My Budgeter'), findsOneWidget);
     await controller.initAccountRefresher(now, settings);
     final Account active = (await accounts.getAccountsForMonth(now)).single;
     final TransactionRepository entries = TransactionRepository();

@@ -1,6 +1,6 @@
 # Recurring bill autopay
 
-Add an **Autopay** switch to recurring bill setup and editing for bills paid by an external provider. When enabled, My Budget records the installment amount as an expense dated on the due date. The switch records payments in My Budget and does not initiate transfers. Schedules show which bills use autopay.
+Add an **Autopay** switch to recurring bill setup and editing for bills paid by an external provider. When enabled, My Budgeter records the installment amount as an expense dated on the due date. The switch records payments in My Budgeter and does not initiate transfers. Schedules show which bills use autopay.
 
 - Turning autopay on applies to installments due today or later. Previously overdue items stay available for manual payment.
 - Reconcile due installments on launch, resume, and when a new day starts while the app is open. Catch up on eligible dates after reopening. Processing works offline.

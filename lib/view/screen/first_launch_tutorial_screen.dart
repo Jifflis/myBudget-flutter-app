@@ -31,7 +31,7 @@ class _FirstLaunchTutorialScreenState extends State<FirstLaunchTutorialScreen> {
       icon: Icons.event_repeat_outlined,
       title: 'Keep track of regular bills',
       instructions: 'Open Bills and tap Add bill to track a regular payment. '
-          'For more help, open Settings and choose My Budget guide.',
+          'For more help, open Settings and choose My Budgeter guide.',
     ),
   ];
 

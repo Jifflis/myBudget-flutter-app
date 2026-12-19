@@ -38,7 +38,7 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return OKToast(
       child: GetMaterialApp(
-        title: 'My Budget',
+        title: 'My Budgeter',
         builder: (BuildContext context, Widget? child) => AppLock.supported
             ? AppLockGate(lock: appLock, child: child!)
             : child!,

@@ -1,4 +1,4 @@
-# My Budget repository instructions
+# My Budgeter repository instructions
 
 ## Documentation and feature specifications
 

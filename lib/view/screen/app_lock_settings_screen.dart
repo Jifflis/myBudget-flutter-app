@@ -207,7 +207,7 @@ class _LockSettingsState extends State<_LockSettings> {
       children: <Widget>[
         Text(_enabled
             ? 'Enter your current passcode to edit App Lock settings.'
-            : 'Set a six-digit passcode to lock My Budget when you reopen it.'),
+            : 'Set a six-digit passcode to lock My Budgeter when you reopen it.'),
         const SizedBox(height: 16),
         if (_enabled) ...<Widget>[
           PasscodeField(

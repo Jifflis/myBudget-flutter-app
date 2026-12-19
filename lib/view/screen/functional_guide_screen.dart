@@ -12,7 +12,7 @@ final Uri _repositoryGuide = Uri.parse(
 
 class FunctionalGuideScreen extends TemplateScreen {
   @override
-  Widget get title => const Text('My Budget guide');
+  Widget get title => const Text('My Budgeter guide');
 
   @override
   Widget getLeading(BuildContext context) => const BackButton();
