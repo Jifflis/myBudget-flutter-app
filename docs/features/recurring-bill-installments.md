@@ -18,6 +18,8 @@ In **Add recurring bill** or **Edit recurring bill**, type any part of an eligib
 
 The macOS bill workflow verified case-insensitive partial matching, validation when no eligible account matches, and saving the selected account.
 
+Bill cards show an **Account inactive** badge beside the linked account when that account is inactive, so users can identify why it cannot be used for new payments. The schedule and existing installments remain visible; reactivation or editing the schedule to use an active account restores payment eligibility.
+
 ## Implementation phases
 
 | Phase | Scope |

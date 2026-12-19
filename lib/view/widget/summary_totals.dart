@@ -7,10 +7,12 @@ class SummaryTotals extends StatelessWidget {
     super.key,
     required this.currency,
     required this.totals,
+    this.valuesVisible = true,
   });
 
   final String currency;
   final List<(String, double)> totals;
+  final bool valuesVisible;
 
   @override
   Widget build(BuildContext context) {
@@ -25,7 +27,9 @@ class SummaryTotals extends StatelessWidget {
         final List<Widget> metrics = totals.map(((String, double) total) {
           final Widget label = Text(total.$1, style: labelStyle);
           final Widget value = Text(
-            '$currency ${amountFormatter(total.$2)}',
+            valuesVisible
+                ? '$currency ${amountFormatter(total.$2)}'
+                : '$currency ••••••',
             style: theme.textTheme.titleSmall,
             textAlign: wide ? TextAlign.start : TextAlign.end,
           );

@@ -55,9 +55,29 @@ class SearchTestController extends GetxController implements HomeController {
             title: 'Archived account',
             type: AccountType.occasional,
             isInactive: true,
+            hasTransactionsInCycle: true,
             budget: 500,
             expense: 1,
             balance: 499),
+        Account(
+            accountId: '5',
+            summaryId: '01-2025',
+            userId: '1',
+            title: 'Dormant account',
+            type: AccountType.occasional,
+            isInactive: true,
+            budget: 300,
+            balance: 300),
+        Account(
+            accountId: '6',
+            summaryId: '01-2025',
+            userId: '1',
+            title: 'Old groceries',
+            isInactive: true,
+            hasTransactionsInCycle: true,
+            budget: 75,
+            expense: 10,
+            balance: 65),
       ],
     ),
   ]);
@@ -206,22 +226,44 @@ void main() {
     List<(String, double)> totals() =>
         tester.widget<SummaryTotals>(find.byType(SummaryTotals)).totals;
     expect(find.text('Groceries'), findsOneWidget);
+    expect(find.text('Old groceries'), findsOneWidget);
     expect(find.text('Travel'), findsNothing);
     expect(find.text('Archived account'), findsNothing);
-    expect(totals(), [('Budget', 300), ('Income', 5), ('Expenses', 70)]);
+    expect(find.text('Dormant account'), findsNothing);
+    expect(totals(), <(String, double)>[
+      ('Budget', 300),
+      ('Income', 5),
+      ('Expenses', 70),
+    ]);
+    final InkWell inactiveRegular = tester.widget<InkWell>(find
+        .ancestor(
+          of: find.text('Old groceries'),
+          matching: find.byType(InkWell),
+        )
+        .first);
+    expect(inactiveRegular.onTap, isNull);
 
     await tester.tap(find.widgetWithText(Tab, 'Occasional'));
     await tester.pumpAndSettle();
     expect(find.text('Travel'), findsOneWidget);
     expect(find.text('Groceries'), findsNothing);
-    expect(find.text('Archived account'), findsNothing);
-    expect(totals(), [('Budget', 400), ('Income', 10), ('Expenses', 30)]);
+    expect(find.text('Archived account'), findsOneWidget);
+    expect(find.text('Dormant account'), findsNothing);
+    expect(totals(), <(String, double)>[
+      ('Budget', 400),
+      ('Income', 10),
+      ('Expenses', 30),
+    ]);
     expect(find.text(' 380.00'), findsOneWidget);
 
     await tester.tap(find.widgetWithText(Tab, 'Inactive'));
     await tester.pumpAndSettle();
-    expect(find.text('Archived account'), findsOneWidget);
+    expect(find.text('Dormant account'), findsOneWidget);
+    expect(find.text('Archived account'), findsNothing);
     expect(find.text('Travel'), findsNothing);
     expect(find.byType(SummaryTotals), findsNothing);
+    controller.pageController.jumpToPage(0);
+    await tester.pumpAndSettle();
+    expect(find.text('Manage inactive accounts'), findsNothing);
   });
 }

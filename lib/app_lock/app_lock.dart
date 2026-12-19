@@ -147,6 +147,35 @@ class AppLock {
 
   Future<void> unlock(String passcode) => _authenticate(passcode);
 
+  Future<void> verifyPasscode(String passcode) => _serialize(() async {
+        _checkPasscode(passcode);
+        final Map<String, dynamic>? state = await _load();
+        if (state == null) {
+          throw StateError('App lock is unavailable');
+        }
+        final int now = _now().millisecondsSinceEpoch;
+        final int retryAt = state['retryAt'] as int;
+        if (retryAt > now) {
+          throw LockAttemptException(
+              'Try again in ${(retryAt - now + 999) ~/ 1000} seconds.');
+        }
+        final bool correct =
+            await _matches(passcode, state['passcode'] as String);
+        if (!correct) {
+          final int failures = (state['failures'] as int) + 1;
+          final int wait = failures < 5 ? 0 : min(300, 30 * (failures - 4));
+          state['failures'] = failures;
+          state['retryAt'] = now + wait * 1000;
+          await _write(jsonEncode(state));
+          throw LockAttemptException(wait == 0
+              ? 'That code did not match.'
+              : 'Try again in $wait seconds.');
+        }
+        state['failures'] = 0;
+        state['retryAt'] = 0;
+        await _write(jsonEncode(state));
+      });
+
   Future<void> update(
     String current,
     LockOptions options, {

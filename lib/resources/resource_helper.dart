@@ -1,8 +1,8 @@
 import 'package:mybudget/model/transaction.dart';
 
-import '../model/budget_cycle.dart';
 import '../constant/db_keys.dart';
 import '../model/account.dart';
+import '../model/budget_cycle.dart';
 import '../model/currency.dart';
 import '../model/monthly_summary.dart';
 import '../model/settings.dart';
@@ -113,12 +113,7 @@ class ResourceHelper {
         final List<Map<String, Object?>> accounts =
             await localProvider.db.rawQuery(
           """
-          SELECT a.*
-          FROM ${DBKey.ACCOUNT} AS a
-          LEFT JOIN ${DBKey.TRANSACTION} AS t
-            ON t.${DBKey.ACCOUNT_ID} = a.${DBKey.ACCOUNT_ID}
-          WHERE a.${DBKey.MONTHLY_SUMMARY_ID} = ?
-            AND (a.${DBKey.ACCOUNT_INACTIVE} = 0 OR EXISTS (
+          SELECT a.*, EXISTS (
               SELECT 1 FROM ${DBKey.ACCOUNT} AS related
               JOIN ${DBKey.TRANSACTION} AS entry
                 ON entry.${DBKey.ACCOUNT_ID} = related.${DBKey.ACCOUNT_ID}
@@ -126,7 +121,11 @@ class ResourceHelper {
                   = COALESCE(a.${DBKey.BUDGET_SERIES_ID}, a.${DBKey.ACCOUNT_ID})
                 AND COALESCE(NULLIF(entry.${DBKey.TRANSACTION_DATE}, ''), entry.${DBKey.UPDATED_AT}) >= ?
                 AND COALESCE(NULLIF(entry.${DBKey.TRANSACTION_DATE}, ''), entry.${DBKey.UPDATED_AT}) < ?
-            ))
+            ) AS has_period_transactions
+          FROM ${DBKey.ACCOUNT} AS a
+          LEFT JOIN ${DBKey.TRANSACTION} AS t
+            ON t.${DBKey.ACCOUNT_ID} = a.${DBKey.ACCOUNT_ID}
+          WHERE a.${DBKey.MONTHLY_SUMMARY_ID} = ?
           GROUP BY a.id
           ORDER BY a.${DBKey.ACCOUNT_INACTIVE}, MAX(
             COALESCE(a.${DBKey.CREATED_AT}, ''),
@@ -134,9 +133,9 @@ class ResourceHelper {
           ) DESC, a.id DESC
           """,
           <String>[
-            periodId,
             budgetDateKey(period.start),
             budgetDateKey(period.end),
+            periodId,
           ],
         );
         summary.accountList = accounts.map(_buildAccount).toList();
