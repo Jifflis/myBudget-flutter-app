@@ -40,6 +40,7 @@ class _LockSettingsState extends State<_LockSettings> {
   bool _biometrics = false;
   bool _savedBiometrics = false;
   bool _available = false;
+  bool _changingPasscode = false;
   static const int _defaultSecondsAway = 5 * 60;
   int _seconds = _defaultSecondsAway;
   String? _error;
@@ -63,6 +64,7 @@ class _LockSettingsState extends State<_LockSettings> {
           _biometrics =
               options?.biometrics ?? (widget.fromOnboarding && available);
           _available = available;
+          _changingPasscode = false;
           _error = null;
         });
       }
@@ -115,7 +117,7 @@ class _LockSettingsState extends State<_LockSettings> {
       return;
     }
     if (!remove &&
-        (!_enabled || replacement.isNotEmpty || _confirm.text.isNotEmpty) &&
+        (!_enabled || _changingPasscode) &&
         (!AppLock.validPasscode(replacement) || replacement != _confirm.text)) {
       setState(
           () => _error = 'Enter and confirm a matching six-digit passcode.');
@@ -169,6 +171,7 @@ class _LockSettingsState extends State<_LockSettings> {
           _seconds = options?.secondsAway ?? _defaultSecondsAway;
           _savedBiometrics = options?.biometrics ?? false;
           _biometrics = _savedBiometrics;
+          _changingPasscode = false;
         });
         ScaffoldMessenger.of(context).showSnackBar(SnackBar(
           content: Text(
@@ -193,6 +196,33 @@ class _LockSettingsState extends State<_LockSettings> {
     }
   }
 
+  Future<void> _confirmTurnOff() async {
+    if (!AppLock.validPasscode(_current.text)) {
+      setState(() => _error = 'Enter your current passcode first.');
+      return;
+    }
+    final bool confirmed = await showDialog<bool>(
+          context: context,
+          builder: (BuildContext context) => AlertDialog(
+            title: const Text('Turn off App Lock?'),
+            content: const Text(
+                'My Budgeter will open without a passcode. Your budget data will stay on this device.'),
+            actions: <Widget>[
+              TextButton(
+                  onPressed: () => Navigator.pop(context, false),
+                  child: const Text('Cancel')),
+              FilledButton(
+                  onPressed: () => Navigator.pop(context, true),
+                  child: const Text('Turn off')),
+            ],
+          ),
+        ) ??
+        false;
+    if (confirmed && mounted) {
+      await _save(remove: true);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     if (!_loaded) {
@@ -202,78 +232,131 @@ class _LockSettingsState extends State<_LockSettings> {
             : TextButton(onPressed: _load, child: Text('$_error Retry')),
       );
     }
+    final TextTheme textTheme = Theme.of(context).textTheme;
     return ListView(
       padding: const EdgeInsets.all(24),
       children: <Widget>[
-        Text(_enabled
-            ? 'Enter your current passcode to edit App Lock settings.'
-            : 'Set a six-digit passcode to lock My Budgeter when you reopen it.'),
-        const SizedBox(height: 16),
-        if (_enabled) ...<Widget>[
-          PasscodeField(
-              label: 'Current passcode', controller: _current, enabled: !_busy),
-          const SizedBox(height: 12),
-        ],
-        PasscodeField(
-            label: _enabled ? 'New passcode (optional)' : 'New passcode',
-            controller: _new,
-            enabled: !_busy),
-        const SizedBox(height: 12),
-        PasscodeField(
-            label: 'Confirm new passcode',
-            controller: _confirm,
-            enabled: !_busy),
-        const SizedBox(height: 16),
-        DropdownButtonFormField<int>(
-          key: ValueKey<int>(_seconds),
-          initialValue: _seconds,
-          decoration: const InputDecoration(labelText: 'Lock after time away'),
-          items: const <DropdownMenuItem<int>>[
-            DropdownMenuItem<int>(value: 0, child: Text('Immediately')),
-            DropdownMenuItem<int>(value: 60, child: Text('1 minute')),
-            DropdownMenuItem<int>(
-              value: _defaultSecondsAway,
-              child: Text('5 minutes'),
+        Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 520),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: <Widget>[
+                Text(_enabled ? 'App Lock is on' : 'Protect My Budgeter',
+                    style: textTheme.titleLarge),
+                const SizedBox(height: 8),
+                Text(_enabled
+                    ? 'Enter your current passcode to save changes or turn off App Lock.'
+                    : 'Create a six-digit passcode. After setup, save the recovery code in a safe place.'),
+                const SizedBox(height: 24),
+                if (_enabled) ...<Widget>[
+                  PasscodeField(
+                      label: 'Current passcode',
+                      controller: _current,
+                      enabled: !_busy),
+                  const SizedBox(height: 8),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton(
+                      onPressed: _busy
+                          ? null
+                          : () => setState(() {
+                                _changingPasscode = !_changingPasscode;
+                                if (!_changingPasscode) {
+                                  _new.clear();
+                                  _confirm.clear();
+                                }
+                              }),
+                      child: Text(_changingPasscode
+                          ? 'Keep current passcode'
+                          : 'Change passcode'),
+                    ),
+                  ),
+                ],
+                if (!_enabled || _changingPasscode) ...<Widget>[
+                  if (_enabled) const SizedBox(height: 8),
+                  PasscodeField(
+                      label: _enabled
+                          ? 'New six-digit passcode'
+                          : 'Six-digit passcode',
+                      controller: _new,
+                      enabled: !_busy),
+                  const SizedBox(height: 12),
+                  PasscodeField(
+                      label: 'Confirm passcode',
+                      controller: _confirm,
+                      enabled: !_busy),
+                ],
+                const SizedBox(height: 28),
+                Text('When to lock', style: textTheme.titleMedium),
+                const SizedBox(height: 8),
+                const Text(
+                    'Choose when App Lock asks again after you leave the app. Fully closing and reopening it always locks the app.'),
+                const SizedBox(height: 16),
+                DropdownButtonFormField<int>(
+                  key: ValueKey<int>(_seconds),
+                  initialValue: _seconds,
+                  decoration:
+                      const InputDecoration(labelText: 'After leaving the app'),
+                  items: const <DropdownMenuItem<int>>[
+                    DropdownMenuItem<int>(value: 0, child: Text('Right away')),
+                    DropdownMenuItem<int>(
+                        value: 60, child: Text('After 1 minute')),
+                    DropdownMenuItem<int>(
+                      value: _defaultSecondsAway,
+                      child: Text('After 5 minutes'),
+                    ),
+                  ],
+                  onChanged: _busy
+                      ? null
+                      : (int? value) {
+                          if (value != null) {
+                            setState(() => _seconds = value);
+                          }
+                        },
+                ),
+                const SizedBox(height: 24),
+                if (_available || _savedBiometrics)
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Use Face ID or fingerprint'),
+                    subtitle: const Text('Your passcode will still work.'),
+                    value: _biometrics,
+                    onChanged: _busy
+                        ? null
+                        : (bool value) => setState(() => _biometrics = value),
+                  )
+                else
+                  Text(
+                      'Face ID or fingerprint is not available on this device.',
+                      style: textTheme.bodySmall),
+                if (_error != null) ...<Widget>[
+                  const SizedBox(height: 12),
+                  Semantics(
+                      liveRegion: true,
+                      child: Text(_error!,
+                          style: TextStyle(
+                              color: Theme.of(context).colorScheme.error))),
+                ],
+                const SizedBox(height: 24),
+                FilledButton(
+                  onPressed: _busy ? null : () => _save(),
+                  child: Text(_busy
+                      ? 'Saving…'
+                      : _enabled
+                          ? 'Save changes'
+                          : 'Enable App Lock'),
+                ),
+                if (_enabled) ...<Widget>[
+                  const SizedBox(height: 12),
+                  TextButton(
+                      onPressed: _busy ? null : _confirmTurnOff,
+                      child: const Text('Turn off App Lock')),
+                ],
+              ],
             ),
-          ],
-          onChanged: _busy
-              ? null
-              : (int? value) {
-                  if (value != null) {
-                    setState(() => _seconds = value);
-                  }
-                },
-        ),
-        if (_available || _savedBiometrics)
-          SwitchListTile(
-            contentPadding: EdgeInsets.zero,
-            title: const Text('Unlock with biometrics'),
-            value: _biometrics,
-            onChanged: _busy
-                ? null
-                : (bool value) => setState(() => _biometrics = value),
           ),
-        if (_error != null) ...<Widget>[
-          const SizedBox(height: 12),
-          Semantics(
-              liveRegion: true,
-              child: Text(_error!,
-                  style:
-                      TextStyle(color: Theme.of(context).colorScheme.error))),
-        ],
-        const SizedBox(height: 20),
-        FilledButton(
-          onPressed: _busy ? null : () => _save(),
-          child: Text(_busy
-              ? 'Saving…'
-              : _enabled
-                  ? 'Save changes'
-                  : 'Enable App Lock'),
         ),
-        if (_enabled)
-          TextButton(
-              onPressed: _busy ? null : () => _save(remove: true),
-              child: const Text('Turn off App Lock')),
       ],
     );
   }

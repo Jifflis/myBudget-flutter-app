@@ -6,9 +6,9 @@ Keep budgeting screens private when the app starts or returns after time away. S
 
 ## Behavior
 
-- Lock on every cold launch when enabled. Cover budgeting screens while the app is inactive and lock after the configured time away. Offer Immediately, 1 minute, and 5 minutes. New setups default to 5 minutes, and existing setups keep their saved delay.
-- Require the current passcode to change settings or remove the lock. Show and confirm a newly generated recovery code on each new setup. Cancellation leaves the saved configuration intact.
-- Offer biometric unlock when enrolled and verified during opt-in. Cancellation or biometric failure leaves the passcode available. Recovery remains available even when biometrics are unavailable.
+- Lock on every cold launch when enabled. Cover budgeting screens while the app is inactive and lock after the configured time away. Explain that the delay applies when returning after leaving the app, while a full restart always locks. Passcode or enabled biometrics can unlock it. Offer Right away, After 1 minute, and After 5 minutes. New setups default to 5 minutes, and existing setups keep their saved delay.
+- Show passcode creation and recovery instructions during setup. When enabled, show the current passcode field and reveal new passcode fields only after choosing Change passcode. Require the current passcode to save changes or remove the lock. Confirm before turning App Lock off. Show and confirm a newly generated recovery code on each new setup. Cancellation leaves the saved configuration intact.
+- Offer biometric unlock when enrolled and verified during opt-in. Explain that the passcode still works, and show when biometrics are unavailable on the device. Cancellation or biometric failure leaves the passcode available. Recovery remains available even when biometrics are unavailable.
 - After five consecutive failed passcode or recovery attempts, require a wait before another attempt. Persist the wait across restarts. Storage errors keep the app covered and show Retry.
 
 ## Data and compatibility
@@ -18,7 +18,7 @@ Store salted passcode and recovery verifiers, lock options, and attempt state in
 ## Acceptance checks
 
 - Cancel setup and verify the app remains unlocked. Complete setup and verify cold launch requires authentication.
-- Check short and long background intervals, incorrect codes across restarts, biometric cancellation, changing and removing the passcode, and offline recovery using the recovery code.
+- Check short and long background intervals, incorrect codes across restarts, biometric cancellation, changing and removing the passcode, and offline recovery using the recovery code. Verify the optional passcode fields appear only when requested and that turning off App Lock requires confirmation.
 - Verify exports leave out lock credentials and restoring a backup preserves the destination device's lock settings.
 
 ## Verification

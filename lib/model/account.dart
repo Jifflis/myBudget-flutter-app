@@ -15,8 +15,6 @@ enum AccountType {
 }
 
 class Account extends BaseModel {
-  static const int defaultAlertPercent = 80;
-
   Account({
     required this.accountId,
     String? budgetSeriesId,
@@ -30,6 +28,7 @@ class Account extends BaseModel {
     this.adjusted,
     this.autoDeduct = false,
     this.isInactive = false,
+    this.hasTransactionsInCycle = false,
     this.type = AccountType.regular,
     this.budgetAlertPercent,
     DateTime? createdAt,
@@ -44,6 +43,8 @@ class Account extends BaseModel {
           updatedAT: updatedAT,
         );
 
+  static const int defaultAlertPercent = 80;
+
   String accountId;
   String budgetSeriesId;
   String title;
@@ -54,6 +55,9 @@ class Account extends BaseModel {
   double income;
   bool autoDeduct;
   bool isInactive;
+
+  /// Derived from dated transactions for the selected Home budget cycle.
+  bool hasTransactionsInCycle;
   AccountType type;
   int? budgetAlertPercent;
   String userId;
@@ -85,6 +89,7 @@ class Account extends BaseModel {
     balance = json[DBKey.BALANCE];
     autoDeduct = json[DBKey.AUTO_DEDUCT] != 0;
     isInactive = json[DBKey.ACCOUNT_INACTIVE] == 1;
+    hasTransactionsInCycle = json['has_period_transactions'] == 1;
     type = json[DBKey.ACCOUNT_TYPE] == AccountType.occasional.storageValue
         ? AccountType.occasional
         : AccountType.regular;

@@ -2,9 +2,13 @@
 
 Regular accounts group expenses users expect to budget for in most cycles. Groceries, utilities, and commuting fit this group even when the amounts vary. Occasional accounts group infrequent expenses, including planned purchases such as a trip and unexpected costs such as a home repair.
 
-Choose **Regular** or **Occasional** when creating or editing a budget account. Home has three tabs for the selected cycle. Regular and Occasional show only active accounts of the corresponding type and calculate their own budget, income, expenses, and balance. Search filters rows in the selected tab while the totals still describe the entire tab.
+Choose **Regular** or **Occasional** when creating or editing a budget account. Home has three tabs for the selected cycle. Regular and Occasional show active accounts of their type plus disabled inactive accounts of that type with a transaction dated within the cycle. Their budget, income, expenses, and balance totals include only active accounts. Search filters rows in the selected tab while the totals still describe the active accounts in the entire tab.
 
-The Inactive tab shows accounts of either type with a transaction dated within the selected cycle. **Manage inactive accounts** on the current cycle also lets users reactivate accounts with no transactions. Inactive accounts retain their type and history.
+Tap the eye icon beside Balance in the Home totals card to mask or reveal all four monetary values. The labels and card remain visible. The preference is stored locally and applies across cycles and both account tabs. Settings has a separate **Require passcode to reveal amounts** option. App Lock must be set up to enable it; when active, revealing masked values requires the App Lock passcode while masking them does not.
+
+The current cycle's Regular tab shows a bill shortcut below its totals when at least one open installment is overdue or due within the configured Upcoming bills window. The shortcut counts bills across account types, opens Bills, and remains visible even if the Regular account list is empty or filtered by search. It is absent from historical cycles and the Occasional and Inactive tabs.
+
+The Inactive tab shows inactive accounts of either type without a transaction dated within the selected cycle. Reactivate an account from its three-dot menu in the current cycle. Inactive accounts retain their type and history.
 
 Accounts and backups created before account types were introduced default to Regular. The type is stored locally and included in backups and cycle rollover. Editing the type changes the current cycle and subsequent copies. Historical cycles retain the type recorded in each cycle.
 
@@ -16,7 +20,7 @@ Regular accounts restart each cycle with their configured budget. Occasional acc
 
 Each cycle starts with fresh income and expense totals. Use **View transactions → Date range** to total recorded activity across cycles. Occasional accounts do not post a legacy automatic expense at rollover. The new rule applies when a cycle copy is created, including transition periods and catch-up rollovers. Existing cycles keep their opening amounts, even if someone later edits an older transaction. Deactivation preserves the Occasional balance so it is available on reactivation.
 
-Verify that changing the selected tab switches both the account list and totals, search leaves the tab totals intact, and deactivating or reactivating an account updates the appropriate tab and totals. Verify creation, editing, rollover, and backup compatibility.
+Verify that changing the selected tab switches both the account list and active totals, search leaves the tab totals intact, and deactivating or reactivating an account updates the appropriate tab and totals. Check that inactive accounts with activity stay disabled in their type tab and those without activity appear in Inactive. Verify the bill shortcut appears only on the current Regular tab when a bill needs attention and opens Bills. Verify creation, editing, rollover, and backup compatibility.
 
 All 53 Flutter unit and widget tests passed. Native macOS integration tests verified account type selection and editing, rollover, and backup compatibility. The iPhone simulator displayed the new tabs after upgrading an existing database.
 

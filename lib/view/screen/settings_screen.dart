@@ -9,6 +9,7 @@ import '../../notification/bill_reminder_service.dart';
 import '../../notification/budget_alert_notification_service.dart';
 import '../../notification/local_notifications.dart';
 import '../../repository/upcoming_bill_preferences.dart';
+import '../../repository/home_totals_visibility_preferences.dart';
 import '../widget/notification_setting.dart';
 import 'backup_screen.dart';
 import 'budget_cycle_screen.dart';
@@ -43,6 +44,58 @@ class SettingsScreen extends TemplateScreen {
     }
   }
 
+  Future<void> _setRequirePasscode(BuildContext context) async {
+    final HomeTotalsVisibilityPreferences preferences =
+        HomeTotalsVisibilityPreferences();
+    try {
+      final bool required = await preferences.readRequirePasscode();
+      if (!context.mounted) return;
+      if (!required) {
+        final LockOptions? options = await AppLock().options();
+        if (!context.mounted) return;
+        if (options == null) {
+          await showDialog<void>(
+            context: context,
+            builder: (BuildContext dialogContext) => AlertDialog(
+              title: const Text('Set up App Lock first'),
+              content: const Text(
+                  'Create an App Lock passcode before requiring it to reveal account amounts.'),
+              actions: <Widget>[
+                TextButton(
+                  onPressed: () => Navigator.pop(dialogContext),
+                  child: const Text('Cancel'),
+                ),
+                FilledButton(
+                  onPressed: () {
+                    Navigator.pop(dialogContext);
+                    Routes.pushNamed(Routes.SCREEN_SET_PASSCODE);
+                  },
+                  child: const Text('Set up App Lock'),
+                ),
+              ],
+            ),
+          );
+          return;
+        }
+      }
+      await preferences.writeRequirePasscode(!required);
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+          content: Text(!required
+              ? 'Passcode required to reveal account amounts.'
+              : 'Passcode requirement turned off.'),
+        ));
+      }
+    } catch (_) {
+      AppLogger.error('Amount reveal passcode setting could not be changed');
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Could not update this setting.')),
+        );
+      }
+    }
+  }
+
   @override
   Widget buildBody(BuildContext context) {
     return ListView(
@@ -59,6 +112,21 @@ class SettingsScreen extends TemplateScreen {
                 subtitle: const Text('How far ahead to show bills'),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => _editUpcomingBills(context),
+              ),
+              const Divider(height: 1, indent: 56),
+              FutureBuilder<bool>(
+                future: HomeTotalsVisibilityPreferences().readRequirePasscode(),
+                builder: (BuildContext context, AsyncSnapshot<bool> snapshot) =>
+                    SwitchListTile(
+                  secondary: const Icon(Icons.password_outlined),
+                  title: const Text('Require passcode to reveal amounts'),
+                  subtitle:
+                      const Text('App Lock must be set up to turn this on.'),
+                  value: snapshot.data ?? false,
+                  onChanged: snapshot.hasData
+                      ? (_) => _setRequirePasscode(context)
+                      : null,
+                ),
               ),
               const Divider(height: 1, indent: 56),
               if (localNotifications.supported) ...<Widget>[

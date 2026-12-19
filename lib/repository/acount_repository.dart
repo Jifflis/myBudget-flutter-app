@@ -1,10 +1,10 @@
 import 'package:sqflite/sqflite.dart' as sqlite;
 
-import '../model/budget_cycle.dart';
 import '../constant/db_keys.dart';
 import '../constant/general.dart';
 import '../enum/transaction_type.dart';
 import '../model/account.dart';
+import '../model/budget_cycle.dart';
 import '../model/filter.dart';
 import '../model/transaction.dart';
 import '../model/user.dart';
@@ -104,13 +104,6 @@ class AccountRepository {
       orderBy: 'id desc',
     );
   }
-
-  Future<List<Account>> getInactiveAccounts() => _localProvider.list<Account>(
-        where:
-            '${DBKey.MONTHLY_SUMMARY_ID} = ? AND ${DBKey.ACCOUNT_INACTIVE} = 1',
-        whereArgs: <String>[budgetCycles.at(DateTime.now()).id],
-        orderBy: '${DBKey.TITLE} COLLATE NOCASE',
-      );
 
   Future<Account?> getAccountByName(String accountName) async {
     print(accountName);

@@ -535,8 +535,36 @@ class _BillListState extends State<_BillList> with WidgetsBindingObserver {
                     children: <Widget>[Text(subtitle), dueStatus],
                   ),
                 ),
-              Text(bill.budgetName ?? 'Budget account unavailable',
-                  style: Theme.of(context).textTheme.bodySmall),
+              Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: <Widget>[
+                  Text(bill.budgetName ?? 'Budget account unavailable',
+                      style: Theme.of(context).textTheme.bodySmall),
+                  if (bill.budgetInactive)
+                    DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: Theme.of(context)
+                            .colorScheme
+                            .surfaceContainerHighest,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 8, vertical: 3),
+                        child: Text(
+                          'Account inactive',
+                          style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
+                              ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
               if (actions.isNotEmpty) ...<Widget>[
                 const SizedBox(height: 8),
                 Wrap(

@@ -4,13 +4,47 @@ Prepare My Budgeter for App Store Connect or TestFlight using the existing bundl
 
 The app’s display name is **My Budgeter**. Existing installations and backups continue to use their existing identifiers. Set the matching App Store name in App Store Connect when preparing the listing.
 
+The iOS `Info.plist` includes photo library, camera, and location purpose strings because the file picker dependency references those protected APIs. Its optional camera can tag captured images with location. Current app flows use the picker for JSON backup restore and CSV/JSON export, so they do not invoke photo or location access.
+
 ## Build and verify
 
-1. Run `flutter test --no-pub` after resolving dependencies.
-2. Run `flutter build ipa --release --no-codesign` to produce a local archive when distribution signing is unavailable. Inspect the archive in `build/ios/archive/` for the version, build number, bundle identifier, and bundled privacy manifests.
-3. For a signed App Store export, select the team that owns the bundle identifier for the Runner target in `ios/Runner.xcworkspace`. Confirm that App Store signing is available and that the build number is available for the release in App Store Connect. Run `flutter build ipa --release`, or archive and export using Xcode Organizer. Validate the signed build before upload. [Flutter iOS release guide](https://docs.flutter.dev/deployment/ios)
-4. On an iPhone running the signed build, check a fresh install and an update with existing budget data. Verify account tabs and rollover, transaction entry, bill payment, local notifications, and App Lock if enabled.
-5. Confirm the App Store Connect privacy disclosures and release metadata match the build. Remote logging is optional and is enabled only when a logging key is provided at build time. The default release command leaves remote logging disabled.
+1. Resolve dependencies and run `flutter test --no-pub`.
+2. To build with remote App Logger delivery, create a temporary Dart defines file from the local `.env` key without printing or committing the key:
+
+   ```sh
+   python3 -c 'import json,pathlib; d=json.loads(pathlib.Path(".env").read_text()); pathlib.Path("/tmp/my-budgeter-ios-defines.json").write_text(json.dumps({"APP_LOGGER_API_KEY":d["apploggerkey"]}))'
+   flutter build ios --release --no-codesign --dart-define-from-file=/tmp/my-budgeter-ios-defines.json
+   rm /tmp/my-budgeter-ios-defines.json
+   ```
+
+   Omit the defines file and `--dart-define-from-file` option when remote logging is not wanted. Builds without the define use local diagnostics only.
+3. Archive with the Apple Developer team that owns `com.sakayta.mybudget`, allowing Xcode to manage signing:
+
+   ```sh
+   xcodebuild -workspace ios/Runner.xcworkspace \
+     -scheme Runner -configuration Release -sdk iphoneos \
+     -destination 'generic/platform=iOS' \
+     -archivePath build/ios/archive/My-Budgeter.xcarchive \
+     CODE_SIGN_STYLE=Automatic DEVELOPMENT_TEAM=42WBSDB2ZP \
+     -allowProvisioningUpdates archive
+   ```
+
+   Do not pass `PRODUCT_BUNDLE_IDENTIFIER` globally to `xcodebuild`. The Runner target already owns `com.sakayta.mybudget`; a global override also changes embedded plugin bundle identifiers and causes App Store validation to report duplicate IDs.
+4. Export an App Store Connect IPA. Automatic signing during export can re-sign a development archive with the team’s Apple Distribution certificate:
+
+   ```sh
+   python3 -c 'import plistlib,pathlib; pathlib.Path("/tmp/my-budgeter-export-options.plist").write_bytes(plistlib.dumps({"method":"app-store-connect","signingStyle":"automatic","teamID":"42WBSDB2ZP","stripSwiftSymbols":True,"uploadSymbols":True}))'
+   xcodebuild -exportArchive \
+     -archivePath build/ios/archive/My-Budgeter.xcarchive \
+     -exportPath build/ios/app-store-export \
+     -exportOptionsPlist /tmp/my-budgeter-export-options.plist \
+     -allowProvisioningUpdates
+   rm /tmp/my-budgeter-export-options.plist
+   ```
+
+   Validate the exported IPA’s bundle identifiers, signing certificate, and provisioning profile before upload. Uploading is a separate step. [Flutter iOS release guide](https://docs.flutter.dev/deployment/ios)
+5. On an iPhone running the signed build, check a fresh install and an update with existing budget data. Verify account tabs and rollover, transaction entry, bill payment, local notifications, App Lock if enabled, and App Logger delivery when the key is configured.
+6. Confirm the App Store Connect privacy disclosures and release metadata match the build.
 
 ## Release notes
 
@@ -18,6 +52,6 @@ The app’s display name is **My Budgeter**. Existing installations and backups 
 - Find transactions with a consolidated filter sheet and open Reports or CSV export through More transaction actions.
 - Search for a budget when setting up a bill. Upcoming and Overdue cards show highlighted due-date labels and compact payment and installment buttons.
 
-## Verification for 1.0.5 build 5
+## Verification for 1.0.5 build 7
 
-All 53 Flutter tests passed. The unsigned Xcode archive built with the iOS 26 SDK, passed Flutter’s app settings validation, and contained 16 readable privacy manifests. Its display name is **My Budgeter**. App Store signing, upload validation, and signed-device testing are pending. The build Mac has a development identity and needs access to distribution signing for this bundle identifier.
+Build 7 includes photo library, camera, and location purpose strings required by APIs referenced in the iOS file picker dependency. The iOS 26 release archive is built from `develop` with the App Logger key configured. Xcode exports an App Store Connect IPA using automatic signing with the Apple Developer team’s Cloud Managed Distribution certificate and store provisioning profile. Confirm the exported app has bundle ID `com.sakayta.mybudget`, version `1.0.5`, build `7`, all three purpose strings, and the App Logger define before upload. Apple’s iOS 27 SDK requirement begins in April 2027; the current Xcode 26 build may report that future requirement as a warning before then.

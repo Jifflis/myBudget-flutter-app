@@ -22,6 +22,7 @@ class RecurringBill {
     this.lastPaidMonth,
     this.lastPaidDate,
     this.budgetName,
+    this.budgetInactive = false,
   });
 
   final String id;
@@ -35,6 +36,7 @@ class RecurringBill {
   final DateTime? lastPaidMonth;
   final DateTime? lastPaidDate;
   final String? budgetName;
+  final bool budgetInactive;
 
   bool isPaidForMonth(DateTime date) =>
       lastPaidMonth?.year == date.year && lastPaidMonth?.month == date.month;

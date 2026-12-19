@@ -33,6 +33,7 @@ class RecurringBillRepository {
   Future<List<RecurringBill>> _list(DatabaseExecutor database) async {
     final List<Map<String, Object?>> rows = await database.rawQuery('''
       SELECT b.*, a.${DBKey.TITLE} AS budget_name,
+             COALESCE(a.${DBKey.ACCOUNT_INACTIVE}, 0) AS budget_inactive,
              MAX(p.due_date) AS last_paid_date
       FROM $_bills b
       LEFT JOIN ${DBKey.ACCOUNT} a
@@ -700,6 +701,7 @@ class RecurringBillRepository {
       paused: row['paused'] == 1,
       autopay: row[billAutopayColumn] != null,
       budgetName: row['budget_name'] as String?,
+      budgetInactive: row['budget_inactive'] == 1,
       frequency: BillFrequency.values.byName(row['frequency'] as String),
       lastPaidDate: lastPaid == null ? null : DateTime.parse(lastPaid),
       lastPaidMonth: lastPaid == null

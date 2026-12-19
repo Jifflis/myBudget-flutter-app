@@ -3,12 +3,18 @@ import 'package:get/get.dart';
 import 'package:mybudget/util/app_logger.dart';
 import 'package:oktoast/oktoast.dart';
 
+import '../../app_lock/app_lock.dart';
 import '../../controller/home_controller.dart';
+import '../../controller/main_controller.dart';
 import '../../enum/status.dart';
 import '../../model/account.dart';
+import '../../model/bill_installment.dart';
 import '../../model/budget_cycle.dart';
 import '../../model/monthly_summary.dart';
 import '../../repository/acount_repository.dart';
+import '../../repository/home_totals_visibility_preferences.dart';
+import '../../repository/recurring_bill_repository.dart';
+import '../../repository/upcoming_bill_preferences.dart';
 import '../../routes.dart';
 import '../../util/number_util.dart';
 import '../../view/screen/template_screen.dart';
@@ -58,8 +64,9 @@ enum _AccountTab {
   final AccountType? type;
 
   bool includes(Account account) => this == inactive
-      ? account.isInactive
-      : !account.isInactive && account.type == type;
+      ? account.isInactive && !account.hasTransactionsInCycle
+      : account.type == type &&
+          (!account.isInactive || account.hasTransactionsInCycle);
 }
 
 class _PageViewerState extends State<PageViewer>
@@ -68,12 +75,27 @@ class _PageViewerState extends State<PageViewer>
   String? _query;
   late final TabController _tabs;
   int _tabIndex = 0;
+  bool _totalsVisible = true;
+  bool _requirePasscode = false;
+  bool _unlockingTotals = false;
 
   @override
   void initState() {
     super.initState();
     _tabs = TabController(length: _AccountTab.values.length, vsync: this)
       ..addListener(_onTabChanged);
+    HomeTotalsVisibilityPreferences().readVisible().then((bool visible) {
+      if (mounted) {
+        setState(() => _totalsVisible = visible);
+      }
+    });
+    HomeTotalsVisibilityPreferences()
+        .readRequirePasscode()
+        .then((bool required) {
+      if (mounted) {
+        setState(() => _requirePasscode = required);
+      }
+    });
   }
 
   void _onTabChanged() {
@@ -107,12 +129,100 @@ class _PageViewerState extends State<PageViewer>
         pageController: controller.pageController,
         accountTabs: _tabs,
         searchQuery: index == _page ? _query : null,
+        totalsVisible: _totalsVisible,
+        onToggleTotals: () async {
+          if (_unlockingTotals) {
+            return;
+          }
+          if (!_totalsVisible && _requirePasscode) {
+            try {
+              final LockOptions? options = await AppLock().options();
+              if (!mounted) {
+                return;
+              }
+              if (options == null) {
+                if (mounted) {
+                  showToast('Set up App Lock in Settings to reveal amounts.');
+                }
+                return;
+              }
+              if (options != null) {
+                final String? passcode = await _requestTotalsPasscode();
+                if (passcode == null || !mounted) {
+                  return;
+                }
+                setState(() => _unlockingTotals = true);
+                try {
+                  await AppLock().verifyPasscode(passcode);
+                } on LockAttemptException catch (error) {
+                  if (mounted) {
+                    showToast(error.message);
+                  }
+                  return;
+                } catch (_) {
+                  if (mounted) {
+                    showToast('Could not verify the passcode.');
+                  }
+                  return;
+                } finally {
+                  if (mounted) {
+                    setState(() => _unlockingTotals = false);
+                  }
+                }
+              }
+            } catch (_) {
+              AppLogger.error('App lock status could not be read');
+              if (mounted) {
+                showToast('Could not verify the passcode.');
+              }
+              return;
+            }
+          }
+          final bool visible = !_totalsVisible;
+          try {
+            await HomeTotalsVisibilityPreferences().writeVisible(visible);
+            if (mounted) {
+              setState(() => _totalsVisible = visible);
+            }
+          } catch (_) {
+            AppLogger.error('Home totals visibility could not be saved');
+          }
+        },
         onSearchChanged: (String? query) => setState(() {
           _page = index;
           _query = query;
         }),
       ),
     );
+  }
+
+  Future<String?> _requestTotalsPasscode() {
+    final TextEditingController code = TextEditingController();
+    return showDialog<String>(
+      context: context,
+      builder: (BuildContext dialogContext) => AlertDialog(
+        title: const Text('Show account amounts'),
+        content: TextField(
+          controller: code,
+          autofocus: true,
+          obscureText: true,
+          keyboardType: TextInputType.number,
+          maxLength: 6,
+          decoration: const InputDecoration(labelText: 'Six-digit passcode'),
+          onSubmitted: (String value) => Navigator.pop(dialogContext, value),
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialogContext, code.text),
+            child: const Text('Show amounts'),
+          ),
+        ],
+      ),
+    ).whenComplete(code.dispose);
   }
 }
 
@@ -127,6 +237,8 @@ class HomePageTemplate extends TemplateScreen {
     required this.pageController,
     required this.accountTabs,
     required this.searchQuery,
+    required this.totalsVisible,
+    required this.onToggleTotals,
     required this.onSearchChanged,
   });
 
@@ -139,6 +251,8 @@ class HomePageTemplate extends TemplateScreen {
   final PageController pageController;
   final TabController accountTabs;
   final String? searchQuery;
+  final bool totalsVisible;
+  final VoidCallback onToggleTotals;
   final ValueChanged<String?> onSearchChanged;
 
   _AccountTab get _accountTab => _AccountTab.values[accountTabs.index];
@@ -216,18 +330,10 @@ class HomePageTemplate extends TemplateScreen {
               ),
             ),
           if (_accountTab != _AccountTab.inactive)
-            _buildHeader(context, currency, accounts)
-          else if (index == 0)
-            Align(
-              alignment: Alignment.centerRight,
-              child: Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
-                child: TextButton(
-                  onPressed: () => _showInactiveAccounts(context),
-                  child: const Text('Manage inactive accounts'),
-                ),
-              ),
-            ),
+            _buildHeader(context, currency, accounts,
+                totalsVisible: totalsVisible, onToggleTotals: onToggleTotals),
+          if (index == 0 && _accountTab == _AccountTab.regular)
+            _buildBillShortcut(),
         ]),
       ),
     ]);
@@ -287,44 +393,6 @@ class HomePageTemplate extends TemplateScreen {
     }
   }
 
-  Future<void> _showInactiveAccounts(BuildContext context) async {
-    final List<Account> accounts;
-    try {
-      accounts = await AccountRepository().getInactiveAccounts();
-    } catch (_) {
-      AppLogger.error('Inactive accounts could not be loaded');
-      showToast('Could not load inactive accounts.');
-      return;
-    }
-    if (!context.mounted) {
-      return;
-    }
-    final Account? account = await showDialog<Account>(
-      context: context,
-      builder: (BuildContext dialogContext) => SimpleDialog(
-        title: const Text('Inactive accounts'),
-        children: <Widget>[
-          if (accounts.isEmpty)
-            const Padding(
-              padding: EdgeInsets.fromLTRB(24, 8, 24, 16),
-              child: Text('No inactive accounts.'),
-            ),
-          for (final Account account in accounts)
-            ListTile(
-              title: Text(account.title),
-              trailing: TextButton(
-                onPressed: () => Navigator.pop(dialogContext, account),
-                child: const Text('Reactivate'),
-              ),
-            ),
-        ],
-      ),
-    );
-    if (account != null) {
-      await _toggleAccountStatus(account);
-    }
-  }
-
   void _showCycle(int page) {
     AppLogger.info('Change displayed budget cycle');
     pageController.animateToPage(
@@ -349,7 +417,12 @@ class HomePageTemplate extends TemplateScreen {
   ///
   ///
   Widget _buildHeader(
-      BuildContext context, String currency, List<Account> accounts) {
+    BuildContext context,
+    String currency,
+    List<Account> accounts, {
+    required bool totalsVisible,
+    required VoidCallback onToggleTotals,
+  }) {
     final ThemeData theme = Theme.of(context);
     final ColorScheme colors = theme.colorScheme;
     final TextStyle? labelStyle =
@@ -358,7 +431,8 @@ class HomePageTemplate extends TemplateScreen {
     double budget = 0;
     double income = 0;
     double expenses = 0;
-    for (final Account account in accounts) {
+    for (final Account account
+        in accounts.where((Account account) => !account.isInactive)) {
       balance += account.balance;
       budget += account.budget;
       income += account.income;
@@ -391,10 +465,24 @@ class HomePageTemplate extends TemplateScreen {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Text('Balance', style: labelStyle),
+                Row(
+                  children: <Widget>[
+                    Expanded(child: Text('Balance', style: labelStyle)),
+                    IconButton(
+                      tooltip: totalsVisible ? 'Hide amounts' : 'Show amounts',
+                      visualDensity: VisualDensity.compact,
+                      onPressed: onToggleTotals,
+                      icon: Icon(totalsVisible
+                          ? Icons.visibility_outlined
+                          : Icons.visibility_off_outlined),
+                    ),
+                  ],
+                ),
                 const SizedBox(height: 4),
                 Text(
-                  '$currency ${amountFormatter(balance)}',
+                  totalsVisible
+                      ? '$currency ${amountFormatter(balance)}'
+                      : '$currency ••••••',
                   style: theme.textTheme.headlineMedium?.copyWith(
                     color:
                         balance < 0 ? colors.error : colors.onPrimaryContainer,
@@ -406,10 +494,79 @@ class HomePageTemplate extends TemplateScreen {
           ),
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
-            child: SummaryTotals(currency: currency, totals: totals),
+            child: SummaryTotals(
+              currency: currency,
+              totals: totals,
+              valuesVisible: totalsVisible,
+            ),
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildBillShortcut() {
+    final DateTime today = DateUtils.dateOnly(DateTime.now());
+    return FutureBuilder<({int days, List<BillInstallment> bills})>(
+      future: AppLogger.load(
+        'Upcoming bills could not be loaded',
+        () async {
+          final int days = await UpcomingBillPreferences().readDays();
+          return (
+            days: days,
+            bills: await localRecurringBills().installments(
+              through: today,
+              upcomingThrough: UpcomingBillPreferences.endDate(today, days),
+            ),
+          );
+        },
+      ),
+      builder: (BuildContext context,
+          AsyncSnapshot<({int days, List<BillInstallment> bills})> snapshot) {
+        final ({int days, List<BillInstallment> bills})? data = snapshot.data;
+        if (data == null) {
+          return const SizedBox.shrink();
+        }
+        final DateTime end = UpcomingBillPreferences.endDate(today, data.days);
+        final int overdue = data.bills
+            .where((BillInstallment item) =>
+                item.isOpen && item.dueDate.isBefore(today))
+            .length;
+        final int dueSoon = data.bills
+            .where((BillInstallment item) =>
+                item.isOpen &&
+                !item.dueDate.isBefore(today) &&
+                !item.dueDate.isAfter(end))
+            .length;
+        if (overdue + dueSoon == 0) {
+          return const SizedBox.shrink();
+        }
+        final String when = switch (data.days) {
+          0 => 'today',
+          1 => 'through tomorrow',
+          _ => 'within ${data.days} days',
+        };
+        final String label = switch ((overdue, dueSoon)) {
+          (0, 1) => '1 bill due $when',
+          (0, _) => '$dueSoon bills due $when',
+          (1, 0) => '1 overdue bill',
+          (_, 0) => '$overdue overdue bills',
+          _ => '${overdue + dueSoon} bills need attention',
+        };
+        return Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Card(
+            margin: EdgeInsets.zero,
+            elevation: 0,
+            child: ListTile(
+              leading: const Icon(Icons.event_repeat_outlined),
+              title: Text(label),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Get.find<MainController>().selectTab(MainTab.bills),
+            ),
+          ),
+        );
+      },
     );
   }
 
@@ -444,7 +601,7 @@ class HomePageTemplate extends TemplateScreen {
             child: Column(
               children: <Widget>[
                 Text(_accountTab == _AccountTab.inactive
-                    ? 'No inactive accounts with transactions in this cycle.'
+                    ? 'No inactive accounts to show in this cycle.'
                     : 'No ${_accountTab.label.toLowerCase()} accounts yet.'),
                 if (index == 0 &&
                     _accountTab != _AccountTab.inactive) ...<Widget>[
@@ -584,8 +741,12 @@ class BudgetItem extends StatelessWidget {
                         crossAxisAlignment: WrapCrossAlignment.center,
                         children: <Widget>[
                           Text(budget.title,
-                              style: theme.textTheme.titleMedium
-                                  ?.copyWith(fontWeight: rowFontWeight)),
+                              style: theme.textTheme.titleMedium?.copyWith(
+                                color: budget.isInactive
+                                    ? colors.onSurfaceVariant
+                                    : null,
+                                fontWeight: rowFontWeight,
+                              )),
                           if (budget.isInactive)
                             DecoratedBox(
                               decoration: BoxDecoration(
@@ -626,15 +787,17 @@ class BudgetItem extends StatelessWidget {
                               style: detailStyle),
                         ],
                       ),
-                      BudgetAlertIndicator(
-                          account: budget, fontWeight: rowFontWeight),
+                      if (!budget.isInactive)
+                        BudgetAlertIndicator(account: budget),
                     ],
                   ),
                 ),
                 if (showActions)
                   PopupMenuButton<_BudgetAction>(
                     tooltip: 'Budget account actions',
-                    icon: const Icon(Icons.more_vert),
+                    icon: Icon(Icons.more_vert,
+                        color:
+                            budget.isInactive ? colors.onSurfaceVariant : null),
                     onSelected: (_BudgetAction action) =>
                         _openAction(context, action),
                     itemBuilder: (_) => <PopupMenuEntry<_BudgetAction>>[
@@ -656,7 +819,9 @@ class BudgetItem extends StatelessWidget {
                 else
                   IconButton(
                     tooltip: 'View budget',
-                    icon: const Icon(Icons.chevron_right),
+                    icon: Icon(Icons.chevron_right,
+                        color:
+                            budget.isInactive ? colors.onSurfaceVariant : null),
                     onPressed: () => Navigator.of(context).pushNamed(
                       Routes.SCREEN_VIEW_BUDGET,
                       arguments: budget,
