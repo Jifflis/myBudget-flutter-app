@@ -1,6 +1,6 @@
-# My Budget functionality guide
+# My Budgeter functionality guide
 
-My Budget keeps budget accounts, transactions, bills, and reports on the device. Start by choosing a currency, create a budget account, and record an expense or income entry against it. The figures in Home and Reports update from your recorded activity.
+My Budgeter keeps budget accounts, transactions, bills, and reports on the device. Start by choosing a currency, create a budget account, and record an expense or income entry against it. The figures in Home and Reports update from your recorded activity.
 
 - [Getting started](#getting-started)
 - [Budget accounts and Home](#budget-accounts-and-home)
@@ -26,7 +26,7 @@ My Budget keeps budget accounts, transactions, bills, and reports on the device.
 | Home | Review Regular, Occasional, and Inactive accounts, and search within each tab. |
 | Transactions | Record and review transactions, search and filter, open Reports, and export CSV. |
 | Bills | Manage recurring schedules and track individual installments and payments. |
-| Settings | Change the upcoming bill window, notifications, backup and restore, budget cycle, currency, App Lock, and the My Budget guide. |
+| Settings | Change the upcoming bill window, notifications, backup and restore, budget cycle, currency, App Lock, and the My Budgeter guide. |
 
 [Onboarding](features/onboarding-design.md) · [Biometric setup](features/onboarding-biometrics.md) · [Startup screen](features/startup-splash.md)
 
@@ -116,7 +116,7 @@ In **Settings → Upcoming bills**, choose 0–365 days. The default is 10 days 
 
 ### Autopay
 
-Enable **Autopay** on a schedule for a bill paid by an outside provider. My Budget records a local expense dated on the due date. The provider handles the actual transfer. Automatic recording applies to eligible installments due from the date the setting is enabled. Previously overdue installments can still be paid manually.
+Enable **Autopay** on a schedule for a bill paid by an outside provider. My Budgeter records a local expense dated on the due date. The provider handles the actual transfer. Automatic recording applies to eligible installments due from the date the setting is enabled. Previously overdue installments can still be paid manually.
 
 The app checks on launch, resume, and a day change while open, and catches up after reopening. Paused, skipped, paid, and reversed installments are excluded from automatic recording. Resuming a paused autopay schedule starts eligibility from the resume date. If a linked budget is missing or incompatible, the affected installment stays open for review. Existing schedules start with autopay off unless enabled.
 

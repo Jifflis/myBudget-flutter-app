@@ -22,7 +22,7 @@ void main() {
 
     await tester.pumpWidget(MaterialApp(home: InitialScreen()));
     expect(controller.started, isTrue);
-    expect(find.text('My Budget'), findsNothing);
+    expect(find.text('My Budgeter'), findsNothing);
     expect(find.byType(LinearProgressIndicator), findsNothing);
   });
 }

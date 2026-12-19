@@ -158,7 +158,7 @@ class _BackupActionsState extends State<_BackupActions> {
       _showMessage('Backup restored. A recovery copy is available.');
     } catch (_) {
       AppLogger.error('Reload after backup restore failed');
-      _showMessage('Backup restored. Reopen My Budget to reload your data.');
+      _showMessage('Backup restored. Reopen My Budgeter to reload your data.');
     }
   }
 

@@ -34,7 +34,7 @@ abstract final class AppLogger {
     if (_enabled) {
       unawaited(_write(() => SimpleAppLogger.info(message, action: action)));
     } else {
-      developer.log(message, name: 'My Budget');
+      developer.log(message, name: 'My Budgeter');
     }
   }
 
@@ -42,7 +42,7 @@ abstract final class AppLogger {
     if (_enabled) {
       unawaited(_write(() => SimpleAppLogger.error(message)));
     } else {
-      developer.log(message, name: 'My Budget', level: 1000);
+      developer.log(message, name: 'My Budgeter', level: 1000);
     }
   }
 
@@ -61,9 +61,9 @@ abstract final class AppLogger {
   }
 
   static void _diagnostic(String message) {
-    developer.log(message, name: 'My Budget logger');
+    developer.log(message, name: 'My Budgeter logger');
     if (kDebugMode) {
-      debugPrint('My Budget logger: $message');
+      debugPrint('My Budgeter logger: $message');
     }
   }
 

@@ -113,7 +113,7 @@ class SettingsScreen extends TemplateScreen {
               const Divider(height: 1, indent: 56),
               ListTile(
                 leading: const Icon(Icons.menu_book_outlined),
-                title: const Text('My Budget guide'),
+                title: const Text('My Budgeter guide'),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute<void>(

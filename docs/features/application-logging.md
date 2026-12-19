@@ -1,6 +1,6 @@
 # Application logging
 
-Record My Budget startup, navigation, user operations, and handled and unhandled failures through `simple_app_logger`. Messages use fixed descriptions or app-defined labels. Financial data, input text, credentials, and exception contents are excluded. Only the listed successful operations use the optional SDK action field.
+Record My Budgeter startup, navigation, user operations, and handled and unhandled failures through `simple_app_logger`. Messages use fixed descriptions or app-defined labels. Financial data, input text, credentials, and exception contents are excluded. Only the listed successful operations use the optional SDK action field.
 
 Native builds read `APP_LOGGER_API_KEY` from the top-level JSON entry in the local `.env` file with `flutter run --dart-define-from-file=.env`. Builds without the key use local diagnostics. Logger initialization and write failures must allow budgeting to continue. The SDK queues events locally during offline use and handles delivery when it reconnects. Existing budget data and its schema require no changes.
 

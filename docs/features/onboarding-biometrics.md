@@ -1,6 +1,6 @@
 # Optional biometric setup during onboarding
 
-Show **Set up App Lock** during currency onboarding. On supported devices, users can set a passcode even without biometric enrollment. When enrolled biometrics are detected, the row offers both options. It checks availability again when the app resumes. **Continue** completes onboarding without requiring App Lock. Users can enable biometrics later in My Budget Settings.
+Show **Set up App Lock** during currency onboarding. On supported devices, users can set a passcode even without biometric enrollment. When enrolled biometrics are detected, the row offers both options. It checks availability again when the app resumes. **Continue** completes onboarding without requiring App Lock. Users can enable biometrics later in My Budgeter Settings.
 
 Setup opens the existing App Lock form with biometric unlock selected for new locks when enrolled biometrics are available. The user chooses and confirms a six-digit fallback passcode, verifies with the device prompt, and acknowledges saving the recovery code. Saving returns to onboarding with the selected currency still in place. Back returns to onboarding without saving changes. If authentication fails or is canceled, the user can retry, turn biometrics off to save a passcode-only lock, or go back and continue.
 

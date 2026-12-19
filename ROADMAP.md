@@ -1,4 +1,4 @@
-# My Budget feature roadmap
+# My Budgeter feature roadmap
 
 Implement features one at a time using the release plan below. Each feature is complete when its acceptance checks pass and existing budgets and transactions continue to work.
 
@@ -113,7 +113,7 @@ The initial release supports monthly bills, shows one unpaid installment per sch
 
 ## 8. Optional accounts and online sync
 
-**Goal** — Keep My Budget usable without an account. Users who register and explicitly enable sync can upload their budget data to our server and use it across devices.
+**Goal** — Keep My Budgeter usable without an account. Users who register and explicitly enable sync can upload their budget data to our server and use it across devices.
 
 ### Flutter app
 

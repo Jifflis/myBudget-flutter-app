@@ -43,7 +43,7 @@ class _NotificationSettingState extends State<NotificationSetting> {
       if (mounted && value && !enabled) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
           content: Text(
-              'Allow My Budget notifications in system settings to enable this setting.'),
+              'Allow My Budgeter notifications in system settings to enable this setting.'),
         ));
       }
     } catch (_) {

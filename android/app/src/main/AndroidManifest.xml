@@ -12,7 +12,7 @@
     <application
         android:fullBackupContent="@xml/app_backup_rules"
         android:dataExtractionRules="@xml/app_data_extraction_rules"
-        android:label="mybudget"
+        android:label="My Budgeter"
         android:icon="@mipmap/ic_launcher">
         <activity
             android:name=".MainActivity"

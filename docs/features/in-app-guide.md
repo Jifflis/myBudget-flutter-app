@@ -1,6 +1,6 @@
 # In-app guide
 
-Open **Settings → My Budget guide** to read the functionality guide while using the app. The screen renders the same Markdown file linked from the repository README. Users can scroll through the guide, jump to a section from the contents, and return to Settings. Links to repository material open in a browser.
+Open **Settings → My Budgeter guide** to read the functionality guide while using the app. The screen renders the same Markdown file linked from the repository README. Users can scroll through the guide, jump to a section from the contents, and return to Settings. Links to repository material open in a browser.
 
 Flutter bundles the Markdown with the app, so the guide and its section links work offline. The screen requires no database changes, migration, or user settings. If the asset fails to load, the screen shows a Retry action. If a browser link fails to open, the screen shows a message.
 

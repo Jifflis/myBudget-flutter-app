@@ -152,7 +152,7 @@ class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
     } catch (_) {
       AppLogger.error('Unlock failed');
       if (mounted) {
-        setState(() => _error = 'Could not unlock My Budget. Try again.');
+        setState(() => _error = 'Could not unlock My Budgeter. Try again.');
       }
     } finally {
       if (mounted) {
@@ -222,7 +222,7 @@ class _AppLockGateState extends State<AppLockGate> with WidgetsBindingObserver {
                   const Icon(Icons.lock_outline, size: 36),
                   const SizedBox(height: 16),
                   Text(
-                    _recovering ? 'Reset passcode' : 'My Budget',
+                    _recovering ? 'Reset passcode' : 'My Budgeter',
                     textAlign: TextAlign.center,
                     style: Theme.of(context).textTheme.headlineSmall,
                   ),

@@ -51,7 +51,7 @@ class IntroductionScreen extends StatelessWidget {
                           ),
                           const SizedBox(height: 12),
                           Text(
-                            'Welcome to My Budget',
+                            'Welcome to My Budgeter',
                             textAlign: TextAlign.center,
                             style: theme.textTheme.headlineMedium?.copyWith(
                               fontWeight: FontWeight.w700,
