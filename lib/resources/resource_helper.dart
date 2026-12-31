@@ -127,7 +127,7 @@ class ResourceHelper {
             ON t.${DBKey.ACCOUNT_ID} = a.${DBKey.ACCOUNT_ID}
           WHERE a.${DBKey.MONTHLY_SUMMARY_ID} = ?
           GROUP BY a.id
-          ORDER BY a.${DBKey.ACCOUNT_INACTIVE}, MAX(
+          ORDER BY MAX(
             COALESCE(a.${DBKey.CREATED_AT}, ''),
             COALESCE(MAX(t.${DBKey.CREATED_AT}), '')
           ) DESC, a.id DESC

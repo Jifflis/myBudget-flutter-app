@@ -88,9 +88,8 @@ class ViewTransactionScreen extends TemplateScreen {
                               onChanged: (TransactionType type) =>
                                   controller.transactionType = type,
                             ),
-                            const SizedBox(height: 16),
+                            const SizedBox(height: 32),
                             TransactionAmountField(
-                              type: controller.transactionType,
                               currency: currency,
                               controller: controller.amountController,
                               validator: _validateAmount,

@@ -42,9 +42,15 @@ Phase 1 continues to use manual payment confirmation and supports one active pay
 
 ### Editing installments
 
+- Select **Edit schedule** in Schedules for an active or paused bill. The editor shows the existing name, linked budget, and Autopay. Frequency and first due date inputs appear only in Add recurring bill.
+
 - **This installment only** changes the amount on the selected unpaid installment. Future installments keep the schedule’s existing default.
 - **This and future installments** changes the selected unpaid installment and all later unpaid installments on that schedule, including any already generated. The new amount becomes effective from the selected due date. If generation later fills a gap before that date, those earlier installments use the amount effective at the time.
 - Previously paid installments, linked payments, and earlier installments keep their amounts. A schedule amount change does not rewrite payment history. The first due date anchors the schedule and is fixed after creation. The schedule name and linked budget can still be edited.
+
+### Deleting a schedule entered by mistake
+
+Use **Delete schedule** in Schedules or Paused, then confirm. This permanently removes the schedule, its unpaid and skipped installments, and its amount changes. A schedule with payment history, including reversed payments, cannot be deleted. The app explains the restriction and offers pausing as the way to stop future generation. Deletion runs offline in one database transaction and needs no migration. The next reminder refresh removes the deleted installments from the reminder queue.
 
 ### Advance payments and reversals
 
@@ -79,6 +85,9 @@ Phase 1 continues to use manual payment confirmation and supports one active pay
 | June rent is unpaid when July begins | June appears in Overdue and July in Upcoming. Paying July leaves June overdue. |
 | July rent is paid in June | Only July is marked Paid. One expense appears in June Transactions and June’s budget. |
 | Edit one unpaid installment, then edit another with future installments | The single edit affects one obligation. The future edit changes eligible later amounts and their default. Paid and earlier installments are preserved. |
+| Open Schedules, select Edit schedule, rename a bill, and save | The action appears only in Schedules. The editor shows only the existing name, linked budget, and Autopay. Bill cards show the new name after saving, and frequency, first due date, installment amounts, and payment status are preserved. |
+| Cancel deletion, then confirm deletion of a schedule with no payment history | Cancel preserves the schedule. Confirm removes the schedule, its unpaid and skipped installments, and their reminders. |
+| Try deleting a schedule with an active or reversed payment | The app explains the restriction and preserves the schedule and payment history. |
 | Reopen the app after missing several months, then run generation again | All tracked missing installments through the current month are present once. An explicitly requested future installment is also present once. |
 | Deactivate and resume a schedule | Existing obligations and payments remain. Dates while inactive are left ungenerated, and generation resumes from the next scheduled occurrence. |
 | Delete a linked payment | Its budget deduction is reversed once. The installment returns to Upcoming or Overdue based on its due date and can be paid again. |
@@ -86,6 +95,10 @@ Phase 1 continues to use manual payment confirmation and supports one active pay
 | Test month-end scheduling and later frequency rules | The preferred day or weekday survives shorter periods. Verify March 31, April 30, May 31, and both leap-year and non-leap-year February. |
 
 Verify date calculations with unit tests. Use isolated SQLite integration tests for migration, generation retries, payment and reversal, and edits with already-generated future installments. Verify the Bills and Transactions flows in the native app before release.
+
+Saving through Edit schedule remains a manual acceptance check.
+
+Schedule deletion compiled and hot reloaded on macOS. The confirmation, payment history safeguard, and reminder refresh remain manual acceptance checks.
 
 
 ## Verification

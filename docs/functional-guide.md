@@ -28,6 +28,8 @@ My Budgeter keeps budget accounts, transactions, bills, and reports on the devic
 | Bills | Manage recurring schedules and track individual installments and payments. |
 | Settings | Change the upcoming bill window, notifications, backup and restore, budget cycle, currency, App Lock, and the My Budgeter guide. |
 
+Select a tab in the main menu to go straight to its main screen. Selecting the current tab closes any child screens in that tab.
+
 [Onboarding](features/onboarding-design.md) · [Biometric setup](features/onboarding-biometrics.md) · [Startup screen](features/startup-splash.md)
 
 ## Budget accounts and Home
@@ -41,7 +43,7 @@ If you budget $500 for groceries, the next cycle starts again with $500. If you 
 - **Search.** Select **Search accounts** and enter part of a name. Matching ignores case and surrounding spaces. The selected tab's totals stay visible while you search. Close search to restore the full tab list. Changing cycles also closes search.
 - **Record.** Tap the body of a current-cycle account to start a transaction with that account selected. The account activity screen also has **Add transaction**.
 - **Update or delete.** Open the account’s three-dot menu and select **Update**. Edit its name, type, budget amount, or alert settings, then save. Use **Cancel** to discard edits. The account detail screen offers **Delete** with confirmation. Deleting a budget removes transactions attached to that budget record and can affect linked bills.
-- **Make inactive.** Open the account’s three-dot menu and select **Make inactive**. Accounts with transactions dated in the selected cycle remain in their Regular or Occasional tab as disabled rows. The **Inactive** tab shows inactive accounts without transactions in that cycle. All inactive rows have an **Inactive** badge, lighter text, and a gray wallet icon and balance. They keep their history and are unavailable for new transactions or bill payments. To reactivate an account, open its three-dot menu in the current cycle and select **Reactivate**.
+- **Make inactive.** Open the account’s three-dot menu and select **Make inactive**. Accounts with transactions dated in the selected cycle keep their position in their Regular or Occasional tab as disabled rows. The **Inactive** tab shows inactive accounts without transactions in that cycle. All inactive rows have an **Inactive** badge, lighter text, and a gray wallet icon and balance. They keep their history and are unavailable for new transactions or bill payments. To reactivate an account, open its three-dot menu in the current cycle and select **Reactivate**.
 - **Review account activity.** Open the three-dot menu and select **View transactions**. The screen lists income and expenses and totals them for the selected range. Choose **Current cycle**, **Last cycle**, **Last 30 days** including today, or an inclusive custom **Date range** through today. Ranges can span cycles and follow the same budget across its copies. Open a row for details and return to the same filter. An empty range shows zero totals, and a failed load offers a retry.
 - **Review history.** Use **Previous cycle**, **Next cycle**, and **Current cycle** to browse Home. Historical account rows are read-only on Home.
 
@@ -65,16 +67,16 @@ Opening or resuming the app catches up missing cycles. Regular accounts restart 
 
 1. Select **Add transaction** from Transactions, or open it from an active account in the current cycle. Transactions defaults to the last successfully used active account, then the first available account. Entry from a specific active account selects that account. If the list is empty, add a budget account or reactivate one from Home.
 2. Select **Expense** or **Income**, enter the amount, and review the budget and date. Add remarks if needed.
-3. Optionally enter a free-text category and comma-separated tags. Labels match across budgets without regard to case. Entries without a category appear as **Uncategorized** in spending reports.
+3. To add labels, expand **Category and tags** and enter a free-text category or comma-separated tags. Labels match across budgets without regard to case. Entries without a category appear as **Uncategorized** in spending reports.
 4. Select **Save**. Open the entry from Transactions or account activity to review it.
 
 In **View Transaction**, choose **Edit** to update a regular entry, including its category or tags. Clear a label field to remove it. Choose **Duplicate** to start a separate draft with today’s date and the original amount, type, remarks, category, and tags. If the original budget has a current copy, the draft selects it. Otherwise, choose an available budget. A system-generated remark is cleared when copying an automatic entry. Select **Delete** and confirm to remove a transaction. Linked bill payments use the correction flow under [Recurring bills](#recurring-bills).
 
 ### Browse, search, and filter
 
-- Use the date selector or arrows to move between periods. Open **Filters** to switch between **Day** and **Budget cycle**, choose a date, or return to **Today**. Choose **Apply filters** to save your selection. **Reset** prepares today’s daily view and clears the category or tag.
+- Transactions opens on the current budget cycle. Use the date selector or arrows to move between periods. Open **Filters** to switch between **Day** and **Budget cycle**, choose a date, or jump to **Today**. Choose **Apply filters** to save your selection. **Reset** selects the current budget cycle, **All accounts**, and no category or tag.
 - Use **Search transactions** in the app bar to match remarks, account names, or amounts in the selected period. Partial text, case-insensitive names, and formatted amounts are supported. The query stays active when you change periods or return from editing. Closing search clears the query.
-- Choose a category or tag in **Filters** and apply it to narrow the list across accounts. Label filtering combines with text search. The income and expense totals reflect the matching entries. An empty period and a search with no matches have separate messages. Use **Retry** if the period fails to load.
+- In **Filters**, use **Account type** to show **Regular**, **Occasional**, or **All accounts**. You can also choose a category or tag. These filters combine with text search, and the income and expense totals reflect the matching entries. An empty period and a search with no matches have separate messages. Use **Retry** if the period fails to load.
 
 [Add Transaction form](features/add-transaction-design.md) · [Transaction details](features/view-transaction-design.md) · [Faster entry and duplication](features/faster-transaction-entry.md) · [List controls](features/transaction-list-controls.md) · [Search](features/transaction-search.md) · [Categories and tags](features/transaction-categories-and-tags.md)
 
@@ -111,9 +113,11 @@ In **Settings → Upcoming bills**, choose 0–365 days. The default is 10 days 
 
 - **Mark as paid.** Open an unpaid installment and confirm the actual amount and payment date. The expense uses the budget for that payment date, even when the installment is due in another cycle. If there is no eligible budget for the chosen date, the installment stays open. Each installment can have one active payment.
 - **Pay in advance.** Open an active schedule under **Schedules**, select **Pay in advance**, then choose the installment and confirm the payment details. For a July bill paid in June, the installment appears in Paid and the expense appears in June.
-- **Edit amount.** Choose **This installment only** or **This and future installments**. Earlier installments and paid amounts keep their history. Edit the schedule separately to update its available fields.
+- **Edit schedule.** In **Schedules**, select **Edit schedule** to update the bill name, linked budget, or Autopay. This is where you can edit both active and paused schedules. Set the frequency and first due date in **Add bill**.
+- **Edit amount.** Choose **This installment only** or **This and future installments**. Earlier installments and paid amounts keep their history.
 - **Skip and restore.** Use **Skip installment** to move an open installment to Skipped while leaving the schedule active. Choose **Restore installment** before recording a payment on it.
 - **Pause and resume.** Pausing stops future installment generation. Existing obligations and payments remain visible. Resuming starts generation again for scheduled dates from resumption.
+- **Delete a schedule entered by mistake.** In **Schedules** or **Paused**, select **Delete schedule** and confirm. This removes its unpaid and skipped installments. You can then add the bill again with the correct frequency and first due date. If the schedule has payment history, pause it instead.
 - **Correct a payment.** Open the linked transaction from transaction history and delete it to reverse the expense and reopen the installment. Record the corrected payment from Bills.
 
 ### Autopay
@@ -128,7 +132,7 @@ The app checks on launch, resume, and a day change while open, and catches up af
 
 ### Spending alerts
 
-New budget accounts start with an 80% warning threshold. Set **Spending alerts** when creating a budget or by choosing **Update** from an account’s Home menu and editing its alert settings. Choose a whole percentage from 1 to 100 or turn alerts off. Older accounts without a threshold can enable one manually.
+New budget accounts start with **Spending alerts** off. Turn them on when creating a budget to start at 80%, or choose **Update** from an existing account’s Home menu to change its saved setting. Choose a whole percentage from 1 to 100 or turn alerts off.
 
 **Approaching limit** appears when expenses reach the threshold through the full budget amount. **Over budget** appears once expenses exceed the budget. A zero budget becomes over budget when it has spending. Income and unpaid bills leave the recorded expense total unchanged. Editing or deleting expenses, updating the budget amount, or changing the threshold can clear the status. In-app indicators are independent of system notification permission.
 

@@ -123,9 +123,8 @@ class AddTransactionScreen extends TemplateScreen {
                             : (TransactionType type) =>
                                 controller.transactionType = type,
                       ),
-                      const SizedBox(height: 16),
+                      const SizedBox(height: 32),
                       TransactionAmountField(
-                        type: controller.transactionType,
                         currency:
                             controller.settingsProvider.settings.currency?.name,
                         controller: controller.amountController,
@@ -145,10 +144,19 @@ class AddTransactionScreen extends TemplateScreen {
                         ),
                       ),
                       const SizedBox(height: 16),
-                      TransactionLabelFields(
-                        category: controller.categoryController,
-                        tags: controller.tagsController,
+                      ExpansionTile(
+                        title: const Text('Category and tags'),
+                        tilePadding: EdgeInsets.zero,
+                        childrenPadding: const EdgeInsets.only(bottom: 12),
+                        initiallyExpanded: duplicate != null,
                         enabled: !controller.saving,
+                        children: <Widget>[
+                          TransactionLabelFields(
+                            category: controller.categoryController,
+                            tags: controller.tagsController,
+                            enabled: !controller.saving,
+                          ),
+                        ],
                       ),
                       if (!pinSave) ...<Widget>[
                         const SizedBox(height: 24),

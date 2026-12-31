@@ -1,5 +1,4 @@
 import 'package:flutter/cupertino.dart';
-import 'package:flutter/services.dart';
 import 'package:get/get.dart';
 
 import 'controller/view_budget_controller.dart';
@@ -83,11 +82,6 @@ class Routes {
 
   static NavigatorState? get transactionNavigator =>
       transactionNavigatorKey.currentState;
-
-  /// List of initial routes when a [SubNavigator]
-  /// widget is created.
-  ///
-  static String? currentSubNavigatorInitialRoute;
 
   /// [MaterialApp.onGenerateRoute] callback.
   ///
@@ -184,27 +178,10 @@ class Routes {
         break;
     }
 
-    if (settings.name == SCREEN_MAIN &&
-        currentSubNavigatorInitialRoute != null) {
-      // When current sub-navigator initial route is set,
-      // do not display initial route because it is already displayed.
-      return null;
-    }
-
     if (screen == null) return null;
 
     return CupertinoPageRoute<Widget>(
-      builder: (_) {
-        if (currentSubNavigatorInitialRoute == settings.name) {
-          // Disable back swipe gesture.
-          return WillPopScope(
-            onWillPop: () async => false,
-            child: screen!,
-          );
-        }
-
-        return screen!;
-      },
+      builder: (_) => screen!,
       settings: settings,
     );
   }
@@ -340,28 +317,14 @@ class SubNavigator extends StatefulWidget {
 
 class _SubNavigatorState extends State<SubNavigator> {
   final ScreenNavigationObserver _navigationLogger = ScreenNavigationObserver();
+  late final _SubNavigatorObserver _navigatorObserver =
+      _SubNavigatorObserver(widget.initialRoute, widget.navigatorKey);
 
   @override
   Widget build(BuildContext context) {
-    final _SubNavigatorObserver _navigatorObserver =
-        _SubNavigatorObserver(widget.initialRoute, widget.navigatorKey);
-    Routes.currentSubNavigatorInitialRoute = widget.initialRoute;
-
-    return WillPopScope(
-      onWillPop: () async {
-        if (_navigatorObserver.isInitialScreen) {
-          Routes.currentSubNavigatorInitialRoute = null;
-          await SystemNavigator.pop();
-          return true;
-        }
-
-        final bool canPop = widget.navigatorKey.currentState?.canPop() ?? false;
-
-        if (canPop) {
-          widget.navigatorKey.currentState?.pop();
-        }
-
-        return !canPop;
+    return NavigatorPopHandler<Object?>(
+      onPopWithResult: (Object? result) async {
+        await widget.navigatorKey.currentState?.maybePop(result);
       },
       child: Navigator(
         key: widget.navigatorKey,
@@ -386,38 +349,13 @@ class _SubNavigatorObserver extends NavigatorObserver {
 
   final String _initialRoute;
   final GlobalKey<NavigatorState> _navigatorKey;
-  final List<String> _routeNameStack = <String>[];
-
-  bool _isInitialScreen = false;
-
-  /// Flag if current route is the initial screen.
-  ///
-  ///
-  bool get isInitialScreen => _isInitialScreen;
-
   @override
   void didPush(Route route, Route? previousRoute) {
-    _routeNameStack.add(route.settings.name ?? '');
-    _isInitialScreen = _routeNameStack.last == _initialRoute;
-
-    if (_isInitialScreen && Routes._delayedRoute != null) {
-      Routes._delayedRoute!(_navigatorKey.currentState);
+    final NavigatorState? navigator = _navigatorKey.currentState;
+    if (previousRoute == null &&
+        route.settings.name == _initialRoute &&
+        navigator != null) {
+      Routes._delayedRoute?.call(navigator);
     }
-  }
-
-  @override
-  void didPop(Route route, Route? previousRoute) {
-    _routeNameStack.remove(route.settings.name);
-  }
-
-  @override
-  void didRemove(Route route, Route? previousRoute) {
-    _routeNameStack.remove(route.settings.name);
-  }
-
-  @override
-  void didReplace({Route? newRoute, Route? oldRoute}) {
-    _routeNameStack.remove(oldRoute?.settings.name);
-    _routeNameStack.add(newRoute?.settings.name ?? '');
   }
 }

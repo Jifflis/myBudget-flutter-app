@@ -9,6 +9,7 @@ import '../constant/db_keys.dart';
 import '../enum/status.dart';
 import '../enum/transaction_type.dart';
 import '../enum/transaction_view_type.dart';
+import '../model/account.dart';
 import '../model/budget_cycle.dart';
 import '../model/transaction.dart';
 import '../model/transaction_labels.dart';
@@ -24,6 +25,8 @@ class TransactionsController extends BaseController {
 
   final TransactionRepository transactionRepository;
 
+  static const TransactionViewType defaultViewType = TransactionViewType.month;
+
   bool _isSearching = false;
 
   bool get isSearching => _isSearching;
@@ -32,32 +35,34 @@ class TransactionsController extends BaseController {
 
   TransactionLabel? _labelFilter;
   TransactionLabel? get labelFilter => _labelFilter;
+  AccountType? _accountTypeFilter;
+  AccountType? get accountTypeFilter => _accountTypeFilter;
   Map<TransactionLabel, String> labelOptions = <TransactionLabel, String>{};
 
-  void setLabelFilter(TransactionLabel? filter) {
-    AppLogger.info('Change transaction label filter');
-    _labelFilter = filter;
-    _applySearch();
-    update();
-  }
-
-  bool get hasFilter => hasSearchQuery || _labelFilter != null;
+  bool get hasSheetFilters => _labelFilter != null || _accountTypeFilter != null;
+  bool get hasFilter => hasSearchQuery || hasSheetFilters;
 
   void applyFilters({
     required TransactionViewType viewType,
     required DateTime date,
     required TransactionLabel? label,
+    required AccountType? accountType,
   }) {
     final bool periodChanged = viewType != _transactionViewType ||
         !DateUtils.isSameDay(date, _selectedDate);
+    final bool filtersChanged =
+        label != _labelFilter || accountType != _accountTypeFilter;
+    _labelFilter = label;
+    _accountTypeFilter = accountType;
     if (periodChanged) {
       _transactionViewType = viewType;
       _selectedDate = date;
-      _labelFilter = label;
       setIsCurrentDate();
       getTransactionList();
-    } else if (label != _labelFilter) {
-      setLabelFilter(label);
+    } else if (filtersChanged) {
+      AppLogger.info('Change transaction filters');
+      _applySearch();
+      update();
     }
   }
 
@@ -87,7 +92,7 @@ class TransactionsController extends BaseController {
 
   /// Holds the data for the selected viewing type either [day] or [month]
   ///
-  TransactionViewType _transactionViewType = TransactionViewType.day;
+  TransactionViewType _transactionViewType = defaultViewType;
 
   /// Holds the data for the selected date
   ///
@@ -118,9 +123,11 @@ class TransactionsController extends BaseController {
   void _applySearch() {
     final bool searchAmounts = RegExp(r'[0-9]').hasMatch(_query);
     final TransactionLabel? label = _labelFilter;
+    final AccountType? accountType = _accountTypeFilter;
     _filteredTransactions = hasFilter
         ? _transactions.where((Transaction entry) {
-            return (label == null || matchesTransactionLabel(entry, label)) &&
+            return (accountType == null || entry.account?.type == accountType) &&
+                (label == null || matchesTransactionLabel(entry, label)) &&
                 (!hasSearchQuery || _matchesSearch(entry, searchAmounts));
           }).toList()
         : _transactions;
