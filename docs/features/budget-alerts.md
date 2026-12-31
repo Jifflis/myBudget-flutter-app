@@ -6,7 +6,7 @@ Help users see which budget accounts are approaching their spending limit before
 
 ## Behavior
 
-- Offer a **Spending alerts** switch in Add Budget Account and in Edit Budget for the current period. New budgets start with an 80% warning threshold. Users can turn alerts off or set the threshold to a whole percentage from 1 to 100.
+- Offer a **Spending alerts** switch in Add Budget Account and in Edit Budget for the current period. New budgets start with alerts off. Turning alerts on in a new budget draft starts the threshold at 80%. Users can set it to a whole percentage from 1 to 100.
 - Show **Approaching limit** on the Home account card and in budget details when recorded expenses reach the warning threshold. Reaching the full budget also qualifies as approaching the limit. Show **Over budget** when expenses exceed the budget, with that status taking precedence.
 - Calculate spending from recorded expenses. Income and unpaid bills do not lower or increase spending for this alert. A zero budget shows an over-budget alert only once it has spending.
 - Update or clear the status as expenses or the budget amount change. Turning the switch off removes the alert label and stops new notifications for that budget. Existing balance and transaction information remains available.
@@ -28,6 +28,7 @@ To change a current account’s alert threshold from Home, open its three-dot me
 
 ## Acceptance checks
 
+- Open Add Budget Account and confirm Spending alerts is off. Enable it, check that 80% is offered, then cancel or save and reopen the form. Confirm the next draft starts off.
 - Enable alerts at 80% on a budget of 100. At 79.99, no alert appears. At 80, both Home and budget details show Approaching limit. At 100.01, both show Over budget.
 - Reduce or delete an expense so spending falls below the threshold. The alert clears. Recording income alone does not clear an expense alert.
 - Change the warning threshold, cancel an unsaved change, or turn alerts off. Only saved changes affect the displayed status.

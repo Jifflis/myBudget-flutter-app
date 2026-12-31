@@ -8,7 +8,7 @@ Tap the eye icon beside Balance in the Home totals card to mask or reveal all fo
 
 The current cycle's Regular tab shows a bill shortcut below its totals when at least one open installment is overdue or due within the configured Upcoming bills window. The shortcut counts bills across account types, opens Bills, and remains visible even if the Regular account list is empty or filtered by search. It is absent from historical cycles and the Occasional and Inactive tabs.
 
-The Inactive tab shows inactive accounts of either type without a transaction dated within the selected cycle. Reactivate an account from its three-dot menu in the current cycle. Inactive accounts retain their type and history.
+The Inactive tab shows inactive accounts of either type without a transaction dated within the selected cycle. Accounts with a transaction keep their position in their type tab when made inactive. Reactivate an account from its three-dot menu in the current cycle. Inactive accounts retain their type and history.
 
 Accounts and backups created before account types were introduced default to Regular. The type is stored locally and included in backups and cycle rollover. Editing the type changes the current cycle and subsequent copies. Historical cycles retain the type recorded in each cycle.
 

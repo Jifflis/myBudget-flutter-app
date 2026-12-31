@@ -2,13 +2,17 @@
 
 My Budgeter is a Flutter app for managing budget accounts, recording income and expenses, tracking recurring bills, and reviewing spending. Budgeting works offline with data stored on the device.
 
-Use **Regular** accounts for expenses you expect most cycles, such as groceries and utilities. Use **Occasional** accounts for one-off or infrequent expenses, such as a trip or a home repair. Home shows separate totals for each group and an **Inactive** tab for past activity.
+Use **Regular** accounts for expenses you expect most cycles, such as groceries and utilities. Use **Occasional** accounts for one-off or infrequent expenses, such as a trip or a home repair. Home shows separate totals for each group. Accounts made inactive keep their place if they have transactions in the selected cycle and move to **Inactive** if they have none.
 
-In version **1.0.5** (build **5**), Occasional balances carry into the next cycle, Transactions has a consolidated filter sheet, and Bills has searchable budget selection and due-date badges.
+Version **1.0.6** (build **8**) opens Transactions on the current cycle and adds filters for Regular and Occasional accounts. It also simplifies transaction entry and lets you delete recurring schedules with no payment history.
 
 - [Complete functionality guide](docs/functional-guide.md) covers setup, daily workflows, settings, exports, recovery, and feature limits.
+- [Promotional video script](docs/promo-budget-account-video.md) gives a video agent the narration and shots for the budget account tutorial.
 - [Feature specifications](docs/features/) contain implementation details and verification history.
 - [Roadmap](ROADMAP.md) tracks planned work.
+
+To update an existing bill, open **Bills → Schedules** and select **Edit schedule**.
+To replace a schedule entered by mistake, use **Delete schedule** under **Schedules** if it has no payment history, then add it again.
 
 In the app, open **Settings → My Budgeter guide** to read the guide offline.
 

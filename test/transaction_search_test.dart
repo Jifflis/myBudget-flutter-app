@@ -5,7 +5,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:get/get.dart';
 import 'package:mybudget/controller/transactions_controller.dart';
 import 'package:mybudget/enum/status.dart';
+import 'package:mybudget/enum/transaction_view_type.dart';
 import 'package:mybudget/model/account.dart';
+import 'package:mybudget/model/budget_cycle.dart';
 import 'package:mybudget/model/settings.dart';
 import 'package:mybudget/model/transaction.dart';
 import 'package:mybudget/model/user.dart';
@@ -81,6 +83,10 @@ void main() {
     await tester.pumpWidget(MaterialApp(home: TransactionsScreen()));
     repository.requests.single.complete(<Transaction>[groceries, salary]);
     await tester.pumpAndSettle();
+    expect(controller.transactionViewType, TransactionViewType.month);
+    final BudgetPeriod currentCycle = budgetCycles.at(DateTime.now());
+    expect(controller.selectedPeriod,
+        (start: currentCycle.start, endExclusive: currentCycle.end));
 
     await tester.tap(find.byTooltip('More transaction actions'));
     await tester.pumpAndSettle();
@@ -116,7 +122,7 @@ void main() {
     await tester.enterText(search, 'Food');
     await tester.tap(find.byTooltip('Filters'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Budget cycle'));
+    await tester.tap(find.text('Day'));
     await tester.pumpAndSettle();
     expect(repository.requests, hasLength(2));
     await tester.tap(find.text('Apply filters'));
@@ -165,6 +171,12 @@ void main() {
     await tester.tap(find.text('Reset'));
     await tester.pumpAndSettle();
     expect(find.text('Category or tag'), findsOneWidget);
+    expect(
+      tester.widget<ChoiceChip>(
+        find.widgetWithText(ChoiceChip, 'Budget cycle'),
+      ).selected,
+      isTrue,
+    );
     await tester.tapAt(const Offset(4, 4));
     await tester.pumpAndSettle();
     expect(controller.labelFilter, isNotNull);

@@ -9,6 +9,7 @@ import '../../controller/home_controller.dart';
 import '../../controller/transactions_controller.dart';
 import '../../enum/status.dart';
 import '../../enum/transaction_view_type.dart';
+import '../../model/account.dart';
 import '../../model/budget_cycle.dart';
 import '../../model/transaction.dart';
 import '../../model/transaction_labels.dart';
@@ -189,7 +190,7 @@ class TransactionsScreen extends TemplateScreen {
                 tooltip: 'Filters',
                 onPressed: () => _showFilters(context),
                 icon: Badge(
-                  isLabelVisible: controller.labelFilter != null,
+                  isLabelVisible: controller.hasSheetFilters,
                   child: const Icon(Icons.tune),
                 ),
               ),
@@ -241,106 +242,175 @@ class TransactionsScreen extends TemplateScreen {
     TransactionViewType viewType = controller.transactionViewType;
     DateTime date = controller.selectedDate;
     TransactionLabel? label = controller.labelFilter;
+    AccountType? accountType = controller.accountTypeFilter;
     final bool? apply = await showModalBottomSheet<bool>(
       context: context,
       showDragHandle: true,
       isScrollControlled: true,
       useSafeArea: true,
+      constraints: const BoxConstraints(maxWidth: 560),
       builder: (BuildContext sheetContext) => StatefulBuilder(
-        builder: (BuildContext context, StateSetter setState) => SafeArea(
-          top: false,
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.fromLTRB(24, 0, 24, 16),
+        builder: (BuildContext context, StateSetter setState) {
+          final TextTheme textTheme = Theme.of(context).textTheme;
+          final double sideInset =
+              MediaQuery.sizeOf(context).width < 400 ? 16 : 24;
+          final bool daily = viewType == TransactionViewType.day;
+          final String periodLabel = daily
+              ? DateFormat.yMMMd().format(date)
+              : budgetCycles.at(date).label;
+          return SafeArea(
+            top: false,
             child: Column(
               mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
               children: <Widget>[
-                Text('Transaction filters',
-                    style: Theme.of(context).textTheme.titleLarge),
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 4,
-                  children: <Widget>[
-                    for (final (type, title)
-                        in const <(TransactionViewType, String)>[
-                      (TransactionViewType.day, 'Day'),
-                      (TransactionViewType.month, 'Budget cycle'),
-                    ])
-                      ChoiceChip(
-                        label: Text(title),
-                        selected: viewType == type,
-                        onSelected: (bool selected) {
-                          if (selected) setState(() => viewType = type);
-                        },
+                Padding(
+                  padding: EdgeInsets.fromLTRB(sideInset, 0, sideInset, 8),
+                  child: Row(
+                    children: <Widget>[
+                      Expanded(
+                        child: Text(
+                          'Transaction filters',
+                          style: textTheme.titleLarge,
+                        ),
                       ),
-                  ],
+                      const SizedBox(width: 12),
+                      IconButton(
+                        tooltip: 'Close filters',
+                        onPressed: () => Navigator.pop(sheetContext),
+                        icon: const Icon(Icons.close),
+                      ),
+                    ],
+                  ),
                 ),
-                Wrap(
-                  spacing: 8,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: <Widget>[
-                    TextButton.icon(
-                      icon: const Icon(Icons.calendar_today_outlined, size: 16),
-                      label: Text(DateFormat.yMMMd().format(date)),
-                      onPressed: () async {
-                        final DateTime? selected =
-                            await _pickDate(context, date);
-                        if (selected != null && context.mounted) {
-                          setState(() => date = selected);
-                        }
-                      },
+                Flexible(
+                  child: SingleChildScrollView(
+                    padding: EdgeInsets.fromLTRB(sideInset, 8, sideInset, 24),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: <Widget>[
+                        Text('Period', style: textTheme.titleSmall),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: <Widget>[
+                            for (final (type, title)
+                                in const <(TransactionViewType, String)>[
+                              (TransactionViewType.day, 'Day'),
+                              (TransactionViewType.month, 'Budget cycle'),
+                            ])
+                              ChoiceChip(
+                                label: Text(title),
+                                selected: viewType == type,
+                                onSelected: (bool selected) {
+                                  if (selected) setState(() => viewType = type);
+                                },
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: <Widget>[
+                            OutlinedButton.icon(
+                              icon: const Icon(Icons.calendar_today_outlined,
+                                  size: 16),
+                              label: Text(periodLabel),
+                              onPressed: () async {
+                                final DateTime? selected =
+                                    await _pickDate(context, date);
+                                if (selected != null && context.mounted) {
+                                  setState(() => date = selected);
+                                }
+                              },
+                            ),
+                            if (!daily ||
+                                !DateUtils.isSameDay(date, DateTime.now()))
+                              TextButton(
+                                onPressed: () => setState(() {
+                                  date = DateTime.now();
+                                  viewType = TransactionViewType.day;
+                                }),
+                                child: const Text('Today'),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 24),
+                        Text('Account type', style: textTheme.titleSmall),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: <Widget>[
+                            for (final AccountType? type in <AccountType?>[
+                              null,
+                              ...AccountType.values,
+                            ])
+                              ChoiceChip(
+                                label: Text(type?.label ?? 'All accounts'),
+                                selected: accountType == type,
+                                onSelected: (bool selected) {
+                                  if (selected) {
+                                    setState(() => accountType = type);
+                                  }
+                                },
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 24),
+                        TransactionLabelFilter(
+                          options: controller.labelOptions,
+                          selected: label,
+                          outlined: true,
+                          onChanged: (TransactionLabel? value) =>
+                              setState(() => label = value),
+                        ),
+                      ],
                     ),
-                    if (!DateUtils.isSameDay(date, DateTime.now()) ||
-                        viewType != TransactionViewType.day)
-                      TextButton(
-                        onPressed: () => setState(() {
-                          date = DateTime.now();
-                          viewType = TransactionViewType.day;
-                        }),
-                        child: const Text('Today'),
-                      ),
-                  ],
+                  ),
                 ),
-                TransactionLabelFilter(
-                  options: controller.labelOptions,
-                  selected: label,
-                  onChanged: (TransactionLabel? value) =>
-                      setState(() => label = value),
-                ),
-                const SizedBox(height: 12),
                 const Divider(height: 1),
-                const SizedBox(height: 12),
-                Row(
-                  children: <Widget>[
-                    Expanded(
-                      child: OutlinedButton(
-                        onPressed: () => setState(() {
-                          viewType = TransactionViewType.day;
-                          date = DateTime.now();
-                          label = null;
-                        }),
-                        child: const Text('Reset'),
+                Padding(
+                  padding: EdgeInsets.fromLTRB(sideInset, 16, sideInset, 16),
+                  child: Row(
+                    children: <Widget>[
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: () => setState(() {
+                            viewType = TransactionsController.defaultViewType;
+                            date = DateTime.now();
+                            label = null;
+                            accountType = null;
+                          }),
+                          child: const Text('Reset'),
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      flex: 2,
-                      child: FilledButton(
-                        onPressed: () => Navigator.pop(sheetContext, true),
-                        child: const Text('Apply filters'),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        flex: 2,
+                        child: FilledButton(
+                          onPressed: () => Navigator.pop(sheetContext, true),
+                          child: const Text('Apply filters'),
+                        ),
                       ),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ],
             ),
-          ),
-        ),
+          );
+        },
       ),
     );
     if (apply == true && !controller.isClosed) {
-      controller.applyFilters(viewType: viewType, date: date, label: label);
+      controller.applyFilters(
+        viewType: viewType,
+        date: date,
+        label: label,
+        accountType: accountType,
+      );
     }
   }
 

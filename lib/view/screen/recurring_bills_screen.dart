@@ -328,7 +328,12 @@ class _BillListState extends State<_BillList> with WidgetsBindingObserver {
                       _installmentCard,
                       'No skipped installments.',
                     ),
-                    _list(paused, _scheduleCard, 'No paused schedules.'),
+                    _list(
+                      paused,
+                      (RecurringBill bill) =>
+                          _scheduleCard(bill, showEdit: false),
+                      'No paused schedules.',
+                    ),
                     _list(data.schedules, _scheduleCard,
                         'No recurring schedules.'),
                   ],
@@ -456,7 +461,34 @@ class _BillListState extends State<_BillList> with WidgetsBindingObserver {
   Future<void> _skip(BillInstallment item) =>
       _run(() => widget.repository.setSkipped(item, skipped: true));
 
-  Widget _scheduleCard(RecurringBill bill) => _card(
+  Future<void> _deleteSchedule(RecurringBill bill) => _run(() async {
+        final bool? confirmed = await showDialog<bool>(
+          context: context,
+          builder: (BuildContext dialogContext) => AlertDialog(
+            title: const Text('Delete schedule?'),
+            content: Text(
+              'Delete “${bill.name}” and all its unpaid and skipped '
+              'installments? You can only delete bills with no payment history.',
+            ),
+            actions: <Widget>[
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, false),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(dialogContext, true),
+                child: const Text('Delete schedule'),
+              ),
+            ],
+          ),
+        );
+        if (confirmed == true) {
+          await widget.repository.deleteSchedule(bill.id);
+          if (mounted) _showMessage('Schedule deleted.');
+        }
+      });
+
+  Widget _scheduleCard(RecurringBill bill, {bool showEdit = true}) => _card(
         bill: bill,
         subtitle: <String>[
           if (bill.paused) 'Paused',
@@ -471,9 +503,11 @@ class _BillListState extends State<_BillList> with WidgetsBindingObserver {
               onPressed: _busy ? null : () => _advance(bill),
               child: const Text('Pay in advance'),
             ),
-          TextButton(
+          if (showEdit)
+            TextButton(
               onPressed: _busy ? null : () => _edit(bill),
-              child: const Text('Edit schedule')),
+              child: const Text('Edit schedule'),
+            ),
           TextButton(
             onPressed: _busy
                 ? null
@@ -481,6 +515,13 @@ class _BillListState extends State<_BillList> with WidgetsBindingObserver {
                     ? widget.repository.resume(bill.id)
                     : widget.repository.pause(bill.id)),
             child: Text(bill.paused ? 'Resume' : 'Pause'),
+          ),
+          TextButton(
+            style: TextButton.styleFrom(
+              foregroundColor: Theme.of(context).colorScheme.error,
+            ),
+            onPressed: _busy ? null : () => _deleteSchedule(bill),
+            child: const Text('Delete schedule'),
           ),
         ],
       );
@@ -779,40 +820,39 @@ class _BillEditorState extends State<_BillEditor> {
                     : null,
               ),
               if (_showBudgetSuggestions) _buildBudgetSuggestions(),
-              const SizedBox(height: 12),
-              DropdownButtonFormField<BillFrequency>(
-                initialValue: _frequency,
-                decoration: const InputDecoration(labelText: 'Frequency'),
-                items: <DropdownMenuItem<BillFrequency>>[
-                  for (final BillFrequency frequency in BillFrequency.values)
-                    DropdownMenuItem<BillFrequency>(
-                      value: frequency,
-                      child: Text(frequency.label),
-                    ),
-                ],
-                onChanged: widget.bill == null
-                    ? (BillFrequency? frequency) {
-                        if (frequency != null) _frequency = frequency;
-                      }
-                    : null,
-              ),
-              const SizedBox(height: 12),
-              OutlinedButton.icon(
-                icon: const Icon(Icons.event_outlined),
-                label: Text('First due ${DateFormat.yMMMd().format(_due)}'),
-                onPressed: widget.bill != null
-                    ? null
-                    : () async {
-                        final DateTime? date = await showDatePicker(
-                          context: context,
-                          initialDate: _due,
-                          firstDate: DateTime(2000),
-                          lastDate: DateTime(DateTime.now().year + 10, 12, 31),
-                        );
-                        if (date != null && mounted)
-                          setState(() => _due = date);
-                      },
-              ),
+              if (widget.bill == null) ...<Widget>[
+                const SizedBox(height: 12),
+                DropdownButtonFormField<BillFrequency>(
+                  initialValue: _frequency,
+                  decoration: const InputDecoration(labelText: 'Frequency'),
+                  items: <DropdownMenuItem<BillFrequency>>[
+                    for (final BillFrequency frequency in BillFrequency.values)
+                      DropdownMenuItem<BillFrequency>(
+                        value: frequency,
+                        child: Text(frequency.label),
+                      ),
+                  ],
+                  onChanged: (BillFrequency? frequency) {
+                    if (frequency != null) _frequency = frequency;
+                  },
+                ),
+                const SizedBox(height: 12),
+                OutlinedButton.icon(
+                  icon: const Icon(Icons.event_outlined),
+                  label: Text('First due ${DateFormat.yMMMd().format(_due)}'),
+                  onPressed: () async {
+                    final DateTime? date = await showDatePicker(
+                      context: context,
+                      initialDate: _due,
+                      firstDate: DateTime(2000),
+                      lastDate: DateTime(DateTime.now().year + 10, 12, 31),
+                    );
+                    if (date != null && mounted) {
+                      setState(() => _due = date);
+                    }
+                  },
+                ),
+              ],
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
                 title: const Text('Autopay'),

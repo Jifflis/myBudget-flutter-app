@@ -1,6 +1,6 @@
 # iOS release
 
-Prepare My Budgeter for App Store Connect or TestFlight using the existing bundle identifier `com.sakayta.mybudget`. The release version is `1.0.5`, build `5`, from `pubspec.yaml`. Keep the iOS deployment target at 15.0. Use Xcode 26 or later with the iOS 26 SDK or later. [Apple SDK requirements](https://developer.apple.com/support/upcoming-requirements/requirement-20260428a/)
+Prepare My Budgeter for App Store Connect or TestFlight using the existing bundle identifier `com.sakayta.mybudget`. The release version is `1.0.6`, build `8`, from `pubspec.yaml`. Keep the iOS deployment target at 15.0. Use Xcode 26 or later with the iOS 26 SDK or later. [Apple SDK requirements](https://developer.apple.com/support/upcoming-requirements/requirement-20260428a/)
 
 The app’s display name is **My Budgeter**. Existing installations and backups continue to use their existing identifiers. Set the matching App Store name in App Store Connect when preparing the listing.
 
@@ -46,11 +46,13 @@ The iOS `Info.plist` includes photo library, camera, and location purpose string
 5. On an iPhone running the signed build, check a fresh install and an update with existing budget data. Verify account tabs and rollover, transaction entry, bill payment, local notifications, App Lock if enabled, and App Logger delivery when the key is configured.
 6. Confirm the App Store Connect privacy disclosures and release metadata match the build.
 
-## Release notes
+## Release notes for 1.0.6
 
-- Organize budgets into Regular, Occasional, and Inactive tabs. Occasional balances carry forward across cycles.
-- Find transactions with a consolidated filter sheet and open Reports or CSV export through More transaction actions.
-- Search for a budget when setting up a bill. Upcoming and Overdue cards show highlighted due-date labels and compact payment and installment buttons.
+- Transactions opens on the current budget cycle and can be filtered by Regular or Occasional account type. The filter sheet keeps Reset and Apply visible while scrolling.
+- Transaction entry has a larger amount field and collapses optional categories and tags by default.
+- New accounts start with Spending alerts off. Accounts with cycle activity keep their position on Home when marked inactive.
+- Edit recurring bills from Schedules, or delete a schedule without payment history and recreate it if you entered the wrong frequency or first due date.
+- Select a main menu item to close child screens and return to that tab's main screen.
 
 ## Verification for 1.0.5 build 7
 

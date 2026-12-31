@@ -23,6 +23,7 @@ Store notification preferences on the device. Bill data and notification schedul
 - Multiple bills requiring attention on the same day appear in one notice.
 - A payment removes the installment's pending reminders, including after an early payment. Reversal restores future reminders.
 - Pausing a schedule removes notices for projected installments and keeps reminders for existing unpaid installments.
+- Deleting a schedule removes its projected and existing installments from the reminder queue on refresh.
 - Refreshing the same inputs results in the same queue. Denied permission or opt-out leaves the app usable and sends no bill notifications.
 
 - If the saved setting cannot be read, show an error and a Retry action so the control can recover without leaving Settings.

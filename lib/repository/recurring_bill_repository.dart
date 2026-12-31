@@ -521,6 +521,29 @@ class RecurringBillRepository {
     }
   }
 
+  Future<void> deleteSchedule(String id) async {
+    await _database.transaction((Transaction db) async {
+      final bool hasPaymentHistory = (await db.rawQuery('''
+        SELECT EXISTS (
+          SELECT 1 FROM $_payments WHERE recurring_bill_id = ?
+          UNION ALL
+          SELECT 1 FROM recurring_bill_payments WHERE bill_id = ?
+        ) AS has_history
+      ''', <Object>[id, id])).single['has_history'] == 1;
+      if (hasPaymentHistory) {
+        throw const RecurringBillException(
+          'This bill has payment history. Pause it to stop future installments.',
+        );
+      }
+
+      for (final String table in <String>[_installments, billAmountsTable]) {
+        await db.delete(table,
+            where: 'recurring_bill_id = ?', whereArgs: <Object>[id]);
+      }
+      await db.delete(_bills, where: 'bill_id = ?', whereArgs: <Object>[id]);
+    });
+  }
+
   Future<void> pause(String id, {DateTime? at}) async {
     AppLogger.info('Pause recurring bill schedule');
     final int updated =

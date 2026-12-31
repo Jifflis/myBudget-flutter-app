@@ -8,7 +8,7 @@ import '../../routes.dart';
 import '../../util/maintenance_util.dart';
 
 class MainScreen extends StatelessWidget {
-  final List<Widget> _navigationScreens = <Widget>[
+  final List<SubNavigator> _navigationScreens = <SubNavigator>[
     SubNavigator(
         navigatorKey: Routes.homeNavigatorKey,
         initialRoute: Routes.SCREEN_HOME),
@@ -56,7 +56,7 @@ class MainScreen extends StatelessWidget {
                                 labelType: NavigationRailLabelType.all,
                                 scrollable: true,
                                 onDestinationSelected: (int index) =>
-                                    controller.selectTab(MainTab.values[index]),
+                                    _selectDestination(controller, index),
                                 destinations: _destinations
                                     .map((NavigationDestination item) =>
                                         NavigationRailDestination(
@@ -69,7 +69,12 @@ class MainScreen extends StatelessWidget {
                             )
                           else
                             const SizedBox.shrink(),
-                          Expanded(child: _navigationScreens[index]),
+                          Expanded(
+                            child: KeyedSubtree(
+                              key: ValueKey<int>(index),
+                              child: _navigationScreens[index],
+                            ),
+                          ),
                         ],
                       ),
                       bottomNavigationBar:
@@ -84,11 +89,17 @@ class MainScreen extends StatelessWidget {
 
   Widget _buildBottomNavigation(MainController controller) => NavigationBar(
         selectedIndex: controller.selectedBottomIndex.value,
-        onDestinationSelected: (int index) {
-          controller.selectTab(MainTab.values[index]);
-        },
+        onDestinationSelected: (int index) =>
+            _selectDestination(controller, index),
         destinations: _destinations,
       );
+
+  void _selectDestination(MainController controller, int index) {
+    final SubNavigator current =
+        _navigationScreens[controller.selectedBottomIndex.value];
+    current.navigatorKey.currentState?.popUntil((route) => route.isFirst);
+    controller.selectTab(MainTab.values[index]);
+  }
 
   static const List<NavigationDestination> _destinations =
       <NavigationDestination>[

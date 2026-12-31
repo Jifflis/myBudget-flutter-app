@@ -1,3 +1,5 @@
+import 'dart:ui' show FontFeature;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -14,26 +16,42 @@ class TransactionTypeSelector extends StatelessWidget {
   final ValueChanged<TransactionType>? onChanged;
 
   @override
-  Widget build(BuildContext context) => SegmentedButton<TransactionType>(
-        expandedInsets: EdgeInsets.zero,
-        selected: <TransactionType>{type},
-        showSelectedIcon: false,
-        onSelectionChanged: onChanged == null
-            ? null
-            : (Set<TransactionType> values) => onChanged!(values.single),
-        segments: const <ButtonSegment<TransactionType>>[
-          ButtonSegment<TransactionType>(
-            value: TransactionType.expense,
-            icon: Icon(Icons.north_east),
-            label: Text('Expense'),
-          ),
-          ButtonSegment<TransactionType>(
-            value: TransactionType.income,
-            icon: Icon(Icons.south_west),
-            label: Text('Income'),
-          ),
-        ],
-      );
+  Widget build(BuildContext context) {
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme colors = theme.colorScheme;
+    return SegmentedButton<TransactionType>(
+      expandedInsets: EdgeInsets.zero,
+      selected: <TransactionType>{type},
+      showSelectedIcon: false,
+      style: SegmentedButton.styleFrom(
+        backgroundColor: colors.surface,
+        foregroundColor: colors.onSurfaceVariant,
+        selectedBackgroundColor: colors.inverseSurface,
+        selectedForegroundColor: colors.onInverseSurface,
+        textStyle: theme.textTheme.labelLarge?.copyWith(
+          fontWeight: FontWeight.w700,
+        ),
+        minimumSize: const Size(0, 48),
+        side: BorderSide(color: colors.outline),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+      ),
+      onSelectionChanged: onChanged == null
+          ? null
+          : (Set<TransactionType> values) => onChanged!(values.single),
+      segments: const <ButtonSegment<TransactionType>>[
+        ButtonSegment<TransactionType>(
+          value: TransactionType.expense,
+          icon: Icon(Icons.north_east),
+          label: Text('Expense'),
+        ),
+        ButtonSegment<TransactionType>(
+          value: TransactionType.income,
+          icon: Icon(Icons.south_west),
+          label: Text('Income'),
+        ),
+      ],
+    );
+  }
 }
 
 class TransactionAmountCard extends StatelessWidget {
@@ -60,14 +78,12 @@ class TransactionAmountCard extends StatelessWidget {
 class TransactionAmountField extends StatelessWidget {
   const TransactionAmountField({
     super.key,
-    required this.type,
     required this.currency,
     required this.controller,
     required this.validator,
     this.enabled = true,
   });
 
-  final TransactionType type;
   final String? currency;
   final TextEditingController controller;
   final FormFieldValidator<String> validator;
@@ -76,32 +92,61 @@ class TransactionAmountField extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final ThemeData theme = Theme.of(context);
-    return TransactionAmountCard(
-      type: type,
-      child: TextFormField(
-        controller: controller,
-        enabled: enabled,
-        keyboardType: const TextInputType.numberWithOptions(decimal: true),
-        textInputAction: TextInputAction.next,
-        inputFormatters: <TextInputFormatter>[
-          FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,2}')),
-        ],
-        style: theme.textTheme.headlineMedium?.copyWith(
+    final ColorScheme colors = theme.colorScheme;
+    final Color foreground = colors.onSurface;
+    final BorderRadius radius = BorderRadius.circular(16);
+    final TextStyle? amountStyle = theme.textTheme.displaySmall?.copyWith(
+      fontWeight: FontWeight.w700,
+      fontFeatures: const <FontFeature>[FontFeature.tabularFigures()],
+      color: foreground,
+    );
+    return TextFormField(
+      controller: controller,
+      enabled: enabled,
+      keyboardType: const TextInputType.numberWithOptions(decimal: true),
+      textInputAction: TextInputAction.next,
+      inputFormatters: <TextInputFormatter>[
+        FilteringTextInputFormatter.allow(RegExp(r'^\d*\.?\d{0,2}')),
+      ],
+      style: amountStyle,
+      cursorColor: foreground,
+      decoration: InputDecoration(
+        labelText: 'Amount',
+        hintText: 'Enter amount',
+        hintStyle: theme.textTheme.titleMedium?.copyWith(
+          color: colors.onSurfaceVariant.withValues(alpha: 0.72),
+        ),
+        prefixText: currency == null || currency!.isEmpty ? null : '$currency ',
+        prefixStyle: theme.textTheme.titleLarge?.copyWith(
+          color: foreground,
           fontWeight: FontWeight.w600,
-          color: theme.colorScheme.onSurface,
         ),
-        decoration: InputDecoration(
-          labelText: 'Amount',
-          hintText: '0.00',
-          prefixText:
-              currency == null || currency!.isEmpty ? null : '$currency ',
-          prefixStyle: theme.textTheme.titleMedium,
-          floatingLabelBehavior: FloatingLabelBehavior.always,
-          fillColor: theme.colorScheme.surface,
-          filled: true,
+        floatingLabelBehavior: FloatingLabelBehavior.always,
+        floatingLabelStyle: theme.textTheme.titleMedium?.copyWith(
+          color: foreground,
+          fontWeight: FontWeight.w700,
         ),
-        validator: validator,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+        filled: false,
+        border: OutlineInputBorder(borderRadius: radius),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: radius,
+          borderSide: BorderSide(color: colors.outline),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: radius,
+          borderSide: BorderSide(color: foreground, width: 2),
+        ),
+        errorBorder: OutlineInputBorder(
+          borderRadius: radius,
+          borderSide: BorderSide(color: colors.error),
+        ),
+        focusedErrorBorder: OutlineInputBorder(
+          borderRadius: radius,
+          borderSide: BorderSide(color: colors.error, width: 2),
+        ),
       ),
+      validator: validator,
     );
   }
 }
